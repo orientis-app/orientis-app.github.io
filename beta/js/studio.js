@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -26,14 +26,16 @@
     return d === 1 ? 'ieri' : d + ' giorni fa';
   }
   // pagina da cui si è arrivati (l'ultima diversa da Studio nella sessione), altrimenti Luogo
-  function navPrev() {
-    for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== 'studio') return NAV.sess[i];
-    return 'punto';
+  function navPrev(cur) {
+    cur = cur || 'studio';
+    for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && NAV.sess[i] === 'strat')) return NAV.sess[i];
+    return cur === 'strat' ? 'studio' : 'punto';
   }
-  function studioIsOpen() { return !$('studio').hidden; }
+  function studioIsOpen() { return !$('studio').hidden || !$('strat').hidden; }
   function studioClose(silent) {
     if (!studioIsOpen()) return;
     $('studio').hidden = true;
+    $('strat').hidden = true;
     if (!silent) navPush('punto');
   }
   function studioRender() {
@@ -56,7 +58,7 @@
     const tools = [
       ['fv', 'Produzione fotovoltaica', 'Quanta energia dà un impianto qui (PVGIS)', true],
       ['guida', 'Guida all’intervento', 'Energetico ed edilizio, passo per passo', false],
-      ['strat', 'Stratigrafia', 'Pareti, trasmittanza e condensa', false],
+      ['strat', 'Stratigrafia', 'Pareti e solai: trasmittanza U e limite di legge', true],
       ['rinn', 'Obbligo rinnovabili', 'Quanta energia da fonti rinnovabili serve', false],
       ['fvi', 'Fotovoltaico impianto', 'Dimensionamento dell’impianto', false]
     ];
@@ -67,13 +69,17 @@
     $('stRec').innerHTML = rec.map((x) => '<button type="button" class="stRow" data-p="' + x.p + '"><b>' + NAV_NOMI[x.p] + '</b><span>' + navAgo(x.t) + '</span><i>›</i></button>').join('');
   }
   function studioOpen() {
+    $('strat').hidden = true;
     navPush('studio');
     studioRender();
     $('studio').hidden = false;
     $('studio').scrollTop = 0;
   }
   function navGo(p) {
-    if (p === 'studio') {
+    if (p === 'strat') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      stOpen();
+    } else if (p === 'studio') {
       if (TAB.cur !== 'punto') setTab('punto');
       studioOpen();
     } else setTab(p);
@@ -83,6 +89,7 @@
   $('stTools').addEventListener('click', (e) => {
     const b = e.target.closest('[data-t]');
     if (!b) return;
+    if (b.dataset.t === 'strat') { stOpen(); return; }
     if (b.dataset.t === 'fv') { studioClose(); $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
