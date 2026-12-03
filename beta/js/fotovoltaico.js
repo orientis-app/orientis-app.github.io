@@ -342,7 +342,7 @@
     pvSetTarget(tgt.lat, tgt.lon, p ? (p.nm || (p.com ? p.com.n : '')) : 'la tua posizione');
     const sh = sitoHtml(sit);
     if ($('sitBox').dataset.h !== sh) { $('sitBox').innerHTML = sh; $('sitBox').dataset.h = sh; }
-    const val = { vin: vinShort(vin), cat: p ? catOf(p) : catShort(), sit: sitoTile(sit), sto: stoTile() };
+    const val = { vin: vinShort(vin), cat: p ? catOf(p) : catShort(), sit: sitoTile(sit), stu: 'Strumenti per l’intervento', sto: stoTile() };
     const html = AMB.map((a) => {
       const v = val[a[0]] || 'in arrivo', soon = !val[a[0]];
       return '<button type="button" class="puTile' + (soon ? ' na' : '') + (a[0] === 'vin' && vinWarn(vin) ? ' warn' : '') + '" data-amb="' + a[0] + '" style="--c:' + a[2] + '"><b>' + a[1] + '</b><span>' + escHtml(v) + '</span></button>';
@@ -407,6 +407,7 @@
     if (b.dataset.amb === 'cat') { if (p) openCatMap(p.lat, p.lon); else if (S.lat !== null) openCatMap(S.lat, S.lon); return; }
     if (b.dataset.amb === 'sto') { $('puSto').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (b.dataset.amb === 'vin') { $('puVin').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (b.dataset.amb === 'stu') { studioOpen(); return; }
     if (b.dataset.amb === 'sit') { $('puSit').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });

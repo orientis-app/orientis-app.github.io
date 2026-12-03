@@ -420,6 +420,7 @@
   let VIEW = null, inSheet = false, hintTimer = null;
   function tabNow() { return TAB.cur || 'guarda'; }
   function setTab(t) {
+    if (t === TAB.cur && studioIsOpen()) { studioClose(); return; }
     if (t === TAB.cur) { if (t === 'mappa' && full && PT.cur === null) setFollow(true); return; }
     const prev = TAB.cur;
     TAB.cur = t;
@@ -432,11 +433,13 @@
     if (inSheet) setInSheet(false);
     if (t !== 'archivio') { $('gal').hidden = true; $('galToast').hidden = true; }
     $('punto').hidden = t !== 'punto';
+    studioClose(true);
     if (prev === 'mappa' && t !== 'mappa') mapLeave();
     if (t === 'mappa') mapEnter();
     if (t === 'archivio') openGallery();
     if (t === 'punto') { PU.view = PT.cur ? 'pt' : 'qui'; renderPunto(); }
     if (t === 'guarda') { if (camPaused && pausedBySheet) resumeCam(); showTapHint(); }
+    navPush(t);
   }
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { haptic(); setTab(b.dataset.tab); }));
   window.__panoTab = (t) => (t ? setTab(t) : TAB.cur);
@@ -688,7 +691,7 @@
   // Punto: cruscotto con gli ambiti
   const AMB = [
     ['cat', 'Catasto', '#c92a2a'], ['vin', 'Vincoli', '#d9480f'], ['urb', 'Urbanistica', '#d6336c'],
-    ['pio', 'Pioggia', '#1c7ed6'], ['sit', 'Sito ed Energia', '#2f9e44'], ['sto', 'Storia e cultura', '#8d6e63']
+    ['pio', 'Pioggia', '#1c7ed6'], ['sit', 'Sito ed Energia', '#2f9e44'], ['stu', 'Studio', '#5e5ce6'], ['sto', 'Storia e cultura', '#8d6e63']
   ];
   /* v33: Storia e cultura – riassunto di Wikipedia (it), sito ufficiale del Comune (Wikidata), voci di Wikipedia nei dintorni.
      Testi di Wikipedia: CC BY-SA 4.0, con collegamento alla voce. */
