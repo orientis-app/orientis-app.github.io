@@ -66,7 +66,7 @@
       const fx = x.R0 > 0;
       const det = '<div class="sDet"><span>λ ' + stF(x.lam, x.lam < 0.1 ? 3 : 2) + ' W/mK</span><span>ρ ' + Math.round(x.r) + ' kg/m³</span><span>μ ' + (x.m >= 100000 ? 'barriera' : stF(x.m, Number.isInteger(x.m) ? 0 : 1)) + '</span></div>' +
         (on ? '<div class="sAct">' + (fx ? '<span class="sFix">Spessore fisso: ' + stF(x.t0, 1) + ' cm</span>' : '<div class="sTh"><button type="button" data-th="-1" aria-label="Meno">−</button><input type="text" inputmode="decimal" value="' + String(x.t).replace('.', ',') + '" aria-label="Spessore in cm"><span>cm</span><button type="button" data-th="1" aria-label="Più">+</button></div>') +
-          '<button type="button" data-a="cambia">Cambia materiale</button>' + (s.layers.length > 1 ? '<button type="button" data-a="togli">Togli strato</button>' : '') + '</div>' : '');
+          '<button type="button" data-a="cambia">Cambia materiale</button><button type="button" data-a="dup">' + (x.f === 'U' ? 'Modifica materiale' : 'Duplica e modifica') + '</button>' + (s.layers.length > 1 ? '<button type="button" data-a="togli">Togli strato</button>' : '') + '</div>' : '');
       return '<div class="sRow' + (on ? ' on' : '') + '" data-i="' + i + '"><div class="sTop">' + (on ? '<svg width="9" height="5" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg>' : '') +
         '<span class="sN">' + (i + 1) + '</span><b>' + escHtml(x.n) + '</b><em>' + (x.t < 1 ? stF(x.t, 1) : String(Math.round(x.t * 10) / 10).replace('.', ',')) + ' cm</em></div>' + flag + (on ? det : '') + '</div>';
     }).join('');
@@ -127,6 +127,7 @@
       ST.mat[ST.el].splice(s.sel, 1); ST.th[ST.el].splice(s.sel, 1);
       ST.sel[ST.el] = Math.min(s.sel, ST.mat[ST.el].length - 1); ST.cap = false; stRender(); return;
     }
+    if (a && a.dataset.a === 'dup') { if (window.mtEdOpen) mtEdOpen(s.sel); return; }
     if (e.target.closest('input')) return;
     ST.sel[ST.el] = i; stRender();
   });
@@ -170,7 +171,8 @@
     const pl = stPlace();
     if (pl.lat === null) { STB.clState = 'nogps'; return; }
     const key = pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2) + (pl.q !== null ? ',' + Math.round(pl.q / 10) * 10 : '');
-    if (key === STB.clKey && (STB.clState === 'ok' || STB.clState === 'loading')) return;
+    if (key === STB.clKey && (STB.clState === 'ok' || STB.clState === 'loading' || (STB.clState === 'err' && Date.now() - (STB.clT || 0) < 60000))) return;
+    STB.clT = Date.now();
     STB.clKey = key;
     try {
       const c = JSON.parse(localStorage.getItem('orientis.clima.' + key) || 'null');

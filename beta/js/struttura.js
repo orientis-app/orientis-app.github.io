@@ -434,6 +434,7 @@
     if (t !== 'archivio') { $('gal').hidden = true; $('galToast').hidden = true; }
     $('punto').hidden = t !== 'punto';
     studioClose(true);
+    if (typeof miClose === 'function') miClose();
     if (prev === 'mappa' && t !== 'mappa') mapLeave();
     if (t === 'mappa') mapEnter();
     if (t === 'archivio') openGallery();

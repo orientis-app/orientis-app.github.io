@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico impianto' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -28,14 +28,16 @@
   // pagina da cui si è arrivati (l'ultima diversa da Studio nella sessione), altrimenti Luogo
   function navPrev(cur) {
     cur = cur || 'studio';
-    for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && NAV.sess[i] === 'strat')) return NAV.sess[i];
-    return cur === 'strat' ? 'studio' : 'punto';
+    for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
+    return cur !== 'studio' ? 'studio' : 'punto';
   }
-  function studioIsOpen() { return !$('studio').hidden || !$('strat').hidden; }
+  const STU_PG = ['strat', 'obb', 'fvi'];
+  function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
+  function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
     if (!studioIsOpen()) return;
     $('studio').hidden = true;
-    $('strat').hidden = true;
+    studioHidePg();
     if (!silent) navPush('punto');
   }
   function studioRender() {
@@ -59,8 +61,8 @@
       ['fv', 'Produzione fotovoltaica', 'Quanta energia dà un impianto qui (PVGIS)', true],
       ['guida', 'Guida all’intervento', 'Energetico ed edilizio, passo per passo', false],
       ['strat', 'Stratigrafia', 'Pareti e solai: trasmittanza U e limite di legge', true],
-      ['rinn', 'Obbligo rinnovabili', 'Quanta energia da fonti rinnovabili serve', false],
-      ['fvi', 'Fotovoltaico impianto', 'Dimensionamento dell’impianto', false]
+      ['rinn', 'Obbligo rinnovabili', 'Quanta energia da fonti rinnovabili serve', true],
+      ['fvi', 'Fotovoltaico impianto', 'Schema unifilare e schede dei componenti', true]
     ];
     $('stTools').innerHTML = tools.map((t) => '<button type="button" class="stRow' + (t[3] ? '' : ' na') + '" data-t="' + t[0] + '"><b>' + t[1] + '</b><span>' + (t[3] ? t[2] : 'in arrivo · ' + t[2]) + '</span>' + (t[3] ? '<i>›</i>' : '') + '</button>').join('');
     const cur = NAV.sess[NAV.sess.length - 1];
@@ -69,14 +71,18 @@
     $('stRec').innerHTML = rec.map((x) => '<button type="button" class="stRow" data-p="' + x.p + '"><b>' + NAV_NOMI[x.p] + '</b><span>' + navAgo(x.t) + '</span><i>›</i></button>').join('');
   }
   function studioOpen() {
-    $('strat').hidden = true;
+    studioHidePg();
     navPush('studio');
     studioRender();
     $('studio').hidden = false;
     $('studio').scrollTop = 0;
   }
   function navGo(p) {
-    if (p === 'strat') {
+    if (p === 'miei') { setTab('archivio'); setTimeout(miOpen, 0); return; }
+    if (p === 'obb' || p === 'fvi') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      pgOpen(p);
+    } else if (p === 'strat') {
       if (TAB.cur !== 'punto') setTab('punto');
       stOpen();
     } else if (p === 'studio') {
@@ -90,6 +96,8 @@
     const b = e.target.closest('[data-t]');
     if (!b) return;
     if (b.dataset.t === 'strat') { stOpen(); return; }
+    if (b.dataset.t === 'rinn') { pgOpen('obb'); return; }
+    if (b.dataset.t === 'fvi') { pgOpen('fvi'); return; }
     if (b.dataset.t === 'fv') { studioClose(); $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
