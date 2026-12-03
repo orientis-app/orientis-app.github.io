@@ -1397,3 +1397,34 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
 #sPickGr button.on { background: var(--pri); color: var(--pri-tx); }
 #sPickList { border-radius: 16px; background: var(--sf); overflow: hidden; }
 #sPickList .amb { margin: 2px 0 0; }
+
+/* v45: Stratigrafia parte B */
+.sCard { border-radius: 16px; background: var(--sf); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.sCard p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.sCard .sNota { margin: 0; }
+.sHd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sHd b { font-size: 15px; }
+.sTg { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.sTg.ok { background: var(--ok-bg); color: var(--ok-tx); }
+.sTg.no { background: rgba(255, 159, 10, 0.18); color: #b86e00; }
+.sTg.na { background: var(--fill); color: var(--tx2); }
+.sKv { display: flex; justify-content: space-between; gap: 10px; min-height: 36px; align-items: center; border-bottom: 0.5px solid var(--line); font-size: 13.5px; }
+.sKv span { color: var(--tx2); }
+.sKv b { font-variant-numeric: tabular-nums; }
+.sEsp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sEsp button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--tx2); font: inherit; font-size: 13px; font-weight: 600; }
+.sEsp button.on { border-color: var(--acc); color: var(--acc); }
+.sGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sGrid label { font-size: 12px; color: var(--tx2); display: flex; flex-direction: column; gap: 4px; }
+.sGrid label span { display: flex; align-items: center; gap: 6px; color: var(--tx2); }
+.sGrid input, .sClT input { width: 100%; min-width: 0; height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; padding: 0 10px; }
+.sGl { width: 100%; height: auto; display: block; margin-top: 4px; }
+.sLeg { font-size: 12px !important; color: var(--tx2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sLeg i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #e8590c; }
+.sLeg i.b { border-top: 2px dashed var(--acc); margin-left: 6px; }
+.sCl { border-top: 0.5px solid var(--line); padding-top: 8px; }
+.sCl summary { min-height: 44px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--acc); cursor: pointer; }
+.sCl > * + * { margin-top: 8px; }
+.sClT { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sClT th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--tx2); padding: 4px 4px; }
+.sClT td { padding: 3px 4px; border-top: 0.5px solid var(--line); }

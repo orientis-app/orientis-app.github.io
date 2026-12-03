@@ -38,8 +38,9 @@
   }
   function stRender() {
     ST.all = stAll();
-    const s = stState(), U = s.U;
-    const zE = true; // i limiti verificati sono solo quelli della zona E (vedi sopra)
+    const s = stState();
+    stClimaLoad();
+    const B = stRenderB(s), U = B.uCheck;
     const lim = ST.lim[ST.tipo][ST.el];
     const ok = U <= lim + 0.0005;
     const insI = s.layers.findIndex((x) => x.pat === 'ins');
@@ -54,7 +55,7 @@
     $('sEl').innerHTML = Object.keys(ST.base).map((k) => '<button type="button" data-el="' + k + '" class="' + (k === ST.el ? 'on' : '') + '">' + k + '</button>').join('');
     $('sTipo').innerHTML = ST.tipi.map((t) => '<button type="button" data-tp="' + t[0] + '" class="' + (t[0] === ST.tipo ? 'on' : '') + '">' + t[1] + '<small>' + t[2] + '</small></button>').join('');
     $('sRes').className = ok ? 'ok' : 'no';
-    $('sRes').innerHTML = '<div class="sU"><b>' + stF(U, 2) + '</b><span>W/m²K</span><em>' + (ok ? 'Rispettato' : 'Da migliorare') + '</em></div>' +
+    $('sRes').innerHTML = (ST.el === 'Controterra' && B.ct ? '<div class="sL">U equivalente contro terra</div>' : '') + '<div class="sU"><b>' + stF(U, 2) + '</b><span>W/m²K</span><em>' + (ok ? 'Rispettato' : 'Da migliorare') + '</em></div>' +
       '<div class="sL">Limite · zona E<b>' + stF(lim, 2) + '</b> · R totale ' + stF(s.rTot, 2) + ' m²K/W</div><p>' + hint + '</p>' +
       '<p class="sNota">I limiti qui sono quelli della zona E (gli unici verificati). Per le altre zone non sono ancora inseriti.</p>';
     const totCm = s.layers.reduce((a, x) => a + x.t, 0);
@@ -146,3 +147,215 @@
     $('sPick').hidden = true; ST.pk = null; stRender();
   });
   $('sSave').addEventListener('click', () => { haptic(); stSave(); });
+
+  /* ---------- v45: Stratigrafia parte B ----------
+     Controterra: U equivalente (UNI EN ISO 13370). Inerzia: Ms e YIE (UNI EN ISO 13786, 24 h), condizioni del DM 28/10/2025
+     All. 1 par. 3.3 c. 4. Condensa interstiziale: Glaser (UNI EN ISO 13788) con clima mensile del luogo.
+     Clima: medie 2014–2023 da Open-Meteo (archivio ERA5, con correzione di quota del servizio) per le coordinate del punto; si possono
+     scrivere a mano i 12 valori. Interno: 20 °C (fino a 24 d'estate); pressione interna = esterna + sovrappressione di classe media
+     (807 − 35,4·te Pa, minimo 0, ricavata dalla relazione TerMus di Dolcè, come nel canvas). Stima: da confrontare con la UNI 10349. */
+  const STB = { ct: { A: '240', P: '64', w: '30', lg: '2,0' }, esp: 'S', cl: null, clKey: '', clState: 'idle', clErr: '', man: null, useMan: false };
+  const MESI_C = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+  const MESI_L = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const GGM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const psatC = (t) => t >= 0 ? 610.5 * Math.exp(17.269 * t / (237.3 + t)) : 610.5 * Math.exp(21.875 * t / (265.5 + t));
+  function stPlace() {
+    const p = PU.view === 'pt' ? PT.cur : null;
+    const lat = p ? p.lat : S.lat, lon = p ? p.lon : S.lon;
+    const g = groundOf(p);
+    const q = g !== null ? g : (!p && S.alt !== null && (S.altAcc === null || S.altAcc <= 25) ? Math.round(S.alt) : null);
+    return { lat: lat, lon: lon, q: q, nm: lat === null ? '' : (p ? comOf(p) : comuneText()) };
+  }
+  async function stClimaLoad() {
+    const pl = stPlace();
+    if (pl.lat === null) { STB.clState = 'nogps'; return; }
+    const key = pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2) + (pl.q !== null ? ',' + Math.round(pl.q / 10) * 10 : '');
+    if (key === STB.clKey && (STB.clState === 'ok' || STB.clState === 'loading')) return;
+    STB.clKey = key;
+    try {
+      const c = JSON.parse(localStorage.getItem('orientis.clima.' + key) || 'null');
+      if (c && c.te && c.te.length === 12) { STB.cl = c; STB.clState = 'ok'; return; }
+    } catch (e) {}
+    STB.clState = 'loading'; STB.cl = null;
+    const url = 'https://archive-api.open-meteo.com/v1/archive?latitude=' + pl.lat.toFixed(4) + '&longitude=' + pl.lon.toFixed(4) +
+      (pl.q !== null ? '&elevation=' + Math.round(pl.q) : '') + '&start_date=2014-01-01&end_date=2023-12-31&daily=temperature_2m_mean,dew_point_2m_mean&timezone=UTC';
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const T = d.daily.time, ta = d.daily.temperature_2m_mean, dp = d.daily.dew_point_2m_mean;
+      const sT = new Array(12).fill(0), sP = new Array(12).fill(0), n = new Array(12).fill(0);
+      for (let i = 0; i < T.length; i++) {
+        if (ta[i] === null || dp[i] === null) continue;
+        const m = +T[i].slice(5, 7) - 1;
+        sT[m] += ta[i]; sP[m] += psatC(dp[i]); n[m]++;
+      }
+      if (n.some((x) => x < 200)) throw new Error('dati incompleti');
+      const c = { te: sT.map((v, m) => Math.round(v / n[m] * 10) / 10), pe: sP.map((v, m) => Math.round(v / n[m])), q: d.elevation, lat: pl.lat, lon: pl.lon, nm: pl.nm };
+      STB.cl = c; STB.clState = 'ok';
+      try { localStorage.setItem('orientis.clima.' + key, JSON.stringify(c)); } catch (e) {}
+    } catch (e) { STB.clState = 'err'; STB.clErr = String(e.message || e); }
+    if (!$('strat').hidden) stRender();
+  }
+  function stClima() {
+    const src = STB.useMan && STB.man ? STB.man : STB.cl;
+    if (!src) return null;
+    return { te: src.te, pe: src.pe, ti: src.te.map((t) => Math.max(20, Math.min(24, t))), pi: src.te.map((t, i) => src.pe[i] + Math.max(0, 807 - 35.4 * t)) };
+  }
+  function stNum(x) { const v = parseFloat(String(x).replace(',', '.')); return isFinite(v) && v > 0 ? v : NaN; }
+  function stCalcB(s) {
+    const el = s.el, b = s.b, L = s.layers, out = {};
+    const Rl = L.map((x) => x.t / 100 / x.lam);
+    // controterra
+    out.uCheck = s.U;
+    if (el === 'Controterra') {
+      const A = stNum(STB.ct.A), P = stNum(STB.ct.P), w = stNum(STB.ct.w) / 100, lg = stNum(STB.ct.lg);
+      if (A && P && w && lg) {
+        const Rf = Rl.reduce((a, v) => a + v, 0), B = A / (0.5 * P), dt = w + lg * (b.rsi + Rf + b.rse);
+        out.uCheck = dt < B ? 2 * lg / (Math.PI * B + dt) * Math.log(Math.PI * B / dt + 1) : lg / (0.457 * B + dt);
+        out.ct = { B: B, dt: dt, caso: dt < B ? 'dt < B′ · pavimento poco isolato' : 'dt ≥ B′ · pavimento ben isolato' };
+      } else out.ct = null;
+    }
+    // inerzia
+    if (el === 'Parete' || el === 'Copertura') {
+      const C = (re, im) => ({ re: re, im: im });
+      const mul = (a, c) => C(a.re * c.re - a.im * c.im, a.re * c.im + a.im * c.re), add = (a, c) => C(a.re + c.re, a.im + c.im);
+      const mm = (P, Q) => [[add(mul(P[0][0], Q[0][0]), mul(P[0][1], Q[1][0])), add(mul(P[0][0], Q[0][1]), mul(P[0][1], Q[1][1]))],
+        [add(mul(P[1][0], Q[0][0]), mul(P[1][1], Q[1][0])), add(mul(P[1][0], Q[0][1]), mul(P[1][1], Q[1][1]))]];
+      const surf = (Rs) => [[C(1, 0), C(-Rs, 0)], [C(0, 0), C(1, 0)]];
+      const layZ = (x) => {
+        const d = x.t / 100, dl = Math.sqrt(x.lam * 86400 / (Math.PI * Math.max(1, x.r) * Math.max(1, x.c))), q = d / dl;
+        const ch = Math.cosh(q), sh = Math.sinh(q), co = Math.cos(q), si = Math.sin(q);
+        const z11 = C(ch * co, sh * si);
+        return [[z11, C(-dl / (2 * x.lam) * (sh * co + ch * si), -dl / (2 * x.lam) * (ch * si - sh * co))],
+          [C(-x.lam / dl * (sh * co - ch * si), -x.lam / dl * (sh * co + ch * si)), z11]];
+      };
+      let Z = surf(b.rsi);
+      L.slice().reverse().forEach((x) => { Z = mm(layZ(x), Z); });
+      Z = mm(surf(b.rse), Z);
+      const z = Z[0][1], den = z.re * z.re + z.im * z.im, yRe = -z.re / den, yIm = z.im / den;
+      const Y = Math.hypot(yRe, yIm);
+      let ph = Math.atan2(yIm, yRe); if (ph < 0) ph += 2 * Math.PI;
+      const lag = ((24 - ph * 12 / Math.PI) % 24 + 24) % 24;
+      const Ms = L.filter((x) => x.pat !== 'plaster').reduce((a, x) => a + x.r * x.t / 100, 0);
+      const ok = el === 'Parete' ? (Ms > 230 || Y < 0.10) : Y < 0.18;
+      const nord = el === 'Parete' && STB.esp === 'N';
+      const req = ST.tipo === 'A' && !nord;
+      out.ine = { Ms: Ms, Y: Y, fa: Y / s.U, lag: lag, ok: ok, req: req,
+        mot: ST.tipo !== 'A' ? 'Non richiesta: per le ristrutturazioni di 2° livello e le riqualificazioni il DM non chiede questa verifica. I valori restano come informazione.' : nord ? 'Non richiesta: le pareti esposte a nord-ovest, nord e nord-est sono escluse. I valori restano come informazione.' : '' };
+    }
+    // condensa
+    const CL = stClima();
+    if ((el === 'Parete' || el === 'Copertura') && CL) {
+      const inn = L.slice().reverse(), n = inn.length;
+      const sd = [0]; inn.forEach((x) => sd.push(sd[sd.length - 1] + x.m * x.t / 100));
+      const rc = [b.rsi]; inn.forEach((x) => rc.push(rc[rc.length - 1] + x.t / 100 / x.lam));
+      const rT = rc[n] + b.rse, D0 = 2e-10;
+      const month = (mi, Ma) => {
+        const ti = CL.ti[mi], te = CL.te[mi];
+        const ps = rc.map((r) => psatC(ti - (ti - te) * r / rT));
+        const P = sd.map((x, j) => ({ j: j, x: x, y: j === 0 ? CL.pi[mi] : j === n ? CL.pe[mi] : ps[j] }));
+        const fixed = [0]; for (let j = 1; j < n; j++) if (Ma[j] > 0) fixed.push(j); fixed.push(n);
+        const hull = [0];
+        for (let f = 0; f < fixed.length - 1; f++) {
+          const seg = [];
+          for (let j = fixed[f]; j <= fixed[f + 1]; j++) {
+            const p = P[j];
+            while (seg.length >= 2) { const a = seg[seg.length - 2], c = seg[seg.length - 1]; if ((c.x - a.x) * (p.y - a.y) - (c.y - a.y) * (p.x - a.x) <= 0) seg.pop(); else break; }
+            seg.push(p);
+          }
+          seg.slice(1).forEach((p) => hull.push(p.j));
+        }
+        const g = new Array(n + 1).fill(0);
+        for (let h = 1; h < hull.length - 1; h++) {
+          const a = P[hull[h - 1]], c = P[hull[h]], e = P[hull[h + 1]];
+          g[c.j] = D0 * ((a.y - c.y) / (c.x - a.x) - (c.y - e.y) / (e.x - c.x));
+        }
+        const pv = sd.map((x) => {
+          for (let h = 0; h < hull.length - 1; h++) { const a = P[hull[h]], c = P[hull[h + 1]]; if (x >= a.x - 1e-9 && x <= c.x + 1e-9) return c.x > a.x ? a.y + (c.y - a.y) * (x - a.x) / (c.x - a.x) : a.y; }
+          return P[n].y;
+        });
+        return { g: g, ps: ps, pv: pv };
+      };
+      const zero = new Array(n + 1).fill(0);
+      const forms = MESI_L.map((_, mi) => month(mi, zero).g.some((v) => v > 1e-12));
+      if (!forms.some(Boolean)) out.gl = { ok: true, tag: 'Nessuna condensa', txt: 'In nessun mese la pressione del vapore raggiunge quella di saturazione tra gli strati.', max: 0, end: 0 };
+      else {
+        let m0 = forms.findIndex((f, i) => f && !forms[(i + 11) % 12]); if (m0 < 0) m0 = 9;
+        let Ma = zero.slice(), max = 0;
+        for (let k = 0; k < 12; k++) { const mi = (m0 + k) % 12, r = month(mi, Ma); Ma = Ma.map((v, j) => Math.max(0, v + r.g[j] * GGM[mi] * 86400)); max = Math.max(max, Ma.reduce((a, v) => a + v, 0)); }
+        const end = Ma.reduce((a, v) => a + v, 0), ok = end < 1e-6 && max <= 0.5;
+        out.gl = { ok: ok, max: Math.round(max * 1000), end: Math.round(end * 1000), tag: end > 1e-6 ? 'Resta a fine anno' : max > 0.5 ? 'Oltre 500 g/m²' : 'Rievapora',
+          txt: end > 1e-6 ? 'La condensa che si forma d’inverno non rievapora entro l’anno: la verifica non è soddisfatta.' : 'Si forma condensa tra gli strati da ' + MESI_L[m0] + ', ma rievapora entro l’anno.' };
+      }
+      // diagramma di gennaio: a sinistra l'esterno, a destra l'interno
+      const jan = month(0, zero), W = 300, H = 120, totT = L.reduce((a, x) => a + x.t, 0);
+      const wl = inn.map((x) => Math.max(x.t, totT * 0.05)), wT = wl.reduce((a, v) => a + v, 0);
+      const xs = [0]; wl.forEach((w) => xs.push(xs[xs.length - 1] + w / wT * W));
+      const X = (j) => (W - xs[j]).toFixed(1), pMax = Math.max.apply(null, jan.ps.concat([CL.pi[0]])) * 1.08, Yp = (p) => (H - p / pMax * H).toFixed(1);
+      out.gl.svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="sGl" role="img" aria-label="Pressione del vapore e di saturazione a gennaio"><path d="' + xs.map((x, j) => 'M' + X(j) + ' 0 V' + H).join(' ') + '" stroke="var(--line)" stroke-width="1"></path>' +
+        '<polyline points="' + jan.ps.map((p, j) => X(j) + ',' + Yp(p)).join(' ') + '" fill="none" stroke="#e8590c" stroke-width="2"></polyline>' +
+        '<polyline points="' + jan.pv.map((p, j) => X(j) + ',' + Yp(p)).join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 3"></polyline></svg>';
+    }
+    return out;
+  }
+  function stRenderB(s) {
+    const B = stCalcB(s), el = s.el, F = stF;
+    let h = '';
+    if (el === 'Controterra') {
+      h += '<h3>Contro terra · UNI EN ISO 13370</h3><div class="sCard"><div class="sGrid">' +
+        [['A', 'Area del pavimento', 'm²'], ['P', 'Perimetro esposto', 'm'], ['w', 'Spessore pareti esterne', 'cm'], ['lg', 'λ del terreno', 'W/mK']].map((f) => '<label>' + f[1] + '<span><input type="text" inputmode="decimal" data-ct="' + f[0] + '" value="' + escHtml(STB.ct[f[0]]) + '"> ' + f[2] + '</span></label>').join('') + '</div>' +
+        (B.ct ? '<p>B′ ' + F(B.ct.B, 2) + ' m · dt ' + F(B.ct.dt, 2) + ' m · ' + B.ct.caso + '</p><p>U equivalente <b>' + F(B.uCheck, 2) + ' W/m²K</b> (la sola stratigrafia dà ' + F(s.U, 2) + ').</p>' : '<p>Dati mancanti: scrivi i quattro valori.</p>') +
+        '<p class="sNota">Il limite si confronta con la U equivalente. λ del terreno 2,0 W/mK se non si conosce (argilla o limo).</p></div>';
+    }
+    if (B.ine) {
+      const I = B.ine;
+      h += '<h3>Inerzia · estate</h3><div class="sCard"><div class="sHd"><b>Massa e trasmittanza periodica</b>' + (I.req ? '<em class="sTg ' + (I.ok ? 'ok' : 'no') + '">' + (I.ok ? 'Rispettata' : 'Da migliorare') + '</em>' : '<em class="sTg na">Non richiesta</em>') + '</div>' +
+        (el === 'Parete' && ST.tipo === 'A' ? '<div class="sEsp">' + [['S', 'Sud, est o ovest'], ['N', 'Nord-ovest, nord, nord-est']].map((e) => '<button type="button" data-esp="' + e[0] + '" class="' + (STB.esp === e[0] ? 'on' : '') + '">' + e[1] + '</button>').join('') + '</div>' : '') +
+        '<div class="sKv"><span>Massa superficiale (senza intonaci)</span><b>' + Math.round(I.Ms) + ' kg/m²</b></div><div class="sKv"><span>Trasmittanza periodica YIE</span><b>' + F(I.Y, 3) + ' W/m²K</b></div>' +
+        '<div class="sKv"><span>Fattore di attenuazione</span><b>' + F(I.fa, 2) + '</b></div><div class="sKv"><span>Sfasamento</span><b>' + F(I.lag, 1) + ' h</b></div>' +
+        (I.mot ? '<p>' + I.mot + '</p>' : '') +
+        '<p class="sNota">' + (el === 'Parete' ? 'Pareti: massa oltre 230 kg/m² oppure YIE sotto 0,10 W/m²K.' : 'Coperture e strutture inclinate: YIE sotto 0,18 W/m²K.') + ' Vale per nuove costruzioni e 1° livello, tranne zona F, edifici E.6 ed E.8 e dove l’irradianza Im,s del mese più soleggiato è sotto 290 W/m² (Im,s del luogo da verificare sulla UNI 10349). DM 28/10/2025, All. 1, par. 3.3, c. 4. Calcolo UNI EN ISO 13786.</p></div>';
+    }
+    if (el === 'Parete' || el === 'Copertura') {
+      h += '<h3>Condensa tra gli strati · Glaser</h3><div class="sCard">';
+      if (B.gl) {
+        const G = B.gl;
+        h += '<div class="sHd"><b>Verifica annuale</b><em class="sTg ' + (G.ok ? 'ok' : 'no') + '">' + G.tag + '</em></div><p>' + G.txt + '</p>' +
+          '<div class="sKv"><span>Massimo accumulo</span><b>' + G.max + ' g/m²</b></div><div class="sKv"><span>A fine anno</span><b>' + G.end + ' g/m²</b></div>' + G.svg +
+          '<p class="sLeg"><i class="a"></i>Saturazione <i class="b"></i>Pressione del vapore · gennaio, da esterno (sinistra) a interno</p>';
+      } else h += '<p>' + (STB.clState === 'loading' ? 'Carico il clima mensile del luogo…' : STB.clState === 'nogps' ? 'Serve la posizione (o un punto scelto) per leggere il clima.' : STB.clState === 'err' ? 'Clima del luogo non disponibile ora (serve la rete). Puoi scrivere i 12 valori a mano qui sotto.' : 'Carico il clima…') + '</p>';
+      h += stClimaHtml() + '</div>';
+    }
+    if (el === 'Solaio') h += '<p class="sNota">Solaio tra ambienti climatizzati: inerzia e condensa interstiziale non servono.</p>';
+    $('sB').innerHTML = h;
+    return B;
+  }
+  function stClimaHtml() {
+    const c = STB.cl, src = STB.useMan && STB.man ? STB.man : c;
+    let h = '<details class="sCl"' + (STB.useMan ? ' open' : '') + '><summary>Clima usato: ' + (STB.useMan && STB.man ? 'valori scritti a mano' : c ? 'Open-Meteo 2014–2023, ' + escHtml(c.nm || '') + (c.q !== undefined && c.q !== null ? ', ' + Math.round(c.q) + ' m' : '') : 'non ancora disponibile') + '</summary>';
+    h += '<p class="sNota">Medie mensili 2014–2023 (archivio ERA5 di Open-Meteo, con la quota del punto). Interno 20 °C (fino a 24 d’estate), umidità interna di classe media. È una stima: per la relazione vanno confrontati con la UNI 10349.</p>';
+    h += '<label class="pvChk"><input type="checkbox" id="sMan"' + (STB.useMan ? ' checked' : '') + '> Usa valori scritti a mano</label>';
+    if (STB.useMan) {
+      const m = STB.man || (c ? { te: c.te.slice(), pe: c.pe.slice() } : { te: new Array(12).fill(''), pe: new Array(12).fill('') });
+      if (!STB.man) STB.man = m;
+      h += '<table class="sClT"><tr><th>Mese</th><th>Temperatura °C</th><th>Pressione vapore Pa</th></tr>' + MESI_C.map((n, i) => '<tr><td>' + n + '</td><td><input type="text" inputmode="decimal" data-mt="' + i + '" value="' + String(m.te[i]).replace('.', ',') + '"></td><td><input type="text" inputmode="decimal" data-mp="' + i + '" value="' + m.pe[i] + '"></td></tr>').join('') + '</table>';
+    } else if (src) {
+      h += '<table class="sClT"><tr><th>Mese</th><th>°C</th><th>Pa</th></tr>' + MESI_C.map((n, i) => '<tr><td>' + n + '</td><td>' + String(src.te[i]).replace('.', ',') + '</td><td>' + src.pe[i] + '</td></tr>').join('') + '</table>';
+    }
+    return h + '</details>';
+  }
+  $('sB').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-esp]'); if (b) { STB.esp = b.dataset.esp; stRender(); }
+  });
+  $('sB').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.ct) { STB.ct[t.dataset.ct] = t.value; stRender(); return; }
+    if (t.id === 'sMan') { STB.useMan = t.checked; stRender(); return; }
+    if (t.dataset.mt !== undefined || t.dataset.mp !== undefined) {
+      const v = parseFloat(String(t.value).replace(',', '.'));
+      if (!isFinite(v)) return;
+      if (t.dataset.mt !== undefined) STB.man.te[+t.dataset.mt] = v; else STB.man.pe[+t.dataset.mp] = Math.round(v);
+      if (STB.man.te.every((x) => isFinite(+x)) && STB.man.pe.every((x) => isFinite(+x) && +x > 0)) stRender();
+    }
+  });
