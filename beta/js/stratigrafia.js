@@ -102,15 +102,16 @@
   function stDrawHtml(s) {
     const d = stPat(stDark()), L = s.layers, el = s.el, vert = el === 'Parete';
     const tot = L.reduce((a, x) => a + x.t, 0);
-    const avail = vert ? 290 : 200;
-    const px = Math.max(1.2, Math.min(4, avail / Math.max(tot, 1)));
+    const avail = vert ? 312 : 250;
+    const px = Math.max(1.4, Math.min(vert ? 6.5 : 5.5, avail / Math.max(tot, 1)));
     const st = (x, i, sz) => { const p = d.P[x.pat] || d.P.screed; const on = i === s.sel;
-      return 'background-color:' + d.fill + ';background-image:' + p[0] + ';background-size:' + p[1] + ';border-color:' + d.line + ';' + (vert ? 'width' : 'height') + ':' + sz + 'px' + (on ? ';outline:2.5px solid var(--s-acc);outline-offset:-2px;z-index:2' : ''); };
+      const tone = x.pat === 'ins' ? d.ins : d.line;
+      return 'background-color:color-mix(in srgb,' + tone + ' ' + (x.pat === 'ins' ? 26 : 18) + '%,transparent);background-image:' + p[0] + ';background-size:' + p[1] + ';border-color:' + d.line + ';' + (vert ? 'width' : 'height') + ':' + sz + 'px' + (on ? ';outline:2.5px solid var(--s-acc);outline-offset:-2px;z-index:2' : ''); };
     const num = (i, sz) => sz >= (vert ? 14 : 18) ? '<span class="sDn' + (i === s.sel ? ' on' : '') + '">' + (i + 1) + '</span>' : '';
     const lab = (x, i) => '<button type="button" class="sDl' + (i === s.sel ? ' on' : '') + '" data-li="' + i + '" aria-label="Strato ' + (i + 1) + ': ' + escHtml(x.n) + ', ' + stF(x.t, 1) + ' cm"';
     let g;
     if (vert) {
-      const sz = L.map((x) => Math.max(5, Math.round(x.t * px)));
+      const sz = L.map((x) => Math.max(6, Math.round(x.t * px)));
       g = '<div class="sDside"><span>‹ ' + escHtml(s.b.lato[0]) + '</span><span>' + escHtml(s.b.lato[1]) + ' ›</span></div>' +
         '<div class="sDnums">' + L.map((x, i) => '<span style="width:' + sz[i] + 'px">' + num(i, sz[i]) + '</span>').join('') + '</div>' +
         '<div class="sDv" style="border-color:' + d.line + '">' + L.map((x, i) => lab(x, i) + ' style="' + st(x, i, sz[i]) + '"></button>').join('') + '</div>';
