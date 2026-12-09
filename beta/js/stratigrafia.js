@@ -56,6 +56,7 @@
     pjEditBar('sPj', 'orientis.stratigrafie', ST.edit);
     $('sEl').innerHTML = Object.keys(ST.base).map((k) => '<button type="button" data-el="' + k + '" class="' + (k === ST.el ? 'on' : '') + '">' + k + '</button>').join('');
     $('sTipo').innerHTML = ST.tipi.map((t) => '<button type="button" data-tp="' + t[0] + '" class="' + (t[0] === ST.tipo ? 'on' : '') + '">' + t[1] + '<small>' + t[2] + '</small></button>').join('');
+    $('sDraw').innerHTML = stDrawHtml(s);
     $('sRes').className = ok ? 'ok' : 'no';
     $('sRes').innerHTML = (ST.el === 'Controterra' && B.ct ? '<div class="sL">U equivalente contro terra</div>' : '') + '<div class="sU"><b>' + stF(U, 2) + '</b><span>W/m²K</span><em>' + (ok ? 'Rispettato' : 'Da migliorare') + '</em></div>' +
       '<div class="sL">Limite · zona E<b>' + stF(lim, 2) + '</b> · R totale ' + stF(s.rTot, 2) + ' m²K/W</div><p>' + hint + '</p>' +
@@ -76,6 +77,63 @@
     setText('sCap', ST.cap ? 'Massimo 6 strati per questo elemento. Togline uno prima di aggiungerne altri.' : '');
     $('sCap').hidden = !ST.cap;
   }
+
+  /* ---------- v52 (fase 3): sezione in scala, interattiva (dalla tavola «Stratigrafia») ----------
+     Pareti: strati verticali, da sinistra (esterno) a destra (interno). Solai, coperture e controterra: strati orizzontali, dall'alto.
+     Tocchi uno strato nel disegno: diventa quello scelto, e lo spessore si cambia subito sotto il disegno. */
+  function stDark() { const v = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase(); return v === '#000' || v === '#000000' || v === 'black'; }
+  function stPat(dark) {
+    const d = dark ? { line: '#98989F', fill: '#1C1C1E', ins: '#E0B56A' } : { line: '#6B747E', fill: '#F6F7F6', ins: '#C8902A' };
+    const uri = (w, h, body) => "url('data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + h + "'>" + body + "</svg>").replace(/'/g, '%27') + "')";
+    const c = d.line, ci = d.ins;
+    d.P = {
+      plaster: [uri(12, 12, "<circle cx='3' cy='3' r='0.9' fill='" + c + "'/><circle cx='9' cy='9' r='0.9' fill='" + c + "'/>"), '12px 12px'],
+      brick: [uri(8, 8, "<path d='M0 8 L8 0 M-2 2 L2 -2 M6 10 L10 6' stroke='" + c + "' stroke-width='1' fill='none'/>"), '8px 8px'],
+      ins: [uri(10, 8, "<path d='M0 6 L2.5 2 L5 6 L7.5 2 L10 6' stroke='" + ci + "' stroke-width='1.1' fill='none'/>"), '10px 8px'],
+      conc: [uri(10, 10, "<circle cx='2' cy='2' r='1' fill='" + c + "'/><circle cx='7' cy='6' r='1.3' fill='" + c + "'/><circle cx='3' cy='8.5' r='0.7' fill='" + c + "'/>"), '10px 10px'],
+      screed: [uri(6, 6, "<circle cx='3' cy='3' r='0.7' fill='" + c + "'/>"), '6px 6px'],
+      wood: [uri(10, 8, "<path d='M0 2 C3 0 7 4 10 2 M0 6 C3 4 7 8 10 6' stroke='" + c + "' stroke-width='0.9' fill='none'/>"), '10px 8px'],
+      lat: [uri(12, 12, "<rect x='1' y='1' width='10' height='10' fill='none' stroke='" + c + "' stroke-width='0.9'/>"), '12px 12px'],
+      tile: [uri(8, 8, "<rect x='0.5' y='0.5' width='7' height='7' fill='none' stroke='" + c + "' stroke-width='0.8'/>"), '8px 8px'],
+      air: [uri(14, 8, "<path d='M0 4 C3 1 5 7 7 4 S11 1 14 4' stroke='" + c + "' stroke-width='0.8' fill='none' stroke-dasharray='2 2'/>"), '14px 8px']
+    };
+    return d;
+  }
+  function stDrawHtml(s) {
+    const d = stPat(stDark()), L = s.layers, el = s.el, vert = el === 'Parete';
+    const tot = L.reduce((a, x) => a + x.t, 0);
+    const avail = vert ? 290 : 200;
+    const px = Math.max(1.2, Math.min(4, avail / Math.max(tot, 1)));
+    const st = (x, i, sz) => { const p = d.P[x.pat] || d.P.screed; const on = i === s.sel;
+      return 'background-color:' + d.fill + ';background-image:' + p[0] + ';background-size:' + p[1] + ';border-color:' + d.line + ';' + (vert ? 'width' : 'height') + ':' + sz + 'px' + (on ? ';outline:2.5px solid var(--s-acc);outline-offset:-2px;z-index:2' : ''); };
+    const num = (i, sz) => sz >= (vert ? 14 : 18) ? '<span class="sDn' + (i === s.sel ? ' on' : '') + '">' + (i + 1) + '</span>' : '';
+    const lab = (x, i) => '<button type="button" class="sDl' + (i === s.sel ? ' on' : '') + '" data-li="' + i + '" aria-label="Strato ' + (i + 1) + ': ' + escHtml(x.n) + ', ' + stF(x.t, 1) + ' cm"';
+    let g;
+    if (vert) {
+      const sz = L.map((x) => Math.max(5, Math.round(x.t * px)));
+      g = '<div class="sDside"><span>‹ ' + escHtml(s.b.lato[0]) + '</span><span>' + escHtml(s.b.lato[1]) + ' ›</span></div>' +
+        '<div class="sDnums">' + L.map((x, i) => '<span style="width:' + sz[i] + 'px">' + num(i, sz[i]) + '</span>').join('') + '</div>' +
+        '<div class="sDv" style="border-color:' + d.line + '">' + L.map((x, i) => lab(x, i) + ' style="' + st(x, i, sz[i]) + '"></button>').join('') + '</div>';
+    } else {
+      const sz = L.map((x) => Math.max(5, Math.round(x.t * px)));
+      const h = sz.reduce((a, b) => a + b, 0);
+      const roof = el === 'Copertura';
+      g = '<span class="sDtop">' + escHtml(s.b.lato[0]) + '</span><div class="sDhw" style="height:' + (h + (roof ? 60 : 6)) + 'px"><div class="sDh' + (roof ? ' roof' : '') + '" style="border-color:' + d.line + '">' +
+        L.map((x, i) => lab(x, i) + ' style="' + st(x, i, sz[i]) + '">' + num(i, sz[i]) + '</button>').join('') + '</div></div><span class="sDtop">' + escHtml(s.b.lato[1]) + '</span>';
+    }
+    const x = L[s.sel], fx = x.R0 > 0;
+    const ctl = '<div class="sDsel"><div><b>' + (s.sel + 1) + ' · ' + escHtml(x.n) + '</b><span>λ ' + stF(x.lam, x.lam < 0.1 ? 3 : 2) + ' W/mK · R ' + stF(x.t / 100 / x.lam, 2) + ' m²K/W</span></div>' +
+      (fx ? '<em>spessore fisso ' + stF(x.t0, 1) + ' cm</em>' : '<div class="sTh"><button type="button" data-dth="-1" aria-label="Meno">−</button><b>' + stF(x.t, x.t < 1 ? 1 : (Number.isInteger(x.t) ? 0 : 1)) + ' cm</b><button type="button" data-dth="1" aria-label="Più">+</button></div>') + '</div>';
+    return '<div class="sDhd"><span class="cdT">Sezione in scala</span><span class="sDhint">Tocca uno strato</span></div>' + g +
+      '<div class="sDtot">' + (Number.isInteger(tot) ? tot : stF(tot, 1)) + ' cm in totale</div>' + ctl;
+  }
+  $('sDraw').addEventListener('click', (e) => {
+    const l = e.target.closest('[data-li]');
+    if (l) { haptic(); ST.sel[ST.el] = +l.dataset.li; ST.cap = false; stRender(); return; }
+    const t = e.target.closest('[data-dth]');
+    if (t) { haptic(); const s = stState(), v0 = s.th[s.sel], dd = +t.dataset.dth;
+      const step = dd < 0 ? (v0 <= 1 ? 0.1 : v0 <= 5 ? 0.5 : 1) : (v0 < 1 ? 0.1 : v0 < 5 ? 0.5 : 1); stSetTh(v0 + dd * step); }
+  });
   function stPickRender() {
     const A = ST.all, q = ST.pq.trim().toLowerCase();
     const groups = [];

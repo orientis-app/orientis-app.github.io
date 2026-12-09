@@ -2066,3 +2066,29 @@ div.ibRow { cursor: default; }
 .pjBar[hidden] { display: none; }
 .pjBar span { flex: 1; }
 .pjBar button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; font: inherit; font-size: 13px; font-weight: 600; background: var(--s-acc); color: var(--s-on); }
+/* v52 fase 3: sezione della stratigrafia, interattiva */
+.sDraw { background: var(--sf); border-radius: 18px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.sDhd { display: flex; align-items: baseline; justify-content: space-between; }
+.sDhd .cdT { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tx2); }
+.sDhint { font-size: 12px; color: var(--tx2); }
+.sDside { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--tx2); }
+.sDnums, .sDv { display: flex; justify-content: center; }
+.sDnums span { flex: none; display: flex; justify-content: center; height: 20px; align-items: flex-end; }
+.sDn { display: inline-flex; width: 18px; height: 18px; border-radius: 9px; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--s-tint); color: var(--s-acc); }
+.sDn.on { background: var(--s-acc); color: var(--s-on); }
+.sDv { height: 124px; }
+.sDv .sDl { flex: none; height: 100%; padding: 0; margin: 0; border: 0; border-left: 1px solid; border-right: 1px solid; border-top: 1.5px solid; border-bottom: 1.5px solid; position: relative; cursor: pointer; }
+.sDtop { text-align: center; font-size: 12px; font-weight: 600; color: var(--tx2); }
+.sDhw { display: flex; align-items: center; justify-content: center; }
+.sDh { width: min(250px, 80%); display: flex; flex-direction: column; border-left: 1.5px solid; border-right: 1.5px solid; }
+.sDh.roof { transform: rotate(-12deg); }
+.sDh .sDl { flex: none; width: 100%; padding: 0; margin: 0; border: 0; border-top: 1px solid; border-bottom: 1px solid; position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sDtot { text-align: center; font-size: 13px; font-weight: 600; }
+.sDsel { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--s-tint); }
+.sDsel > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sDsel > div:first-child b { font-size: 14px; }
+.sDsel > div:first-child span { font-size: 12px; color: var(--tx2); }
+.sDsel em { font-style: normal; font-size: 12px; color: var(--tx2); }
+.sDsel .sTh { display: flex; align-items: center; gap: 6px; flex: none; }
+.sDsel .sTh button { width: 40px; height: 40px; border: 0; border-radius: 20px; font: inherit; font-size: 20px; font-weight: 600; background: var(--sf); color: var(--s-acc); }
+.sDsel .sTh b { min-width: 52px; text-align: center; font-size: 15px; }
