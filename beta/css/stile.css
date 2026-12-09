@@ -2048,3 +2048,21 @@ div.ibRow { cursor: default; }
 /* v49b: niente fascia sfocata dietro al tasto indietro: sfondo pieno */
 #prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, .daHd { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #lsub .lsBar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* v51 fase 2: Progetti */
+#prj { position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabh); z-index: 22; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); --acc: var(--s-acc); --acc-tx: var(--s-on); --tint: var(--s-tint); }
+#prj[hidden] { display: none; }
+#pjBack { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--bg); width: 100%; text-align: left; margin: 0; padding-top: 4px; padding-bottom: 4px; }
+#pjBody { display: flex; flex-direction: column; gap: 12px; }
+#pjBody .stS { margin: -4px 4px 0; }
+.pjName { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); }
+.pjName input { font: inherit; font-size: 20px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--tx); background: var(--sf); border: 0; border-radius: 12px; padding: 10px 12px; }
+#pjBody .cd { display: flex; flex-direction: column; gap: 8px; }
+#pjBody .btO { width: 100%; }
+#pjNote { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.45; color: var(--tx); background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.arMi.pjHl { border-radius: 12px; box-shadow: 0 0 0 2px var(--s-acc); padding: 8px 10px; }
+.pjDel { min-height: 44px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--tx2); }
+.pjDel.arm { color: var(--hi-fg); }
+.pjBar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--s-tint); color: var(--tx); font-size: 13.5px; line-height: 1.35; }
+.pjBar[hidden] { display: none; }
+.pjBar span { flex: 1; }
+.pjBar button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; font: inherit; font-size: 13px; font-weight: 600; background: var(--s-acc); color: var(--s-on); }

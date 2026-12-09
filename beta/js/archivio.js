@@ -40,7 +40,7 @@
     const fm = (v, d) => String(Math.round(v * d) / d).replace('.', ',');
     const sez = [
       ['orientis.materiali', 'Materiali', 'Nessun materiale creato. In Stratigrafia scegli uno strato e tocca «Duplica e modifica».', (m) => ['λ ' + fm(m.lam, 10000) + ' W/mK · ρ ' + fm(m.r, 10) + ' · c ' + fm(m.c, 10) + ' · μ ' + (m.m >= 100000 ? 'barriera' : fm(m.m, 100))], false],
-      ['orientis.stratigrafie', 'Stratigrafie', 'Nessuna stratigrafia salvata. In Stratigrafia tocca «Salva nel progetto».', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.tipo === 'B' ? 'Appendice B' : x.tipo === 'A' ? 'Appendice A' : '', (x.strati || []).join(', ')].filter(Boolean).join(' · ')], true],
+      ['orientis.stratigrafie', 'Stratigrafie', 'Nessuna stratigrafia salvata. In Stratigrafia tocca «Salva nel progetto».', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.tipo === 'B' ? 'Appendice B' : x.tipo === 'A' ? 'Appendice A' : '', (x.strati || []).join(', '), x.pj && pjGet(x.pj) ? 'progetto «' + pjGet(x.pj).n + '»' : ''].filter(Boolean).join(' · ')], true],
       ['orientis.impianti', 'Impianti', 'Nessun impianto salvato. Lo salverai dal Fotovoltaico.', (x) => [[x.d || '', x.kwp ? String(x.kwp).replace('.', ',') + ' kWp' : '', x.prod ? x.prod + ' kWh/anno' : ''].filter(Boolean).join(' · ')], false]];
     return sez.map((s, si) => {
       const a = lsGet(s[0]);
@@ -70,7 +70,12 @@
       h = P.length ? '<div class="luSecs">' + P.map((x, i) => '<button type="button" class="pgRow" data-pl="' + i + '"><span class="pgT"><b>' + esc(x.name) + '</b><span>' + esc(x.sub) + '</span></span><i aria-hidden="true">›</i></button>').join('') + '</div>'
         : empty(AR.q.trim() ? none : 'Nessun luogo ancora. I punti aperti nel Luogo e le foto compaiono qui.');
     } else if (f === 'Progetti') {
-      h = empty('Nessun progetto salvato. I progetti arriveranno con lo Studio; intanto stratigrafie e impianti salvati sono in «Miei».');
+      const q = AR.q.trim().toLowerCase();
+      const PP = pjAll().filter((x) => !q || (x.n + ' ' + (x.com ? x.com.n : '') + ' ' + (x.note || '')).toLowerCase().includes(q)).sort((x, y) => String(y.u).localeCompare(String(x.u)));
+      h = PP.length ? '<div class="luSecs">' + PP.map((x) => { const it = pjItems(x.id); return '<button type="button" class="pgRow" data-pj="' + x.id + '"><span class="pgT"><b>' + esc(x.n) + '</b><span>' + esc([x.com ? x.com.n : '', it.st.length + ' strat.', it.im.length + ' imp.', 'modificato ' + ago(x.u)].filter(Boolean).join(' · ')) + '</span></span><em class="arTag s">Studio</em><i aria-hidden="true">›</i></button>'; }).join('') + '</div>'
+        : empty(AR.q.trim() ? none : 'Nessun progetto. Si crea da solo quando salvi una stratigrafia o un impianto, oppure dallo Studio con «Aggiungi note».');
+      const loose = lsGet('orientis.stratigrafie').filter((x) => !x.pj).length + lsGet('orientis.impianti').filter((x) => !x.pj).length;
+      if (loose) h += '<p class="ftN arLeg">' + loose + (loose === 1 ? ' elemento salvato prima dei progetti è' : ' elementi salvati prima dei progetti sono') + ' in «Miei».</p>';
     } else if (f === 'Documenti') {
       h = empty('Nessun documento. La scheda PDF del luogo e i documenti dello Studio sono in arrivo.');
     } else h = mieiHtml();
@@ -86,10 +91,11 @@
   function archFilter(f) { AR.f = f; AR.arm = null; archRender(); $('arch').scrollTop = 0; }
   $('arQ').addEventListener('input', () => { AR.q = $('arQ').value; archRender(); });
   $('arch').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-af],[data-ph],[data-pl],[data-mo],[data-md],[data-ar]');
+    const b = e.target.closest('[data-af],[data-ph],[data-pl],[data-mo],[data-md],[data-ar],[data-pj]');
     if (!b) return;
     haptic();
     if (b.dataset.af) { archFilter(b.dataset.af); return; }
+    if (b.dataset.pj) { pjOpen(b.dataset.pj); return; }
     if (b.dataset.ph) { openGallery(+b.dataset.ph); return; }
     if (b.dataset.pl !== undefined) {
       const x = AR.list[+b.dataset.pl];
@@ -99,11 +105,7 @@
       return;
     }
     if (b.dataset.mo !== undefined) {
-      const x = lsGet('orientis.stratigrafie')[+b.dataset.mo];
-      if (!x || !ST.base[x.el]) return;
-      ST.all = stAll(); ST.el = x.el; ST.tipo = x.tipo === 'A' ? 'A' : 'B';
-      ST.mat[x.el] = (x.ids || []).filter((id) => ST.all[id]); ST.th[x.el] = (x.th || []).slice(0, ST.mat[x.el].length); ST.sel[x.el] = 0;
-      if (!ST.mat[x.el].length) { delete ST.mat[x.el]; delete ST.th[x.el]; }
+      if (!pjLoadStrat(lsGet('orientis.stratigrafie')[+b.dataset.mo])) return;
       navGo('strat'); return;
     }
     if (b.dataset.md) {

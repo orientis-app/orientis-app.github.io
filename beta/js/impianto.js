@@ -3,7 +3,7 @@
 'use strict';
 
   const OB = { caso: 3, pub: false, sup: 120 };
-  const FV = { sel: 'inv', bat: false };
+  const FV = { sel: 'inv', bat: false, edit: null };
   const fvN = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
   const TGL = { ok: ['Verificato', 'ok'], part: ['In parte', 'am'], no: ['Da verificare', 'na'] };
   function pgRows(list) {
@@ -45,9 +45,10 @@
       '<button type="button" class="sBtn" id="fvToObb">Quanta potenza chiede la legge</button></div>' +
       '<h3>Le schede dei componenti</h3>' + list.map((x, i) => '<div class="sCard pgSch' + (x.id === sel ? ' on' : '') + '" id="fvc-' + x.id + '"><div class="sHd"><div><b>' + (i + 1) + ' · ' + escHtml(x.t) + '</b><span class="pgZ">' + escHtml(x.zone) + '</span></div><em class="sTg ' + TGL[x.v][1] + '">' + TGL[x.v][0] + '</em></div><p>' + escHtml(x.what) + '</p>' +
         x.rows.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') + '<p class="sNota">' + escHtml(x.norm) + '</p></div>').join('') +
-      '<button type="button" class="sBtn pri" id="fvSave">Salva nel progetto</button>' +
+      '<button type="button" class="sBtn pri" id="fvSave">' + (FV.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
       '<p class="sNota">Predimensionamento con un modulo da 430 W e quattro inverter da 6 kW presi come esempio. Fonti lette il 16/11/2026: CEI 0-21 edizione 2026-07, in vigore dal 1/8/2026 (confermati i par. 8.2.1, 8.2.2.3, 8.2.2.4, 8.3, 8.6.2 e 12.4; l’Allegato L tratta la limitazione dell’immissione); TIME di ARERA (delibera 616/2023 come modificata dalla 325/2024: in bassa tensione la misura spetta al distributore); D.Lgs. 190/2024 per il titolo edilizio; quesiti del CEI sulla CEI 64-8:2024; schede dei costruttori. Non ricontrollati: contatore bidirezionale con l’accumulo e casi in cui serve il contatore di produzione. Le voci «Da verificare» dipendono da norme non lette (CEI 64-8 sez. 712, CEI 82-25, CEI 81-10). Il progetto dell’impianto è sempre richiesto (DM 37/2008, art. 5) e questa pagina non lo sostituisce. Negli edifici soggetti a prevenzione incendi valgono le linee guida dei Vigili del fuoco del 1/9/2025.</p>';
     $('fviBody').innerHTML = h;
+    pjEditBar('fvPj', 'orientis.impianti', FV.edit);
   }
   function pgOpen(p) {
     navPush(p);
@@ -68,9 +69,9 @@
     const n = e.target.closest('[data-n]'); if (n) { FV.sel = n.dataset.n; fviRender(); const c = $('fvc-' + FV.sel); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (e.target.closest('#fvToObb')) { pgOpen('obb'); return; }
     if (e.target.closest('#fvSave')) {
-      const a = lsGet('orientis.impianti');
-      a.unshift({ id: 'i' + Date.now().toString(36), n: 'Impianto 6,0 kWp · schema unifilare' + (FV.bat ? ' con batteria' : ''), kwp: 6.02, moduli: '14 × 430 Wp', accumulo: FV.bat, d: new Date().toISOString().slice(0, 10) });
-      toast(lsSet('orientis.impianti', a) ? 'Impianto salvato: lo trovi in Archivio → Miei.' : 'Non riesco a salvare in questo browser.', 2800);
+      const rec = { id: 'i' + Date.now().toString(36), n: 'Impianto 6,0 kWp · schema unifilare' + (FV.bat ? ' con batteria' : ''), kwp: 6.02, moduli: '14 × 430 Wp', accumulo: FV.bat, d: new Date().toISOString().slice(0, 10) };
+      const id = pjSaveItem('orientis.impianti', rec, FV.edit);
+      if (id) FV.edit = id;
     }
   });
   $('fviBody').addEventListener('change', (e) => { if (e.target.id === 'fvBat') { FV.bat = e.target.checked; fviRender(); } });

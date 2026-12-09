@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico impianto', guida: 'Guida all’intervento' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico impianto', guida: 'Guida all’intervento', prj: 'Progetto' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -31,7 +31,7 @@
     for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
     return cur !== 'studio' ? 'studio' : 'punto';
   }
-  const STU_PG = ['strat', 'obb', 'fvi', 'guida'];
+  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj'];
   function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
   function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
@@ -131,11 +131,12 @@
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false]];
       t = '<div class="cdT pad">Strumenti</div>' + tools.map((x) => '<button type="button" class="pgRow stu" data-t="' + x[0] + '">' + stuIc(x[1]) + '<span class="pgT"><b>' + x[2] + '</b><span>' + x[3] + '</span></span>' + (x[4] ? '' : '<em class="tg verifica pr0">Presto</em>') + '<i aria-hidden="true">›</i></button>').join('');
-      // salvati in Miei (stratigrafie e impianti): non sono ancora legati al luogo
-      const saved = [].concat(lsGet('orientis.impianti').map((x) => [x.n || 'Impianto', [x.kwp ? String(x.kwp).replace('.', ',') + ' kWp' : '', x.d || ''].filter(Boolean).join(' · ')]),
-        lsGet('orientis.stratigrafie').map((x) => [x.n || 'Stratigrafia', [(x.strati || []).length + ' strati', x.d || ''].filter(Boolean).join(' · ')])).slice(0, 4);
-      d = '<div class="cdT">Salvati in Miei</div>' + (saved.length ? '<div class="lst">' + saved.map((x) => '<button type="button" data-st="miei"><b>' + escHtml(x[0]) + '</b><span>' + escHtml(x[1]) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>'
-        : '<div class="cdTx">Niente ancora. Dalla Stratigrafia puoi salvare una stratigrafia, dal Fotovoltaico un impianto.</div>');
+      // il progetto di questo luogo e gli altri progetti recenti
+      const here = pjForHere(), all = pjAll().filter((x) => !here || x.id !== here.id).sort((x, y) => String(y.u).localeCompare(String(x.u))).slice(0, 3);
+      const cnt = (x) => { const it = pjItems(x.id); return [it.st.length ? it.st.length + (it.st.length === 1 ? ' stratigrafia' : ' stratigrafie') : '', it.im.length ? it.im.length + (it.im.length === 1 ? ' impianto' : ' impianti') : '', x.note ? 'note' : ''].filter(Boolean).join(' · ') || 'vuoto'; };
+      d = '<div class="cdT">Progetto di questo luogo</div>' + (here ? '<div class="lst"><button type="button" data-st="pj" data-id="' + here.id + '"><b>' + escHtml(here.n) + '</b><span>' + escHtml(cnt(here)) + '</span><i aria-hidden="true">›</i></button></div>'
+        : '<div class="cdTx">Nessuno ancora. Si crea da solo quando salvi una stratigrafia o un impianto, o quando aggiungi una nota.</div>') +
+        (all.length ? '<div class="cdT">Altri progetti</div><div class="lst">' + all.map((x) => '<button type="button" data-st="pj" data-id="' + x.id + '"><b>' + escHtml(x.n) + '</b><span>' + escHtml(cnt(x)) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>' : '');
     } else {
       const docs = [['doc', 'Parcella e preventivo', 'Compenso con il DM 17/06/2016, parametri cliccabili'], ['let', 'Lettera d’incarico', 'Compilata con i tuoi dati e quelli del luogo'],
         ['let', 'Atti notori e dichiarazioni', 'DPR 445/2000, artt. 46-47'], ['tab', 'Tabelle', 'Tavola Z-1 e categorie SOA']];
@@ -169,6 +170,8 @@
     } else if (p === 'guida') {
       if (TAB.cur !== 'punto') setTab('punto');
       gdOpen();
+    } else if (p === 'prj') {
+      if (PJ.open) pjOpen(PJ.open); else pjOpenHere();
     } else if (p === 'studio') {
       if (TAB.cur !== 'punto') setTab('punto');
       studioOpen();
@@ -177,9 +180,10 @@
   $('stBack').addEventListener('click', () => { haptic(); navGo(navPrev()); });
   $('stRec').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { haptic(); navGo(b.dataset.p); } });
   function stuGo(k) {
-    if (k === 'strat') { stOpen(); return; }
+    if (k === 'strat') { ST.edit = null; stOpen(); return; }
     if (k === 'rinn') { pgOpen('obb'); return; }
-    if (k === 'fvi') { pgOpen('fvi'); return; }
+    if (k === 'fvi') { FV.edit = null; pgOpen('fvi'); return; }
+    if (k === 'prj') { pjOpenHere(); return; }
     if (k === 'guida') { gdOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
     if (k === 'fv') { studioClose(); luSubOpen('ene'); setTimeout(() => { $('puPv').open = true; $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
@@ -206,7 +210,8 @@
       if (k === 'copy') { $('luCopy').click(); return; }
       if (k === 'guida' || k === 'miei') { stuGo(k); return; }
       if (k === 'pdf') { toast('Resoconto PDF: in arrivo nelle prossime versioni.', 2500); return; }
-      if (k === 'note') { toast('Note del progetto: in arrivo nelle prossime versioni.', 2500); return; }
+      if (k === 'note') { pjOpenHere(true); return; }
+      if (k === 'pj') { pjOpen(a.dataset.id); return; }
     }
     if (e.target.closest('#stProj .iBtn')) { haptic(); toast('Scheda «Come funziona»: in arrivo nelle prossime versioni.', 2500); }
   });

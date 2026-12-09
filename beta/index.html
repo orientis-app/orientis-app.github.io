@@ -11,7 +11,7 @@
 <title>Orientis – beta</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="stylesheet" href="css/stile.css?v=50">
+<link rel="stylesheet" href="css/stile.css?v=51">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -59,7 +59,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v50 · fasi 0–1 · navigazione</span></div>
+        <div class="hmVer"><span class="ver">Beta v51 · fase 2 · progetti</span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -462,7 +462,17 @@
     <button type="button" id="fviBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="fviBackTx">Studio</span></button>
     <h1 class="stH">Costruzione dell’impianto</h1>
     <p class="stS">Lo schema unifilare e, sotto, la scheda di ogni componente.</p>
+    <div id="fvPj" class="pjBar" hidden></div>
     <div id="fviBody" class="pgB"></div>
+    <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
+  </div>
+</section>
+
+<section id="prj" hidden aria-label="Progetto">
+  <div class="stIn">
+    <button type="button" id="pjBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="pjBackTx">Studio</span></button>
+    <h1 class="stH">Progetto</h1>
+    <div id="pjBody" class="pgB"></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
   </div>
 </section>
@@ -472,6 +482,7 @@
     <button type="button" id="sBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="sBackTx">Studio</span></button>
     <h1 id="sTitle" class="stH">Stratigrafia</h1>
     <p id="sSub" class="stS"></p>
+    <div id="sPj" class="pjBar" hidden></div>
     <div class="seg sSeg" id="sEl"></div>
     <div class="sTipo" id="sTipo"></div>
     <div id="sRes"></div>
@@ -530,30 +541,31 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=50"></script>
-<script src="dati/norme.js?v=50"></script>
+<script src="dati/declinazione.js?v=51"></script>
+<script src="dati/norme.js?v=51"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=50"></script>
-<script src="js/rilievo.js?v=50"></script>
-<script src="js/dati-luogo.js?v=50"></script>
-<script src="js/sensori.js?v=50"></script>
-<script src="js/mappa.js?v=50"></script>
-<script src="js/orientamento.js?v=50"></script>
-<script src="js/disegno.js?v=50"></script>
-<script src="js/foto.js?v=50"></script>
-<script src="js/struttura.js?v=50"></script>
-<script src="js/vincoli-sito.js?v=50"></script>
-<script src="js/fotovoltaico.js?v=50"></script>
-<script src="dati/materiali.js?v=50"></script>
-<script src="js/studio.js?v=50"></script>
-<script src="js/stratigrafia.js?v=50"></script>
-<script src="dati/impianto.js?v=50"></script>
-<script src="js/miei.js?v=50"></script>
-<script src="js/impianto.js?v=50"></script>
-<script src="js/avvio.js?v=50"></script>
-<script src="js/luogo.js?v=50"></script>
-<script src="js/guida.js?v=50"></script>
-<script src="js/archivio.js?v=50"></script>
-<script src="js/profilo.js?v=50"></script>
+<script src="js/base.js?v=51"></script>
+<script src="js/rilievo.js?v=51"></script>
+<script src="js/dati-luogo.js?v=51"></script>
+<script src="js/sensori.js?v=51"></script>
+<script src="js/mappa.js?v=51"></script>
+<script src="js/orientamento.js?v=51"></script>
+<script src="js/disegno.js?v=51"></script>
+<script src="js/foto.js?v=51"></script>
+<script src="js/struttura.js?v=51"></script>
+<script src="js/vincoli-sito.js?v=51"></script>
+<script src="js/fotovoltaico.js?v=51"></script>
+<script src="dati/materiali.js?v=51"></script>
+<script src="js/studio.js?v=51"></script>
+<script src="js/stratigrafia.js?v=51"></script>
+<script src="dati/impianto.js?v=51"></script>
+<script src="js/miei.js?v=51"></script>
+<script src="js/impianto.js?v=51"></script>
+<script src="js/avvio.js?v=51"></script>
+<script src="js/luogo.js?v=51"></script>
+<script src="js/guida.js?v=51"></script>
+<script src="js/archivio.js?v=51"></script>
+<script src="js/profilo.js?v=51"></script>
+<script src="js/progetti.js?v=51"></script>
 </body>
 </html>

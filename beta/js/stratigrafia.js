@@ -3,7 +3,7 @@
 'use strict';
 
   const ST = {
-    el: 'Parete', tipo: 'B', th: {}, mat: {}, sel: {}, pk: null, pg: 'Isolanti', pq: '', cap: false, all: null,
+    el: 'Parete', tipo: 'B', edit: null, th: {}, mat: {}, sel: {}, pk: null, pg: 'Isolanti', pq: '', cap: false, all: null,
     base: {
       Parete: { lato: ['Esterno', 'Interno'], selDef: 1, rsi: 0.13, rse: 0.04, l: [['ie', 1.5], ['epsg', 8], ['alv', 30], ['ii', 1.5]] },
       Solaio: { lato: ['Sopra · pavimento', 'Sotto · soffitto'], selDef: 2, rsi: 0.17, rse: 0.17, l: [['cer', 1.2], ['mas', 5], ['eps', 12], ['lat', 24], ['ii', 1.5]] },
@@ -52,6 +52,8 @@
       hint = 'Supera il limite di ' + stF(U - lim, 2) + ' W/m²K. ' + (insI >= 0 ? 'Servono circa ' + extra + ' cm di isolante in più.' : 'Manca uno strato isolante: ne servirebbero circa ' + extra + ' cm (con λ 0,035).');
     }
     setText('sSub', 'Quanto isola un elemento: trasmittanza U e limite di legge.');
+    setText('sSave', ST.edit ? 'Salva le modifiche' : 'Salva nel progetto');
+    pjEditBar('sPj', 'orientis.stratigrafie', ST.edit);
     $('sEl').innerHTML = Object.keys(ST.base).map((k) => '<button type="button" data-el="' + k + '" class="' + (k === ST.el ? 'on' : '') + '">' + k + '</button>').join('');
     $('sTipo').innerHTML = ST.tipi.map((t) => '<button type="button" data-tp="' + t[0] + '" class="' + (t[0] === ST.tipo ? 'on' : '') + '">' + t[1] + '<small>' + t[2] + '</small></button>').join('');
     $('sRes').className = ok ? 'ok' : 'no';
@@ -93,14 +95,10 @@
   }
   function stSave() {
     const s = stState();
-    let arr = [];
-    try { arr = JSON.parse(localStorage.getItem('orientis.stratigrafie') || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) arr = [];
     const u = stF(s.U, 2);
-    arr.push({ id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10) });
-    let ok = true;
-    try { localStorage.setItem('orientis.stratigrafie', JSON.stringify(arr)); } catch (e) { ok = false; }
-    toast(ok ? 'Stratigrafia salvata in questo browser.' : 'Non riesco a salvare in questo browser.', 2800);
+    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10) };
+    const id = pjSaveItem('orientis.stratigrafie', rec, ST.edit);
+    if (id) ST.edit = id;
   }
   function stSetTh(v) {
     const s = stState();
