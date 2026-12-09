@@ -213,6 +213,7 @@
     if ($('lsub').hidden) return;
     $('lsub').hidden = true;
   }
+  $('pvToFvi').addEventListener('click', () => { haptic(); luSubClose(); navGo('fvi'); });
   $('lsBack').addEventListener('click', () => { haptic(); luSubClose(); });
   $('luSecs').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (b) { haptic(); luSubOpen(b.dataset.sub); } });
   $('luRows').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (b) { haptic(); luSubOpen(b.dataset.sub); } });

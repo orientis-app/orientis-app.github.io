@@ -2044,3 +2044,7 @@ div.ibRow { cursor: default; }
 /* v49: il tasto indietro resta sempre visibile mentre si scorre */
 #prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, .daHd { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 #prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack { width: 100%; text-align: left; margin: 0; padding-top: 4px; padding-bottom: 4px; }
+
+/* v49b: niente fascia sfocata dietro al tasto indietro: sfondo pieno */
+#prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, .daHd { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#lsub .lsBar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
