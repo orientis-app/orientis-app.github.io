@@ -128,7 +128,8 @@
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
         ['imp', 'imp', 'Impianti', 'Predimensionamento idrico e riscaldamento', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
-        ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false]];
+        ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
+        ['ug', 'calc', 'Uomini/giorno', 'Stima della manodopera per lavorazione', false]];
       t = '<div class="cdT pad">Strumenti</div>' + tools.map((x) => '<button type="button" class="pgRow stu" data-t="' + x[0] + '">' + stuIc(x[1]) + '<span class="pgT"><b>' + x[2] + '</b><span>' + x[3] + '</span></span>' + (x[4] ? '' : '<em class="tg verifica pr0">Presto</em>') + '<i aria-hidden="true">›</i></button>').join('');
       // il progetto di questo luogo e gli altri progetti recenti
       const here = pjForHere(), all = pjAll().filter((x) => !here || x.id !== here.id).sort((x, y) => String(y.u).localeCompare(String(x.u))).slice(0, 3);
