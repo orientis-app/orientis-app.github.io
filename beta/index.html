@@ -59,7 +59,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v48 · nuova veste</span></div>
+        <div class="hmVer"><span class="ver">Beta v48 · passo 4 · nuova veste</span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -290,9 +290,18 @@
   </div>
 </main>
 
+<section id="arch" hidden aria-label="Archivio">
+  <div class="stIn">
+    <div class="arHd"><h1 class="stH">Archivio<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span></div>
+    <label class="arQ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16 L21 21"></path></svg><input type="search" id="arQ" placeholder="Comune, foglio, nome…" aria-label="Cerca nell’archivio" autocomplete="off"></label>
+    <div class="arF" id="arF" role="group" aria-label="Filtro"></div>
+    <div id="arBody"></div>
+  </div>
+</section>
+
 <section id="gal" hidden aria-label="Galleria">
   <header class="gh">
-    <button type="button" class="back" id="galBack">‹ Orientis</button>
+    <button type="button" class="back" id="galBack">‹ Archivio</button>
     <b id="galCount"></b>
     <button type="button" id="galMiei" class="back">Miei</button>
   </header>
@@ -389,13 +398,32 @@
 </section>
 
 <section id="studio" hidden aria-label="Studio">
+  <div class="stIn luIn">
+    <button type="button" id="stBack" hidden aria-label="Indietro"><span id="stBackTx">Luogo</span></button>
+    <div class="luHd"><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="luHdB"><button type="button" class="luRnd" id="stShare" aria-label="Condividi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 V3 M7 8 L12 3 L17 8 M5 13 V20 H19 V13"></path></svg></button><button type="button" class="luAv" id="stProf" aria-label="Profilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></button></span></div>
+    <div class="sw2l" id="stSwW">
+      <div class="sw2" id="stSw" role="group" aria-label="Modalità"><button type="button" data-m="e" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
+      <i class="sw2a" aria-hidden="true"></i>
+      <div class="sw2b" id="stSch" role="group" aria-label="Scheda dello Studio"><button type="button" data-sch="p" class="on" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L3 11 H6 V20 H18 V11 H21 Z"></path></svg>Progetto</button><button type="button" data-sch="d" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 H14 L18 7 V21 H7 Z M10 13 H15 M10 17 H15 M10 9 H12"></path></svg>Documenti</button></div>
+    </div>
+    <div class="luTit">
+      <h1><span id="stTitle">Studio</span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
+      <p id="stSub"></p>
+      <div class="luChips" id="stChips"></div>
+    </div>
+    <div id="stProj"></div>
+    <div id="stTools" class="luSecs"></div>
+    <div id="stRecWrap" class="cd" hidden><div class="cdT">Pagine recenti</div><div class="lst" id="stRec"></div></div>
+    <div id="stDone" class="cd"></div>
+    <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
+  </div>
+</section>
+
+<section id="guida" hidden aria-label="Guida all’intervento">
   <div class="stIn">
-    <button type="button" id="stBack" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="stBackTx">Luogo</span></button>
-    <div class="sw2" id="stSw" role="group" aria-label="Modalità"><button type="button" data-m="e" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
-    <h1 id="stTitle">Studio</h1>
-    <p id="stSub"></p>
-    <div id="stTools"></div>
-    <div id="stRecWrap" hidden><h3>Pagine recenti</h3><div id="stRec"></div></div>
+    <button type="button" id="gdBack" class="bkLink">‹ Studio</button>
+    <div class="lsHd"><h1 class="stH"><span id="gdTitle">Che intervento è?</span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1><p class="stS">Rispondi a poche domande: ti dico il caso e cosa devi verificare.</p></div>
+    <div id="gdBody" class="gdB"></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
   </div>
 </section>
@@ -514,5 +542,7 @@
 <script src="js/impianto.js?v=48"></script>
 <script src="js/avvio.js?v=48"></script>
 <script src="js/luogo.js?v=48"></script>
+<script src="js/guida.js?v=48"></script>
+<script src="js/archivio.js?v=48"></script>
 </body>
 </html>

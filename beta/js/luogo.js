@@ -218,7 +218,7 @@
   }
   // interruttore a segmenti (scenari, tipo di intervento…): a = [[chiave, etichetta, riga sotto (opz.)]]
   function cdSeg(attr, sel, a) {
-    return '<div class="seg" style="--n:' + a.length + '" role="group">' + a.map((x) => '<button type="button" data-' + attr + '="' + x[0] + '"' + (x[0] === sel ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><span>' + x[1] + '</span>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</button>').join('') + '</div>';
+    return '<div class="sg3" style="--n:' + a.length + '" role="group">' + a.map((x) => '<button type="button" data-' + attr + '="' + x[0] + '"' + (x[0] === sel ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><span>' + x[1] + '</span>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</button>').join('') + '</div>';
   }
   // scrive l'HTML in un contenitore solo se è cambiato, ricordando quali schede erano aperte o chiuse
   function luSet(id, h) {

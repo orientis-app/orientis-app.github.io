@@ -254,7 +254,7 @@
   $('shotNames').addEventListener('click', () => { S.shotNames = !S.shotNames; saveSettings(); refreshShotNames(); });
   $('shotGo').addEventListener('click', () => { capture(); });
   $('galBtn').addEventListener('click', () => openGallery());
-  $('galBtn2').addEventListener('click', () => { setShooting(false); setTab('archivio'); });
+  $('galBtn2').addEventListener('click', () => { setShooting(false); setTab('archivio'); openGallery(); });
 
   function toBlob(c, q) {
     return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('immagine non creata'))), 'image/jpeg', q || 0.92));
@@ -538,7 +538,7 @@
     buildStrip();
     galShow();
   }
-  $('galBack').addEventListener('click', () => { if (TAB.cur) { setTab('guarda'); return; } $('gal').hidden = true; $('galToast').hidden = true; });
+  $('galBack').addEventListener('click', () => { $('gal').hidden = true; $('galToast').hidden = true; if (TAB.cur === 'archivio' && typeof archLoad === 'function') { archLoad(); return; } if (TAB.cur) setTab('guarda'); });
   $('galHintX').addEventListener('click', () => {
     $('galHint').hidden = true;
     try { localStorage.setItem('pano.hintHome', '1'); } catch (e) {}

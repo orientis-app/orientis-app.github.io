@@ -423,7 +423,7 @@
     if (t === TAB.cur && studioIsOpen()) { studioClose(); return; }
     if (t === TAB.cur && t === 'punto' && luSubIsOpen()) { luSubClose(); return; }
     luSubClose(true);
-    if (t === TAB.cur) { if (t === 'mappa' && full && PT.cur === null) setFollow(true); return; }
+    if (t === TAB.cur) { if (t === 'mappa' && full && PT.cur === null) setFollow(true); if (t === 'archivio' && !$('gal').hidden) { $('gal').hidden = true; archLoad(); } if (t === 'archivio' && !$('miei').hidden) miClose(); return; }
     const prev = TAB.cur;
     TAB.cur = t;
     document.body.dataset.tab = t;
@@ -433,13 +433,13 @@
     if ($('sheet').classList.contains('open')) setSheet(false);
     if (!$('bmenu').hidden) setMenu(false);
     if (inSheet) setInSheet(false);
-    if (t !== 'archivio') { $('gal').hidden = true; $('galToast').hidden = true; }
+    if (t !== 'archivio') { $('gal').hidden = true; $('galToast').hidden = true; if (typeof archClose === 'function') archClose(); }
     $('punto').hidden = t !== 'punto';
     studioClose(true);
     if (typeof miClose === 'function') miClose();
     if (prev === 'mappa' && t !== 'mappa') mapLeave();
     if (t === 'mappa') mapEnter();
-    if (t === 'archivio') openGallery();
+    if (t === 'archivio') archOpen();
     if (t === 'punto') { PU.view = PT.cur ? 'pt' : 'qui'; renderPunto(); }
     if (t === 'guarda') { if (camPaused && pausedBySheet) resumeCam(); showTapHint(); }
     navPush(t);
