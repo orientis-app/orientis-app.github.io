@@ -147,7 +147,7 @@
     } finally { PV.busy = false; $('pvGo').disabled = false; }
   }
   $('pvGo').addEventListener('click', pvRun);
-  $('sitBox').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) $(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  ['sitBox', 'eneBox'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) $(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   function pvHtml(j, kwp, hor) {
     const O = j.outputs, I = j.inputs || {}, key = Object.keys(O.totals || {})[0];
     const T = O.totals[key], M = (O.monthly && O.monthly[key]) || [];
@@ -323,37 +323,32 @@
     const p = PU.view === 'pt' ? PT.cur : null;
     $('puSeg').hidden = !PT.cur;
     document.querySelectorAll('#puSeg button').forEach((b) => b.classList.toggle('on', b.dataset.pu === (p ? 'pt' : 'qui')));
-    const com = p ? comOf(p) : comuneText();
-    setText('puTitle', p ? (p.nm || 'Punto scelto') : 'Qui');
-    setText('puSub', p ? com + ' · ' + ptWhere(p) + ' · ' + srcText(p.src)
-      : (S.lat === null ? 'in attesa del GPS' : com + ' · ' + fmtCoord(S.lat, S.lon)));
     const g = groundOf(p);
     stoFetch();
     renderSto();
     const tgt = p ? { lat: p.lat, lon: p.lon } : { lat: S.lat, lon: S.lon };
     const vin = tgt.lat !== null ? vinFor(tgt.lat, tgt.lon) : null;
-    $('puVin').hidden = tgt.lat === null;
     const vh = vinHtml(vin, tgt.lat, tgt.lon);
     if ($('vinBox').dataset.h !== vh) { $('vinBox').innerHTML = vh; $('vinBox').dataset.h = vh; }
     sitoLoad();
     const gq = g !== null ? g : (!p && S.alt !== null && (S.altAcc === null || S.altAcc <= 25) ? Math.round(S.alt) : null);
     const sit = sitoFor(p ? p.com : COM.cur, tgt.lat, tgt.lon, gq);
-    $('puSit').hidden = tgt.lat === null;
     pvSetTarget(tgt.lat, tgt.lon, p ? (p.nm || (p.com ? p.com.n : '')) : 'la tua posizione');
-    const sh = sitoHtml(sit);
-    if ($('sitBox').dataset.h !== sh) { $('sitBox').innerHTML = sh; $('sitBox').dataset.h = sh; }
-    const val = { vin: vinShort(vin), cat: p ? catOf(p) : catShort(), sit: sitoTile(sit), stu: 'Strumenti per l’intervento', sto: stoTile() };
-    const html = AMB.map((a) => {
-      const v = val[a[0]] || 'in arrivo', soon = !val[a[0]];
-      return '<button type="button" class="puTile' + (soon ? ' na' : '') + (a[0] === 'vin' && vinWarn(vin) ? ' warn' : '') + '" data-amb="' + a[0] + '" style="--c:' + a[2] + '"><b>' + a[1] + '</b><span>' + escHtml(v) + '</span></button>';
-    }).join('');
-    if ($('puGrid').innerHTML !== html) $('puGrid').innerHTML = html;
+    // v47: Sito ed Energia in due pagine (come nelle tavole): Energia = clima e riscaldamento, requisiti minimi
+    const sh = sitoHtml(sit), i1 = sh.indexOf('<h4>Clima e riscaldamento'), i2 = sh.indexOf('<h4>Neve e vento');
+    const sitH = i1 >= 0 && i2 > i1 ? sh.slice(0, i1) + sh.slice(i2) : sh;
+    const eneH = i1 >= 0 && i2 > i1 ? sh.slice(i1, i2) : sh;
+    if ($('sitBox').dataset.h !== sitH) { $('sitBox').innerHTML = sitH; $('sitBox').dataset.h = sitH; }
+    if ($('eneBox').dataset.h !== eneH) { $('eneBox').innerHTML = eneH; $('eneBox').dataset.h = eneH; }
+    luHead(p, sit, gq);
+    luBrief(sit, vin, tgt.lat);
     $('puHistWrap').hidden = !HIST.length && HU.st !== 2;
     const hh = HIST.length ? histHtml() : '<p class="phNone">Cronologia cancellata.</p>';
     if ($('puHist').dataset.h !== hh) { $('puHist').innerHTML = hh; $('puHist').dataset.h = hh; }
     $('spot').hidden = !!p;
     $('ptDet').hidden = !p;
     if (p) {
+      const com = comOf(p);
       const rows = [['Coordinate', fmtCoord(p.lat, p.lon)], ['Distanza', p.d === null ? '–' : fmtDist(p.d) + ', ' + dirText(p.b)],
         ['Quota terreno', g !== null ? '≈ ' + g + ' m s.l.m.' : 'non disponibile'], ['Comune', com], ['Catasto', catOf(p)],
         ['Scelto', srcText(p.src) + ', ' + fmtWhen(p.t)]];
@@ -393,7 +388,8 @@
     if (st === 2) HU.timer = setTimeout(() => { HU.backup = null; huSet(0); renderPunto(); }, 8000);
     renderPunto();
   }
-  $('puHistClr').addEventListener('click', () => {
+  $('puHistClr').addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
     if (HU.st === 0) { huSet(1); return; }
     if (HU.st === 1) { HU.backup = HIST.slice(); HIST = []; histSave(); huSet(2); return; }
     if (HU.backup) { HIST = HU.backup; HU.backup = null; histSave(); }

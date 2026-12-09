@@ -421,6 +421,8 @@
   function tabNow() { return TAB.cur || 'guarda'; }
   function setTab(t) {
     if (t === TAB.cur && studioIsOpen()) { studioClose(); return; }
+    if (t === TAB.cur && t === 'punto' && luSubIsOpen()) { luSubClose(); return; }
+    luSubClose(true);
     if (t === TAB.cur) { if (t === 'mappa' && full && PT.cur === null) setFollow(true); return; }
     const prev = TAB.cur;
     TAB.cur = t;
@@ -770,7 +772,8 @@
     return 'in caricamento…';
   }
   function renderSto() {
-    $('puSto').hidden = STO.state === 'idle';
+    // v47: la Storia ha la sua pagina: si nasconde solo il contenuto finché non c'è nulla da mostrare
+    $('stoBox').hidden = STO.state === 'idle';
     let h = '';
     if (STO.state === 'loading') h = '<p class="stoNote">Cerco su Wikipedia…</p>';
     else if (STO.state === 'err') h = '<p class="stoNote">' + escHtml(STO.err) + '.</p>';

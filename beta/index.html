@@ -11,7 +11,7 @@
 <title>Orientis – beta</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="stylesheet" href="css/stile.css?v=46">
+<link rel="stylesheet" href="css/stile.css?v=47">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -22,7 +22,7 @@
     var t = p === 'light' || p === 'dark' ? p : (mq && mq.matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', t);
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', t === 'dark' ? '#111814' : '#f2f4f3');
+    if (m) m.setAttribute("content", t === "dark" ? "#000000" : "#F2F4F3");
   }
   window.panoTheme = {
     get: pref,
@@ -43,36 +43,24 @@
 
 <section id="start">
   <div class="obTrack" id="obTrack">
-    <section class="obPage obMain" aria-label="Orientis">
-      <div class="obSky">
-      <svg class="obLand" viewBox="0 0 402 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <rect width="402" height="470" fill="#a9c9de"></rect>
-        <circle class="o-sun" transform="translate(0 70)" opacity="0" cx="336" cy="128" r="16" fill="#ffc928"></circle>
-        <g class="o-l1" transform="translate(0 40)"><path d="M0 330 L45 290 L90 312 L140 250 L180 276 L222 228 L262 268 L308 246 L352 288 L402 262 L402 520 L0 520 Z" fill="#8199ad"></path></g>
-        <g class="o-l2" transform="translate(0 40)"><path d="M0 360 L62 330 L124 350 L186 316 L248 344 L310 322 L402 350 L402 520 L0 520 Z" fill="#62806b"></path></g>
-        <g class="o-riv" transform="translate(0 40)"><path class="o-rivGuide" d="M248 347 C 212 364, 128 358, 126 380 C 124 400, 168 404, 182 428" fill="none" stroke="none"></path><path class="o-river" d="" fill="#9fcbe6"></path></g>
-        <g class="o-l3" transform="translate(0 40)"><path d="M0 410 L92 388 L176 418 L268 384 L402 414 L402 520 L0 520 Z" fill="#45634c"></path></g>
-        <g class="o-l4" transform="translate(0 40)"><path d="M0 452 L402 440 L402 520 L0 520 Z" fill="#334a39"></path></g>
-        <path class="o-draw" stroke-dashoffset="640" d="M0 330 L45 290 L90 312 L140 250 L180 276 L222 228 L262 268 L308 246 L352 288 L402 262" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="640 640" stroke-linejoin="round" opacity="0.95"></path>
-      </svg>
-      </div>
-      <div class="obSheet">
-        <div class="obBrand" id="brandBig"><svg class="lgF" viewBox="-19.0 -843.0 2857.4 1120.0" role="img" aria-label="orientis, read the landscape"><g transform="scale(1 -1)" fill="currentColor"><path transform="translate(0.0 0)" d="M227 -9Q164 -9 123.0 14.5Q82 38 61.5 83.0Q41 128 41 192V386Q41 450 61.5 495.0Q82 540 123.0 563.5Q164 587 227 587Q290 587 331.5 563.5Q373 540 393.5 495.0Q414 450 414 386V192Q414 128 393.5 83.0Q373 38 331.5 14.5Q290 -9 227 -9ZM228 85Q251 85 262.0 98.0Q273 111 276.0 133.5Q279 156 279 183V395Q279 422 276.0 444.0Q273 466 262.0 479.5Q251 493 228 493Q205 493 194.0 479.5Q183 466 179.5 444.0Q176 422 176 395V183Q176 156 179.5 133.5Q183 111 194.0 98.0Q205 85 228 85Z"></path><path transform="translate(400.7 0)" d="M55 0V578H191V489Q221 540 251.0 562.5Q281 585 317 585Q323 585 327.5 584.5Q332 584 338 583V442Q326 447 311.5 450.5Q297 454 282 454Q255 454 233.0 441.0Q211 428 191 398V0Z"></path><path transform="translate(699.4 0)" d="M56 0V578H192V0ZM56 670V783H192V670Z"></path><path transform="translate(893.1 0)" d="M227 -9Q162 -9 121.0 15.5Q80 40 60.5 87.5Q41 135 41 202V376Q41 445 60.5 492.0Q80 539 121.5 563.0Q163 587 227 587Q296 587 334.5 561.0Q373 535 389.5 485.5Q406 436 406 365V283H176V169Q176 141 181.5 123.0Q187 105 199.0 97.0Q211 89 228 89Q246 89 257.0 97.5Q268 106 273.0 122.5Q278 139 278 164V212H405V173Q405 85 361.0 38.0Q317 -9 227 -9ZM176 350H278V405Q278 435 273.0 453.5Q268 472 257.0 480.5Q246 489 226 489Q208 489 197.0 480.0Q186 471 181.0 450.0Q176 429 176 390Z"></path><path transform="translate(1284.8 0)" d="M52 0V578H188V520Q219 550 253.5 568.5Q288 587 328 587Q364 587 385.0 569.5Q406 552 416.0 523.0Q426 494 426 460V0H290V433Q290 459 282.0 473.0Q274 487 251 487Q237 487 220.5 479.0Q204 471 188 459V0Z"></path><path transform="translate(1704.5 0)" d="M220 -7Q165 -7 133.5 11.0Q102 29 89.0 63.0Q76 97 76 144V488H18V578H76V751H213V578H301V488H213V156Q213 126 226.0 113.5Q239 101 265 101Q276 101 286.5 102.0Q297 103 307 104V0Q290 -2 267.5 -4.5Q245 -7 220 -7Z"></path><path transform="translate(1980.2 0)" d="M56 0V578H192V0ZM56 670V783H192V670Z"></path><path transform="translate(2173.9 0)" d="M209 -9Q136 -9 89.0 30.0Q42 69 22 144L123 183Q135 136 155.0 111.0Q175 86 207 86Q231 86 243.0 98.0Q255 110 255 131Q255 155 240.5 174.5Q226 194 191 223L121 282Q83 315 59.5 349.5Q36 384 36 436Q36 483 57.5 516.5Q79 550 116.5 568.5Q154 587 200 587Q272 587 315.0 545.5Q358 504 371 437L279 399Q274 423 264.5 443.5Q255 464 240.0 477.0Q225 490 204 490Q183 490 170.5 477.0Q158 464 158 444Q158 427 172.5 409.0Q187 391 214 368L285 304Q308 284 329.0 261.0Q350 238 364.0 209.5Q378 181 378 144Q378 94 355.5 60.0Q333 26 294.5 8.5Q256 -9 209 -9Z"></path><path transform="translate(26.52 -216.97) scale(0.1448)" d="M121 0Q111 0 105.5 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700H384Q443 700 487.5 676.5Q532 653 557.0 612.0Q582 571 582 519Q582 473 565.5 436.0Q549 399 520 375Q491 350 453 339Q468 335 482 327Q518 306 541.0 266.5Q564 227 564 170Q564 121 568.5 95.5Q573 70 580.5 58.0Q588 46 598 39Q604 35 607.0 29.0Q610 23 608 15Q606 9 601.5 5.5Q597 2 592.0 1.0Q587 0 581 3Q567 11 553.5 27.0Q540 43 531.0 76.0Q522 109 522 170Q522 217 507.5 245.0Q493 273 470.5 288.0Q448 303 422.5 308.0Q397 313 376 313H142V20Q142 12 136.0 6.0Q130 0 121 0ZM142 353H389Q429 357 463.0 377.0Q497 397 518.5 433.0Q540 469 540 518Q540 579 496.5 619.5Q453 660 379 660H142Z"></path><path transform="translate(131.36 -216.97) scale(0.1448)" d="M120 700H497Q505 700 511.0 694.0Q517 688 517 680Q517 671 511.0 665.5Q505 660 497 660H142V381H452Q460 381 466.0 375.0Q472 369 472 361Q472 352 466.0 346.5Q460 341 452 341H142V40H497Q505 40 511.0 34.0Q517 28 517 20Q517 11 511.0 5.5Q505 0 497 0H120Q112 0 106.0 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700Z"></path><path transform="translate(222.16 -216.97) scale(0.1448)" d="M155 217 74 13Q72 7 67.0 3.5Q62 0 56 0Q46 0 41.0 5.0Q36 10 35 17Q34 21 36 27L305 689Q308 697 312.5 699.5Q317 702 324 702Q332 702 337.0 698.5Q342 695 344 689L613 27Q614 24 614 19Q614 10 608.0 5.0Q602 0 593 0Q586 0 580.5 3.5Q575 7 573 13L489 219L490 217ZM321 634 171 257H474Z"></path><path transform="translate(324.83 -216.97) scale(0.1448)" d="M380 700Q455 700 510.0 671.5Q565 643 600.5 593.5Q636 544 653.0 481.0Q670 418 670 350Q670 254 639.5 174.5Q609 95 545.0 47.5Q481 0 380 0H120Q112 0 106.0 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700ZM370 40Q462 40 518.5 81.5Q575 123 601.5 193.5Q628 264 628 350Q628 411 613.5 467.0Q599 523 568.0 566.5Q537 610 488.0 635.0Q439 660 370 660H142V40Z"></path><path transform="translate(485.57 -216.97) scale(0.1448)" d="M298 0Q289 0 283.5 6.0Q278 12 278 20V662H55Q47 662 41.0 667.5Q35 673 35.0 681.0Q35 689 41.0 694.5Q47 700 55 700H541Q549 700 555.0 694.5Q561 689 561 681Q561 672 555.0 667.0Q549 662 541 662H318V20Q318 12 312.0 6.0Q306 0 298 0Z"></path><path transform="translate(580.56 -216.97) scale(0.1448)" d="M121 700Q130 700 136.0 694.0Q142 688 142 679V380H578V679Q578 688 584.0 694.0Q590 700 599.0 700.0Q608 700 614.0 694.0Q620 688 620 679V21Q619 12 613.0 6.0Q607 0 599 0Q589 0 583.5 6.0Q578 12 578 21V340H142V21Q141 12 135.0 6.0Q129 0 121 0Q111 0 105.5 6.0Q100 12 100 21V679Q100 688 106.0 694.0Q112 700 121 700Z"></path><path transform="translate(693.51 -216.97) scale(0.1448)" d="M120 700H497Q505 700 511.0 694.0Q517 688 517 680Q517 671 511.0 665.5Q505 660 497 660H142V381H452Q460 381 466.0 375.0Q472 369 472 361Q472 352 466.0 346.5Q460 341 452 341H142V40H497Q505 40 511.0 34.0Q517 28 517 20Q517 11 511.0 5.5Q505 0 497 0H120Q112 0 106.0 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700Z"></path><path transform="translate(832.10 -216.97) scale(0.1448)" d="M487 40Q495 40 501.0 34.0Q507 28 507 20Q507 11 501.0 5.5Q495 0 487 0H120Q111 0 105.5 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 121.0 700.0Q130 700 136.0 694.0Q142 688 142 680V40Z"></path><path transform="translate(916.37 -216.97) scale(0.1448)" d="M155 217 74 13Q72 7 67.0 3.5Q62 0 56 0Q46 0 41.0 5.0Q36 10 35 17Q34 21 36 27L305 689Q308 697 312.5 699.5Q317 702 324 702Q332 702 337.0 698.5Q342 695 344 689L613 27Q614 24 614 19Q614 10 608.0 5.0Q602 0 593 0Q586 0 580.5 3.5Q575 7 573 13L489 219L490 217ZM321 634 171 257H474Z"></path><path transform="translate(1019.04 -216.97) scale(0.1448)" d="M606 700Q615 700 620.0 694.5Q625 689 625 681V22Q625 11 618.5 5.5Q612 0 604 0Q600 0 595.5 2.0Q591 4 588 8L138 623V17Q138 10 132.5 5.0Q127 0 119 0Q110 0 105.0 5.0Q100 10 100 17V680Q100 691 106.0 695.5Q112 700 118 700Q122 700 126.0 698.5Q130 697 133 693L587 74V681Q587 689 593.0 694.5Q599 700 606 700Z"></path><path transform="translate(1132.72 -216.97) scale(0.1448)" d="M380 700Q455 700 510.0 671.5Q565 643 600.5 593.5Q636 544 653.0 481.0Q670 418 670 350Q670 254 639.5 174.5Q609 95 545.0 47.5Q481 0 380 0H120Q112 0 106.0 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700ZM370 40Q462 40 518.5 81.5Q575 123 601.5 193.5Q628 264 628 350Q628 411 613.5 467.0Q599 523 568.0 566.5Q537 610 488.0 635.0Q439 660 370 660H142V40Z"></path><path transform="translate(1245.67 -216.97) scale(0.1448)" d="M283 -10Q205 -11 149.0 16.0Q93 43 41 95Q39 97 37.0 100.5Q35 104 35 110Q35 118 42.0 125.5Q49 133 57 133Q66 133 74 124Q114 78 167.5 54.0Q221 30 279 30Q330 30 370.0 46.5Q410 63 433.0 93.5Q456 124 456 165Q455 216 428.0 247.0Q401 278 358.5 298.0Q316 318 269 335Q232 349 196.0 364.0Q160 379 131.0 400.5Q102 422 85.0 454.5Q68 487 68 535Q68 584 94.5 623.5Q121 663 170.5 686.5Q220 710 288 710Q345 710 399.0 689.5Q453 669 484 628Q494 614 494 607Q494 600 486.5 593.0Q479 586 470 586Q462 586 457 592Q439 616 413.5 633.5Q388 651 356.0 660.5Q324 670 288 670Q239 670 199.0 654.0Q159 638 135.0 608.5Q111 579 111 536Q111 490 137.5 460.5Q164 431 205.0 411.5Q246 392 289 376Q327 363 364.5 347.5Q402 332 432.5 309.0Q463 286 481.0 251.0Q499 216 499 163Q499 117 472.5 78.0Q446 39 398.0 15.0Q350 -9 283 -10Z"></path><path transform="translate(1334.01 -216.97) scale(0.1448)" d="M618 642Q626 636 627.0 628.5Q628 621 623 613Q618 606 610.5 605.5Q603 605 596 609Q554 638 504.5 655.0Q455 672 399 672Q335 672 279.5 648.5Q224 625 182.0 582.0Q140 539 116.0 480.0Q92 421 92 350Q92 279 116.0 220.0Q140 161 182.0 118.0Q224 75 279.5 51.5Q335 28 399 28Q455 28 504.0 45.0Q553 62 595 90Q602 95 610.0 94.0Q618 93 623 86Q628 79 627.0 71.0Q626 63 619 58Q595 41 558.5 25.0Q522 9 481.0 -0.5Q440 -10 399 -10Q327 -10 264.0 17.0Q201 44 153.0 92.5Q105 141 77.5 206.5Q50 272 50 350Q50 428 77.5 493.5Q105 559 153.0 607.5Q201 656 264.0 683.0Q327 710 399 710Q460 710 516.5 692.0Q573 674 618 642Z"></path><path transform="translate(1438.56 -216.97) scale(0.1448)" d="M155 217 74 13Q72 7 67.0 3.5Q62 0 56 0Q46 0 41.0 5.0Q36 10 35 17Q34 21 36 27L305 689Q308 697 312.5 699.5Q317 702 324 702Q332 702 337.0 698.5Q342 695 344 689L613 27Q614 24 614 19Q614 10 608.0 5.0Q602 0 593 0Q586 0 580.5 3.5Q575 7 573 13L489 219L490 217ZM321 634 171 257H474Z"></path><path transform="translate(1541.23 -216.97) scale(0.1448)" d="M360 700Q417 700 459.5 676.0Q502 652 525.5 609.0Q549 566 549 509Q549 453 525.5 408.0Q502 363 459.5 337.0Q417 311 360 311H142V20Q142 12 135.5 6.0Q129 0 121 0Q111 0 105.5 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700ZM360 351Q406 351 438.5 371.5Q471 392 489.0 428.0Q507 464 507 509Q507 555 489.0 588.5Q471 622 438.5 641.0Q406 660 360 660H142V351Z"></path><path transform="translate(1635.93 -216.97) scale(0.1448)" d="M120 700H497Q505 700 511.0 694.0Q517 688 517 680Q517 671 511.0 665.5Q505 660 497 660H142V381H452Q460 381 466.0 375.0Q472 369 472 361Q472 352 466.0 346.5Q460 341 452 341H142V40H497Q505 40 511.0 34.0Q517 28 517 20Q517 11 511.0 5.5Q505 0 497 0H120Q112 0 106.0 6.0Q100 12 100 20V680Q100 688 106.0 694.0Q112 700 120 700Z"></path><clipPath id="lgDawn"><rect x="2560" y="0" width="240" height="160"></rect></clipPath><g clip-path="url(#lgDawn)"><path class="lg-sun" transform="translate(0 -100)" d="M2581.9 0 A98.3 98.3 0 0 0 2778.4 0 Z" fill="#ffc000"></path></g></g></svg></div>
-        <p class="obLead">Inquadra il paesaggio: paesi, vette e fiumi compaiono al loro posto.</p>
-        <div class="obRule"></div>
-        <p class="obAsk">Il telefono ti chiederà tre permessi:</p>
-        <ul class="obPerm">
-          <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><rect x="9" y="3.5" width="8" height="15" rx="2"></rect><path d="M5 9 C3.5 11 3.5 14 5 16 M21 9 C22.5 11 22.5 14 21 16"></path><path d="M10 22.5 H16"></path></svg><div><b>Movimento</b><span>per sapere dove punti il telefono</span></div></li>
-          <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><path d="M3.5 8.5 H8 L10 6 H16 L18 8.5 H22.5 V20 H3.5 Z"></path><circle cx="13" cy="14" r="3.6"></circle></svg><div><b>Fotocamera</b><span>per vedere il panorama</span></div></li>
-          <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><path d="M13 22.5 C13 22.5 6 16 6 10.5 A7 7 0 0 1 20 10.5 C20 16 13 22.5 13 22.5 Z"></path><circle cx="13" cy="10.5" r="2.4"></circle></svg><div><b>Posizione</b><span>per sapere da dove guardi</span></div></li>
-        </ul>
-        <div class="obFill"></div>
-        <button id="go" type="button">Avvia</button>
-        <p id="msg" role="alert"></p>
-        <div class="obRow">
-          <button type="button" class="obHowBtn" id="obHow">Come funziona ›</button>
-          <span class="ver">Beta v46 · Studio completo</span>
+    <section class="obPage obMain hm" aria-label="Orientis">
+      <div class="hmIn">
+        <div class="hmHd"><span class="hmLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="hmSub">Scegli come lavorare oggi</span></div>
+        <div class="hmCard e">
+          <button type="button" class="hmTop" data-go="punto"><span class="hmIc"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path><path d="M16 3.5 V6 M16 26 V28.5 M3.5 16 H6 M26 16 H28.5"></path></svg></span><span class="hmT"><small>Esplora</small><b>read the landscape</b></span></button>
+          <div class="hmTiles"><button type="button" class="hmTile" data-go="guarda"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 H7 L9 5.5 H15 L17 8 H21 V19 H3 Z M12 10 A3.3 3.3 0 1 0 12 16.6 A3.3 3.3 0 1 0 12 10"></path></svg>Guarda</button><button type="button" class="hmTile" data-go="mappa"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20"></path></svg>Mappa</button><button type="button" class="hmTile" data-go="punto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 7.2 A2.3 2.3 0 1 0 12 11.8 A2.3 2.3 0 1 0 12 7.2"></path></svg>Luogo</button></div>
         </div>
+        <div class="hmCard s">
+          <button type="button" class="hmTop" data-go="studio"><span class="hmIc"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27 M10.5 20 C14 22 18 22 21.5 20"></path></svg></span><span class="hmT"><small>Studio</small><b>design the place</b></span><em class="tg pr">presto</em></button>
+          <div class="hmTiles"><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7 H9 L11 9 H21 V19 H3 Z"></path></svg>Progetti</button><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 H18 V21 H6 Z M9 6.5 H15 M9 11 H9.5 M12 11 H12.5 M15 11 H15.5 M9 14.5 H9.5 M12 14.5 H12.5 M15 14.5 H15.5 M9 18 H15.5"></path></svg>Calcoli</button><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 H14 L18 7 V21 H7 Z M14 3 V7 H18 M10 12 H15 M10 15.5 H15"></path></svg>Documenti</button></div>
+        </div>
+        <button type="button" class="hmRow" id="hmLast" data-go="last" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--e-acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 7.1 A2.4 2.4 0 1 0 12 11.9 A2.4 2.4 0 1 0 12 7.1"></path></svg><span class="hmRt"><small>Ultimo luogo</small><b id="hmLastTx"></b></span><i aria-hidden="true">›</i></button>
+        <button type="button" class="hmRow" id="obHow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M9.6 9.4 A2.5 2.5 0 1 1 12.7 11.8 C12.1 12.2 12 12.6 12 13.4 M12 16.6 V16.7"></path></svg><span class="hmRt"><b>Come funziona</b></span><i aria-hidden="true">›</i></button>
+        <div class="hmFill"></div>
+        <p id="msg" role="alert"></p>
+        <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
+        <div class="hmVer"><span class="ver">Beta v47 · nuova veste</span></div>
+        <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
     <section class="obPage obHow" aria-label="Come funziona, 1 di 3">
@@ -328,14 +316,33 @@
 </section>
 
 <section id="punto" hidden aria-label="Luogo">
-  <div class="puIn">
-    <h1 id="puTitle">Luogo</h1>
-    <p id="puSub"></p>
+  <div class="puIn luIn">
+    <div class="luHd"><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="luHdB"><button type="button" class="luRnd" id="luShare" aria-label="Condividi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 V3 M7 8 L12 3 L17 8 M5 13 V20 H19 V13"></path></svg></button><button type="button" class="luAv" id="luProf" aria-label="Profilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></button></span></div>
+    <div class="sw2" id="luSw" role="group" aria-label="Modalità"><button type="button" data-m="e" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
+    <div class="luTit">
+      <h1><span id="puTitle">Luogo</span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
+      <p id="puSub"></p>
+      <div class="luChips"><button type="button" class="chp" id="luCat" hidden></button><span class="chp" id="luCo" hidden></span><button type="button" class="chp a" id="luCopy" hidden>Copia</button></div>
+    </div>
     <div class="seg" id="puSeg" hidden><button type="button" data-pu="qui">Qui</button><button type="button" data-pu="pt">Punto scelto</button></div>
-    <div class="puGrid" id="puGrid"></div>
-    <div id="puVin" hidden><h3>Vincoli</h3><div id="vinBox"></div></div>
-    <div id="puSit" hidden><h3>Sito ed Energia</h3><div id="sitBox"></div></div>
-    <div id="puPv" hidden><h3>Fotovoltaico</h3>
+    <div class="cd list" id="luBrief"><div class="cdH">In breve</div><div id="luRows"></div></div>
+    <div class="luSecs" id="luSecs"><button type="button" class="pgRow" data-sub="vin"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 19 H3 Z M12 9 V13.5 M12 16.2 V16.4"></path></svg></span><span class="pgT"><b>Vincoli</b><span>Frane, alluvioni, frane censite</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="sit"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 H7 L9.5 6 L14.5 18 L17 12 H21"></path></svg></span><span class="pgT"><b>Sito</b><span>Sismica, neve e vento, radon, clima futuro</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="ene"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 L5 13.5 H11.5 L10.5 21 L19 10 H12.5 Z"></path></svg></span><span class="pgT"><b>Energia</b><span>Zona climatica, requisiti, fotovoltaico</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="sto"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 H20 M6 20 V10 M10 20 V10 M14 20 V10 M18 20 V10 M3 10 L12 4 L21 10 Z"></path></svg></span><span class="pgT"><b>Storia e cultura</b><span>Il paese, i monumenti, le curiosità</span></span><i aria-hidden="true">›</i></button></div>
+    <div class="btRow"><button type="button" class="btP" id="puSheet">Scheda PDF</button><button type="button" class="btO stu" id="luStudio">Apri in Studio</button></div>
+    <p class="ftN">Dati indicativi da fonti pubbliche: ogni voce ha la sua fonte nella scheda informativa.</p>
+    <details class="cd" id="luDetW"><summary><span class="cdH">Dettagli del punto</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"></path></svg></summary><div class="cdB"><div id="puDet"></div><div id="ptDet" hidden></div></div></details>
+    <details class="cd" id="puHistWrap" hidden><summary><span class="cdH">Punti recenti</span><span class="cdR"><button type="button" id="puHistClr">Cancella</button><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"></path></svg></span></summary><div class="cdB"><div id="puHist"></div></div></details>
+    <div id="puGrid" hidden></div>
+  </div>
+</section>
+
+<section id="lsub" hidden aria-label="Luogo, dettaglio">
+  <div class="stIn">
+    <button type="button" id="lsBack" class="bkLink">‹ <span id="lsBackTx">Luogo</span></button>
+    <div class="lsHd"><h1 class="stH"><span id="lsT"></span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1><p class="stS" id="lsSub"></p></div>
+    <div class="lsP" id="puVin" data-sub="vin"><div id="vinBox"></div></div>
+    <div class="lsP" id="puSit" data-sub="sit"><div id="sitBox" class="sitBx"></div></div>
+    <div class="lsP" id="puEne" data-sub="ene"><div id="eneBox" class="sitBx"></div>
+      <div id="puPv"><h3>Fotovoltaico</h3>
       <div id="pvBox">
         <p class="pvWhere" id="pvWhere"></p>
         <div class="pvGrid">
@@ -371,13 +378,9 @@
         <button type="button" id="pvGo">Calcola la produzione</button>
         <div id="pvOut"></div>
       </div>
+      </div>
     </div>
-    <div id="puSto" hidden><h3>Storia e cultura</h3><div id="stoBox"></div></div>
-    <button type="button" id="puSheet" disabled>Crea la scheda del luogo<em>in arrivo</em></button>
-    <h3>Dettagli</h3>
-    <div id="puDet"></div>
-    <div id="ptDet" hidden></div>
-    <div id="puHistWrap" hidden><h3>Punti recenti <button type="button" id="puHistClr">Cancella</button></h3><div id="puHist"></div></div>
+    <div class="lsP" id="puSto" data-sub="sto"><div id="stoBox"></div></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
   </div>
 </section>
@@ -385,6 +388,7 @@
 <section id="studio" hidden aria-label="Studio">
   <div class="stIn">
     <button type="button" id="stBack" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="stBackTx">Luogo</span></button>
+    <div class="sw2" id="stSw" role="group" aria-label="Modalità"><button type="button" data-m="e" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
     <h1 id="stTitle">Studio</h1>
     <p id="stSub"></p>
     <div id="stTools"></div>
@@ -486,25 +490,26 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=46"></script>
-<script src="dati/norme.js?v=46"></script>
-<script src="js/base.js?v=46"></script>
-<script src="js/rilievo.js?v=46"></script>
-<script src="js/dati-luogo.js?v=46"></script>
-<script src="js/sensori.js?v=46"></script>
-<script src="js/mappa.js?v=46"></script>
-<script src="js/orientamento.js?v=46"></script>
-<script src="js/disegno.js?v=46"></script>
-<script src="js/foto.js?v=46"></script>
-<script src="js/struttura.js?v=46"></script>
-<script src="js/vincoli-sito.js?v=46"></script>
-<script src="js/fotovoltaico.js?v=46"></script>
-<script src="dati/materiali.js?v=46"></script>
-<script src="js/studio.js?v=46"></script>
-<script src="js/stratigrafia.js?v=46"></script>
-<script src="dati/impianto.js?v=46"></script>
-<script src="js/miei.js?v=46"></script>
-<script src="js/impianto.js?v=46"></script>
-<script src="js/avvio.js?v=46"></script>
+<script src="dati/declinazione.js?v=47"></script>
+<script src="dati/norme.js?v=47"></script>
+<script src="js/base.js?v=47"></script>
+<script src="js/rilievo.js?v=47"></script>
+<script src="js/dati-luogo.js?v=47"></script>
+<script src="js/sensori.js?v=47"></script>
+<script src="js/mappa.js?v=47"></script>
+<script src="js/orientamento.js?v=47"></script>
+<script src="js/disegno.js?v=47"></script>
+<script src="js/foto.js?v=47"></script>
+<script src="js/struttura.js?v=47"></script>
+<script src="js/vincoli-sito.js?v=47"></script>
+<script src="js/fotovoltaico.js?v=47"></script>
+<script src="dati/materiali.js?v=47"></script>
+<script src="js/studio.js?v=47"></script>
+<script src="js/stratigrafia.js?v=47"></script>
+<script src="dati/impianto.js?v=47"></script>
+<script src="js/miei.js?v=47"></script>
+<script src="js/impianto.js?v=47"></script>
+<script src="js/avvio.js?v=47"></script>
+<script src="js/luogo.js?v=47"></script>
 </body>
 </html>

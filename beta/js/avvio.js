@@ -144,7 +144,7 @@
     tr.querySelectorAll('.obGo').forEach((b) => b.addEventListener('click', () => { goPage(0); startApp(); }));
   })();
   $('go').addEventListener('click', () => startApp());
-  async function startApp() {
+  async function startApp(go) {   // v47: go = sezione scelta nella Home
     const btn = $('go');
     if (btn.disabled) return;
     const msg = $('msg');
@@ -193,7 +193,7 @@
       $('hud').hidden = false;
       $('tabs').hidden = false;
       document.body.classList.add('tabs');
-      setTab(START_TAB);
+      if (go && typeof hmAfterStart === 'function') hmAfterStart(go); else setTab(START_TAB);
       // v31: la fotocamera serviva solo per il permesso: se non si parte da Guarda si spegne subito (si riaccende entrando in Guarda)
       setTimeout(() => { if (tabNow() !== 'guarda' && !camPaused) pauseCam(true); }, 800);
       if (F.sun) sunToggle(true);
