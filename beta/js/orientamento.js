@@ -389,7 +389,7 @@
       ridgeCtx.setLineDash(DASH[c].map((v) => v * (aligning ? 1.3 : 1)));
       ridgeCtx.lineCap = 'round';
       for (const pass of [0, 1]) {
-        ridgeCtx.strokeStyle = pass ? (aligning ? qcol('--accent', '#8CCBA7') : '#ffffff') : 'rgba(0,0,0,0.32)';
+        ridgeCtx.strokeStyle = pass ? (aligning ? qcol('--accent', '#45B07C') : '#ffffff') : 'rgba(0,0,0,0.32)';
         ridgeCtx.lineWidth = WID[c] * k + (pass ? 0 : 1.4);
         for (const sg of segD) {
           if (sg.c !== c || sg.p.length < 4) continue;

@@ -149,7 +149,7 @@
   function tuRender() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     const k = dark ? { sf: '#1C1C1E', tx: '#F5F5F7', tx2: '#98989F' } : { sf: '#FFFFFF', tx: '#1D1D1F', tx2: '#5F6368' };
-    const e = dark ? { acc: '#8CCBA7', fill: '#2E6B4A', tint: '#294236', on: '#F1FAF5' } : { acc: '#36704F', fill: '#36704F', tint: '#E3F0E8', on: '#FFFFFF' };
+    const e = dark ? { acc: '#45B07C', fill: '#2E6B4A', tint: '#1E3A2C', on: '#F1FAF5' } : { acc: '#36704F', fill: '#36704F', tint: '#E3F0E8', on: '#FFFFFF' };
     const s = dark ? { acc: '#5BAAB6', fill: '#2A6470', tint: '#233B41', on: '#F2FAFB' } : { acc: '#1F6B78', fill: '#1F6B78', tint: '#E1F0F3', on: '#FFFFFF' };
     const st = TU.mode === 'Studio', m = st ? s : e, idx = (st ? 3 : 0) + TU.page, pg = TU_P[TU.mode][TU.page];
     const svg = TU_SVG[idx].replace(/\{\{(k|m)\.(\w+)\}\}/g, (x, a, b) => (a === 'k' ? k : m)[b]);

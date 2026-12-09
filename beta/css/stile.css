@@ -2,7 +2,7 @@
   --ink: #ffffff;
   --soft: rgba(255, 255, 255, 0.74);
   --glass: rgba(10, 14, 20, 0.62);
-  --accent: #8CCBA7;   /* v57: verde Esplora chiaro (era azzurro), leggibile sopra la fotocamera */
+  --accent: #45B07C;   /* v57: verde Esplora chiaro (era azzurro), leggibile sopra la fotocamera */
   --sun: #ffd166;
   box-sizing: border-box;
 }
@@ -1512,7 +1512,7 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
   --bg: #000000; --sf: #1C1C1E; --nv: #000000;
   --tx: #F5F5F7; --tx2: #98989F;
   --line: rgba(84, 84, 88, 0.5);
-  --e-acc: #8CCBA7; --e-tint: #294236; --e-on: #0F1A14;
+  --e-acc: #45B07C; --e-tint: #1E3A2C; --e-on: #06130B;
   --s-acc: #5BAAB6; --s-tint: #233B41; --s-on: #0A1C20;
   --hi-bg: #3B1F1A; --hi-fg: #FF9B85;
   --mid-bg: #3A2C12; --mid-fg: #F2C46D;
@@ -2110,7 +2110,7 @@ html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab=
 .fvStep button.ok i { background: var(--ok-bg); color: var(--ok-tx); }
 .fvStep button.warn i { background: rgba(255, 159, 10, .2); color: #b86e00; }
 .fvStep button.err i { background: rgba(255, 59, 48, .16); color: #d70015; }
-#fviBody h3 { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 110px); }
+#fviBody h3 { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 .fvSum .sKv b { text-align: right; }
 .fvNum { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
 .fvNum > span { font-size: 14.5px; }
@@ -2160,3 +2160,12 @@ html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab=
 /* v57 fase 5: nel tema chiaro i testi-collegamento sulle schede chiare usano il verde pieno */
 :root[data-theme="light"] .back, :root[data-theme="light"] .bmAdv, :root[data-theme="light"] #alAlt, :root[data-theme="light"] .panel .card { color: var(--e-acc, #36704F); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .back, :root:not([data-theme="dark"]) .bmAdv, :root:not([data-theme="dark"]) #alAlt, :root:not([data-theme="dark"]) .panel .card { color: var(--e-acc, #36704F); } }
+
+/* v58: niente scorrimento laterale in Fotovoltaico, barra dei passi nel bordo, bottoni Energia allineati */
+#strat, #obb, #fvi { overflow-x: hidden; }
+#fvi .stIn { box-sizing: border-box; width: 100%; overflow-x: clip; }
+.fvStep { position: static; margin: 0; padding: 0; gap: 6px; flex-wrap: wrap; overflow: visible; background: transparent; }
+.fvStep button { flex: 0 0 auto; padding: 0 12px 0 6px; font-size: 13.5px; white-space: nowrap; }
+#pvGo, #pvToFvi { box-sizing: border-box; width: 100%; max-width: 100%; }
+#pvToFvi { margin-left: 0; margin-right: 0; }
+.pvRow input, .pvGrid input, .pvGrid select { box-sizing: border-box; max-width: 100%; }
