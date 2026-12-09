@@ -220,21 +220,32 @@
   // i dati del luogo (ISPRA, tabelle) arrivano dopo: lo Studio aperto si aggiorna da solo
   setInterval(() => { if (!$('studio').hidden) studioRender(); }, 1500);
 
-/* v61: misura l'area dei fissi (position:fixed) e la compara con la finestra; se iOS lascia uno spazio sotto, la barra lo riempie.
-   La riga in Home mostra: finestra, schermo, margine sicurezza, fissi (altezza misurata), spazio. */
+/* v62: altezza reale della finestra (--apph) e spazio fantasma dei fissi (--gap), per il difetto di iOS 26
+   nelle web app sulla schermata Home. Riga di misure in Home: finestra, schermo, margine, fissi, spazio. */
 (function () {
-  const el = document.getElementById('verDim'); if (!el) return;
+  const root = document.documentElement, el = document.getElementById('verDim');
+  let probe = null;
   function upd() {
-    let sb = '?', fh = '?', gap = 0;
+    let sb = '?', fh = 0, gap = 0;
+    const H = Math.max(window.innerHeight || 0, root.clientHeight || 0);
     try {
-      const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(p); sb = Math.round(p.getBoundingClientRect().height); p.remove();
-      const q = document.createElement('div'); q.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:1px;visibility:hidden'; document.body.appendChild(q); fh = Math.round(q.getBoundingClientRect().height); q.remove();
-      const full = Math.max(innerHeight, document.documentElement.clientHeight);
-      if (fh > 300 && full - fh > 8) gap = full - fh;
+      if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:1px;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;z-index:-1'; document.body.appendChild(probe); }
+      const cs = getComputedStyle(probe); sb = Math.round(parseFloat(cs.paddingBottom) || 0);
+      fh = Math.round(probe.getBoundingClientRect().height - (parseFloat(cs.paddingBottom) || 0));
+      if (fh > 300 && H - fh > 4) gap = H - fh;
     } catch (e) {}
-    document.documentElement.style.setProperty('--gap', gap + 'px');
-    const st = (window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 'app' : 'browser';
-    el.textContent = ' · ' + innerWidth + '×' + innerHeight + ' di ' + screen.width + '×' + screen.height + ' · margine ' + sb + ' · fissi ' + fh + ' · spazio ' + gap + ' · ' + st;
+    root.style.setProperty('--apph', H + 'px');
+    root.style.setProperty('--gap', gap + 'px');
+    if (el) {
+      const st = (window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 'app' : 'browser';
+      el.textContent = ' · ' + innerWidth + '×' + innerHeight + ' di ' + screen.width + '×' + screen.height + ' · margine ' + sb + ' · fissi ' + fh + ' · spazio ' + gap + ' · ' + st;
+    }
   }
-  upd(); addEventListener('resize', upd); addEventListener('orientationchange', () => setTimeout(upd, 300));
+  const later = () => { upd(); setTimeout(upd, 150); setTimeout(upd, 600); };
+  upd(); window.addEventListener('load', later);
+  addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('pageshow', later);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
+  if (window.visualViewport) { visualViewport.addEventListener('resize', later); visualViewport.addEventListener('scroll', later); }
+  // dopo la tastiera iOS 26 lascia la pagina spostata: la riporto in cima e rimisuro
+  document.addEventListener('focusout', () => setTimeout(() => { try { window.scrollTo(0, 0); } catch (e) {} later(); }, 50));
 })();

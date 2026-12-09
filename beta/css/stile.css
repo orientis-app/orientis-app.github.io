@@ -1025,7 +1025,7 @@ body.hasmap .peek { padding-right: 100px; }
 #miniWrap.full #miniCenter { background: var(--glass-card); color: var(--tx); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--card-shadow); border-radius: 14px; }
 .ov { background: rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* ===== v30 – nuova struttura: Mappa · Guarda · Punto · Archivio ===== */
-:root { --gap: 0px; --tabh: calc(58px - var(--gap)); }   /* v61: --gap = spazio che iOS lascia sotto l'area dei fissi, misurato da JS */
+:root { --tabh: 58px; --apph: 100vh; }   /* v62: --apph = altezza reale della finestra (da JS); barra e pagine ancorate dall'alto */
 #tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex;
   padding: 4px 6px min(env(safe-area-inset-bottom, 0px), 10px); min-height: 58px; box-sizing: border-box;
@@ -1530,7 +1530,7 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
 }
 
 /* barra in basso come nelle tavole: fondo pieno, riga sottile, voce attiva colorata */
-#tabs { padding: 2px 12px min(env(safe-area-inset-bottom, 0px), 12px); height: 58px; max-height: 58px; bottom: calc(-1 * var(--gap)); background: var(--nv); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-top: 1px solid var(--line); }
+#tabs { padding: 2px 12px min(env(safe-area-inset-bottom, 0px), 12px); height: 58px; max-height: 58px; top: calc(var(--apph) - 58px); bottom: auto; background: var(--nv); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-top: 1px solid var(--line); }
 #tabs button { font-size: 11px; font-weight: 600; gap: 4px; padding-top: 6px; }
 #tabs button svg { width: 24px; height: 24px; stroke-width: 1.8; }
 #tabs button[aria-selected="true"] { color: var(--e-acc); }
@@ -2172,3 +2172,15 @@ html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab=
 #pvGo, #pvToFvi { box-sizing: border-box; width: 100%; max-width: 100%; }
 #pvToFvi { margin-left: 0; margin-right: 0; }
 .pvRow input, .pvGrid input, .pvGrid select { box-sizing: border-box; max-width: 100%; }
+
+/* v62: aggiramento del difetto di iOS 26 nelle web app sulla schermata Home: «bottom: 0» dei fissi resta sollevato
+   (spazio fantasma, specie dopo la tastiera). Barra e pagine si ancorano dall'alto con l'altezza reale della finestra. */
+#punto, #studio, #strat, #obb, #fvi, #sPick, #miei, #sEd, #lsub, #guida, #arch, #prj,
+body[data-tab="mappa"] #mapWait:not([hidden]), body.tabs .panel.open, body.tabs #gal, body[data-tab="mappa"] #miniWrap.full {
+  top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh));
+}
+/* elementi ancorati in basso sopra la barra: scendono dello spazio fantasma misurato (--gap) */
+:root { --gap: 0px; }
+body.tabs .panel { bottom: calc(var(--tabh) + 10px - var(--gap)); }
+body[data-tab="mappa"] #miniCard { bottom: calc(var(--tabh) + 10px - var(--gap)); }
+#toast { bottom: calc(var(--tabh) + 12px - var(--gap)); }
