@@ -179,8 +179,36 @@
     document.querySelectorAll('#lsub .lsP').forEach((el) => { el.hidden = el.dataset.sub !== k; });
     $('lsub').hidden = false;
     $('lsub').scrollTop = 0;
+    luTabsMark();
     renderPunto();
   }
+  // schede fisse in alto: la scheda attiva è evidenziata e portata in vista
+  function luTabsMark() {
+    document.querySelectorAll('#lsTabs button').forEach((b) => {
+      const on = b.dataset.k === luSubKey;
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && b.scrollIntoView) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (_) { /* ok */ } }
+    });
+  }
+  const LU_ORD = ['vin', 'sit', 'ene', 'sto'];
+  $('lsTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; haptic();
+    if (b.dataset.k === 'brief') luSubClose(); else luSubOpen(b.dataset.k);
+  });
+  // scorrimento di lato: pagina successiva o precedente (non da tabelle o dai campi di testo)
+  let swX = null, swY = null;
+  $('lsub').addEventListener('touchstart', (e) => {
+    const t = e.touches[0]; swX = t.clientX; swY = t.clientY;
+    if (e.target.closest('input, select, textarea, table, svg, .tls, #lsTabs')) swX = null;
+  }, { passive: true });
+  $('lsub').addEventListener('touchend', (e) => {
+    if (swX === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY; swX = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const i = LU_ORD.indexOf(luSubKey) + (dx < 0 ? 1 : -1);
+    if (i < 0) { luSubClose(); return; }
+    if (i < LU_ORD.length) { haptic(); luSubOpen(LU_ORD[i]); }
+  }, { passive: true });
   function luSubClose() {
     if ($('lsub').hidden) return;
     $('lsub').hidden = true;

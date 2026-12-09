@@ -11,7 +11,7 @@
 <title>Orientis – beta</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="stylesheet" href="css/stile.css?v=48">
+<link rel="stylesheet" href="css/stile.css?v=49">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -59,7 +59,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v48 · passo 5 · nuova veste</span></div>
+        <div class="hmVer"><span class="ver">Beta v49 · fasi 0–1 · navigazione</span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -141,7 +141,6 @@
     <div class="sp"></div>
   </div>
   <div id="flash"></div>
-  <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
   <div class="panel" id="sheet">
     <button id="grab" type="button" aria-label="Apri o chiudi il pannello" aria-expanded="false"><i></i></button>
     <div class="peek">
@@ -351,8 +350,11 @@
 </section>
 
 <section id="lsub" hidden aria-label="Luogo, dettaglio">
+  <div class="lsBar">
+    <button type="button" id="lsBack" class="bkLink" aria-label="Torna al luogo">‹ <span id="lsBackTx">Luogo</span></button>
+    <div class="lsTabs" id="lsTabs" role="tablist"><button type="button" data-k="brief" role="tab">In breve</button><button type="button" data-k="vin" role="tab">Vincoli</button><button type="button" data-k="sit" role="tab">Sito</button><button type="button" data-k="ene" role="tab">Energia</button><button type="button" data-k="sto" role="tab">Storia</button></div>
+  </div>
   <div class="stIn">
-    <button type="button" id="lsBack" class="bkLink">‹ <span id="lsBackTx">Luogo</span></button>
     <div class="lsHd"><h1 class="stH"><span id="lsT"></span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1><p class="stS" id="lsSub"></p></div>
     <div class="lsP" id="puVin" data-sub="vin"><div id="vinBox"></div></div>
     <div class="lsP" id="puSit" data-sub="sit"><div id="sitBox" class="sitBx"></div></div>
@@ -527,29 +529,30 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=48"></script>
-<script src="dati/norme.js?v=48"></script>
-<script src="js/base.js?v=48"></script>
-<script src="js/rilievo.js?v=48"></script>
-<script src="js/dati-luogo.js?v=48"></script>
-<script src="js/sensori.js?v=48"></script>
-<script src="js/mappa.js?v=48"></script>
-<script src="js/orientamento.js?v=48"></script>
-<script src="js/disegno.js?v=48"></script>
-<script src="js/foto.js?v=48"></script>
-<script src="js/struttura.js?v=48"></script>
-<script src="js/vincoli-sito.js?v=48"></script>
-<script src="js/fotovoltaico.js?v=48"></script>
-<script src="dati/materiali.js?v=48"></script>
-<script src="js/studio.js?v=48"></script>
-<script src="js/stratigrafia.js?v=48"></script>
-<script src="dati/impianto.js?v=48"></script>
-<script src="js/miei.js?v=48"></script>
-<script src="js/impianto.js?v=48"></script>
-<script src="js/avvio.js?v=48"></script>
-<script src="js/luogo.js?v=48"></script>
-<script src="js/guida.js?v=48"></script>
-<script src="js/archivio.js?v=48"></script>
-<script src="js/profilo.js?v=48"></script>
+<script src="dati/declinazione.js?v=49"></script>
+<script src="dati/norme.js?v=49"></script>
+<div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
+<script src="js/base.js?v=49"></script>
+<script src="js/rilievo.js?v=49"></script>
+<script src="js/dati-luogo.js?v=49"></script>
+<script src="js/sensori.js?v=49"></script>
+<script src="js/mappa.js?v=49"></script>
+<script src="js/orientamento.js?v=49"></script>
+<script src="js/disegno.js?v=49"></script>
+<script src="js/foto.js?v=49"></script>
+<script src="js/struttura.js?v=49"></script>
+<script src="js/vincoli-sito.js?v=49"></script>
+<script src="js/fotovoltaico.js?v=49"></script>
+<script src="dati/materiali.js?v=49"></script>
+<script src="js/studio.js?v=49"></script>
+<script src="js/stratigrafia.js?v=49"></script>
+<script src="dati/impianto.js?v=49"></script>
+<script src="js/miei.js?v=49"></script>
+<script src="js/impianto.js?v=49"></script>
+<script src="js/avvio.js?v=49"></script>
+<script src="js/luogo.js?v=49"></script>
+<script src="js/guida.js?v=49"></script>
+<script src="js/archivio.js?v=49"></script>
+<script src="js/profilo.js?v=49"></script>
 </body>
 </html>
