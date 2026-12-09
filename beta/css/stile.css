@@ -1695,3 +1695,88 @@ details[open] > summary .chev { transform: rotate(180deg); }
 /* switch nello Studio */
 #stSw { margin: 4px 0 4px; }
 #puSheet.btP { height: auto; min-height: 48px; margin: 0; border-radius: 14px; background: var(--acc); color: var(--acc-tx); }
+
+/* ===== v47 – Passo 3: contenuto delle sottopagine (Vincoli, Sito, Energia, Storia) come nelle tavole ===== */
+#vinBox, #sitBox, #eneBox, #stoBox, .lsP { display: flex; flex-direction: column; gap: 14px; }
+#stoBox[hidden] { display: none; }
+.cdT { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx2); }
+.cd.list .cdH { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx2); }
+div.ibRow { cursor: default; }
+.cdTx.dk { color: var(--tx); }
+.cdTx b { color: var(--tx); font-weight: 600; }
+.cdB > .cdTx, .cdB > .ftN, .cdB > .src { margin: 0; }
+/* semaforo + frase */
+.bigN.stt { align-items: center; }
+.bigN.stt > span { font-size: 15px; font-weight: 600; }
+.bigN > .tg { align-self: center; }
+/* riquadri con valore */
+.tls { display: grid; gap: 8px; }
+.tls.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tls.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tl { background: var(--tint); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl span { font-size: 12px; color: var(--tx2); }
+.tl b { font-size: 20px; font-weight: 700; color: var(--acc); font-variant-numeric: tabular-nums; }
+.tls.c3 .tl b { font-size: 22px; }
+/* tabelle */
+.tb th.n { text-align: right; }
+.tb td.t { text-align: right; font-weight: 400; color: var(--tx2); }
+.tb td.w { white-space: nowrap; font-weight: 600; width: 1%; }
+.tb td.n.p { color: var(--acc); }
+.tb td small { display: block; font-size: 12px; color: var(--tx2); }
+.tb tr.g td { padding: 10px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tx2); background: var(--bg); }
+.tb.ht th, .tb.ht td { text-align: center; }
+.tb th { white-space: nowrap; }
+.tb td { vertical-align: baseline; line-height: 1.3; }
+/* clima futuro: numero grande, interruttore a segmenti */
+.bigV { display: flex; flex-direction: column; gap: 2px; }
+.bigV b { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--acc); }
+.bigV span { font-size: 15px; font-weight: 600; }
+.bigV small { font-size: 13px; color: var(--tx2); }
+.segW { display: flex; flex-direction: column; gap: 6px; }
+.segW > span { font-size: 13px; color: var(--tx2); }
+.seg { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg); }
+.seg button { border: 0; background: none; font: inherit; min-height: 44px; border-radius: 9px; padding: 4px 6px; color: var(--tx2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.seg button span { font-size: 13px; font-weight: 600; }
+.seg button small { font-size: 11px; opacity: 0.85; }
+.seg button.on { background: var(--acc); color: var(--acc-tx); }
+/* Storia e cultura */
+.stoHd { display: flex; align-items: center; gap: 14px; }
+.stoPh { width: 96px; height: 96px; flex: none; border-radius: 14px; background: var(--tint); color: var(--acc); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.stoPh img { width: 100%; height: 100%; object-fit: cover; }
+.stoNm { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stoNm b { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.stoNm span { font-size: 13px; color: var(--tx2); }
+.btRow.one { grid-template-columns: minmax(0, 1fr); }
+.btRow .btO { font-size: 14px; white-space: nowrap; padding: 0 4px; }
+.chipRow { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 12px; background: var(--bg); }
+.chipRow button { flex: none; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 8px 11px; border-radius: 9px; color: var(--tx2); }
+.chipRow button.on { background: var(--acc); color: var(--acc-tx); }
+.lst { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.lst a { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 12px; text-decoration: none; color: var(--tx); }
+.lst a + a { border-top: 1px solid var(--line); }
+.lst a b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.lst a span { font-size: 13px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.lst a i { font-style: normal; font-size: 18px; color: var(--tx2); }
+/* Fotovoltaico nell'Energia */
+.pvIntro { display: flex; align-items: center; gap: 14px; color: var(--acc); }
+.pvIntro svg { flex: none; }
+.pvIntro > div { display: flex; flex-direction: column; gap: 4px; color: var(--tx); }
+.pvIntro b { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.pvIntro span { font-size: 13px; color: var(--tx2); line-height: 1.4; }
+#lsub #pvBox { padding: 0; border-radius: 0; background: none; }
+#lsub #puPv { margin: 0; }
+/* niente più arancio nelle sottopagine */
+.vinRows b.warn, #ptRows b.warn, #mcRows b.warn, .puTile.warn span { color: var(--hi-fg); }
+/* rifiniture passo 3 */
+.cdTx, .ftN { hyphens: auto; -webkit-hyphens: auto; }
+.tb td:first-child { width: 50%; }
+.tb td.t, .tb th:nth-child(2) { padding-left: 6px; padding-right: 6px; }
+.tb td.n, .tb th.n { padding-left: 8px; padding-right: 10px; }
+.tb.ht td:first-child { width: auto; }
+.pvGrid > label, .pvRow > label { min-width: 0; }
+#pvBox select, #pvBox input[type=text] { max-width: 100%; box-sizing: border-box; }
+#pvBox select { font-size: 14px; padding: 0 6px; }
+#vinBox, #sitBox, #eneBox, #stoBox { padding: 0; border-radius: 0; background: none; }
+.chipRow button { padding: 8px 9px; }
+.btRow .btO { font-size: 13px; padding: 0 8px; }
+.cdTx:empty { display: none; }

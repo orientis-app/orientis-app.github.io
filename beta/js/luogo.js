@@ -156,13 +156,23 @@
   /* ---------- Sottopagine del Luogo: Vincoli, Sito, Energia, Storia e cultura ---------- */
   const LU_SUB = {
     vin: ['Vincoli', 'Frane, alluvioni e altri vincoli'],
-    sit: ['Sito', 'Sismica, neve e vento, radon, clima futuro'],
-    ene: ['Energia', 'Zona climatica, requisiti, fotovoltaico'],
+    sit: ['Sito', 'Com’è fatto il posto'],
+    ene: ['Energia', 'Per l’edificio'],
     sto: ['Storia e cultura', 'Il paese, i monumenti, le curiosità']
   };
+  let luSubKey = null;
   function luSubIsOpen() { return !$('lsub').hidden; }
+  // sottotitolo che cambia col luogo: quota per il Sito, zona climatica per l'Energia
+  function luSubTxt(o, gq) {
+    if (!luSubIsOpen() || !luSubKey) return;
+    let t = LU_SUB[luSubKey][1];
+    if (luSubKey === 'sit') t = 'Com’è fatto il posto' + (gq !== null && gq !== undefined ? ' · ' + gq + ' m s.l.m.' : '');
+    else if (luSubKey === 'ene') t = 'Per l’edificio' + (o && o.row && o.row[1] ? ' · zona climatica ' + o.row[1] : '');
+    setText('lsSub', t);
+  }
   function luSubOpen(k) {
     if (!LU_SUB[k]) return;
+    luSubKey = k;
     if (tabNow() !== 'punto') setTab('punto');
     setText('lsT', LU_SUB[k][0]);
     setText('lsSub', LU_SUB[k][1]);
@@ -178,3 +188,55 @@
   $('lsBack').addEventListener('click', () => { haptic(); luSubClose(); });
   $('luSecs').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (b) { haptic(); luSubOpen(b.dataset.sub); } });
   $('luRows').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (b) { haptic(); luSubOpen(b.dataset.sub); } });
+
+  /* ---------- v47 – Passo 3: mattoncini per le schede delle sottopagine (come nelle tavole) ---------- */
+  const CD_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"></path></svg>';
+  const CD_TG = { alta: 'Alta', media: 'Media', info: 'Info', verifica: 'Verifica' };
+  // scheda richiudibile: titolo in maiuscoletto, tasto «i» (opzionale), freccia; o.closed = chiusa all'inizio
+  function cdCard(title, body, o) {
+    o = o || {};
+    return '<details class="cd"' + (o.closed ? '' : ' open') + '><summary><span class="cdT">' + title + '</span><span class="cdR">' +
+      (o.i ? '<button type="button" class="iBtn" aria-label="Come funziona: ' + escHtml(o.i) + '">i</button>' : '') + CD_CHEV + '</span></summary><div class="cdB">' + body + '</div></details>';
+  }
+  function cdTag(tag, txt) { return '<em class="tg ' + tag + '">' + (txt || CD_TG[tag]) + '</em>'; }
+  // numero grande + frase + semaforo
+  function cdBig(big, line, tag, tagTxt) { return '<div class="bigN"><b>' + big + '</b><span>' + line + '</span>' + (tag ? cdTag(tag, tagTxt) : '') + '</div>'; }
+  // semaforo + frase (senza numero grande)
+  function cdStat(tag, line, tagTxt) { return '<div class="bigN stt">' + cdTag(tag, tagTxt) + '<span>' + line + '</span></div>'; }
+  function cdTx(t) { return '<div class="cdTx">' + t + '</div>'; }
+  function cdFt(t) { return '<div class="ftN">' + t + '</div>'; }
+  function cdSrc(t) { return '<div class="src">' + t + '</div>'; }
+  function cdNote(t) { return '<div class="cd"><div class="cdTx">' + t + '</div></div>'; }
+  // riquadri con valore (come «Zona / Gradi giorno / Ore al giorno»)
+  function cdTiles(a) {
+    return '<div class="tls c' + a.length + '">' + a.map((x) => '<div class="tl"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
+  }
+  // «In breve» di una sottopagina: righe con semaforo, titolo e riga sotto
+  function cdBrief(rows) {
+    return '<div class="cd list"><div class="cdH">In breve</div>' + rows.map((x) => '<div class="ibRow">' + cdTag(x[0]) +
+      '<span class="ibT"><b>' + escHtml(x[1]) + '</b><span>' + escHtml(x[2]) + '</span></span></div>').join('') + '</div>';
+  }
+  // interruttore a segmenti (scenari, tipo di intervento…): a = [[chiave, etichetta, riga sotto (opz.)]]
+  function cdSeg(attr, sel, a) {
+    return '<div class="seg" style="--n:' + a.length + '" role="group">' + a.map((x) => '<button type="button" data-' + attr + '="' + x[0] + '"' + (x[0] === sel ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><span>' + x[1] + '</span>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</button>').join('') + '</div>';
+  }
+  // scrive l'HTML in un contenitore solo se è cambiato, ricordando quali schede erano aperte o chiuse
+  function luSet(id, h) {
+    const el = $(id);
+    if (el.dataset.h === h) return;
+    const st = [...el.querySelectorAll('details.cd')].map((d) => d.open);
+    el.innerHTML = h; el.dataset.h = h;
+    el.querySelectorAll('details.cd').forEach((d, i) => { if (st[i] !== undefined) d.open = st[i]; });
+  }
+  // tasto «i»: le schede «Come funziona» arrivano al passo 6
+  $('lsub').addEventListener('click', (e) => {
+    const b = e.target.closest('.iBtn');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); haptic();
+    toast('Scheda «Come funziona»: in arrivo nelle prossime versioni.', 2500);
+  });
+
+  // interruttori: tipo di intervento (requisiti minimi) e scenario climatico
+  const DMV = { k: 'riq' };
+  $('eneBox').addEventListener('click', (e) => { const b = e.target.closest('[data-dm]'); if (!b) return; haptic(); DMV.k = b.dataset.dm; renderPunto(); });
+  $('sitBox').addEventListener('click', (e) => { const b = e.target.closest('[data-sc]'); if (!b) return; haptic(); CLIMA.sel = b.dataset.sc; renderPunto(); });

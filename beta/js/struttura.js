@@ -771,25 +771,37 @@
     if (STO.state === 'err') return STO.err;
     return 'in caricamento…';
   }
+  // v47: filtro «per tipo» delle voci nei dintorni: si ricava dal titolo della voce (parole come chiesa, castello, scavi…)
+  const STO_F = [['all', 'Tutti', null], ['chi', 'Chiese', /chiesa|cattedrale|basilica|santuario|abbazia|cappella|convento|monastero|pieve|duomo|concattedrale|eremo/i],
+    ['cas', 'Castelli', /castello|castrum|torre|rocca|fortezza|forte |mura/i], ['arc', 'Archeologia', /archeolog|necropoli|scavi|anfiteatro|terme|tempio|tomba|ruderi|rovine|acquedotto|ponte romano/i]];
   function renderSto() {
     // v47: la Storia ha la sua pagina: si nasconde solo il contenuto finché non c'è nulla da mostrare
     $('stoBox').hidden = STO.state === 'idle';
     let h = '';
-    if (STO.state === 'loading') h = '<p class="stoNote">Cerco su Wikipedia…</p>';
-    else if (STO.state === 'err') h = '<p class="stoNote">' + escHtml(STO.err) + '.</p>';
+    if (STO.state === 'loading') h = cdNote('Cerco su Wikipedia…');
+    else if (STO.state === 'err') h = cdNote(escHtml(STO.err) + '.');
     else {
       if (STO.sum) {
-        h += '<div class="stoSum">' + (STO.sum.thumb ? '<img src="' + escHtml(STO.sum.thumb) + '" alt="">' : '') + '<b>' + escHtml(STO.sum.title) + '</b><p>' + escHtml(STO.sum.text) + '</p>' +
-          '<a href="' + escHtml(STO.sum.url) + '" target="_blank" rel="noopener">Leggi su Wikipedia ›</a>' +
-          (STO.site ? '<a href="' + escHtml(STO.site) + '" target="_blank" rel="noopener">Sito ufficiale ›</a>' : '') + '</div>';
+        const ic = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path><circle cx="16.5" cy="8.8" r="1.4"></circle></svg>';
+        h += cdCard('Il luogo', '<div class="stoHd"><div class="stoPh">' + (STO.sum.thumb ? '<img src="' + escHtml(STO.sum.thumb) + '" alt="">' : ic) + '</div><div class="stoNm"><b>' + escHtml(STO.sum.title) + '</b><span>Dalla voce di Wikipedia</span></div></div>' +
+          '<div class="cdTx dk">' + escHtml(STO.sum.text) + '</div>' +
+          '<div class="btRow' + (STO.site ? '' : ' one') + '"><a class="btO" href="' + escHtml(STO.sum.url) + '" target="_blank" rel="noopener">Leggi su Wikipedia ›</a>' +
+          (STO.site ? '<a class="btO" href="' + escHtml(STO.site) + '" target="_blank" rel="noopener">Sito ufficiale ›</a>' : '') + '</div>', { i: 'storia e cultura' });
       }
       if (STO.near.length) {
-        h += '<h4>Nei dintorni</h4><div class="stoNear">' + STO.near.map((n) =>
-          '<a href="' + WIKI + '/wiki/' + encodeURIComponent(n.title.replace(/ /g, '_')) + '" target="_blank" rel="noopener"><b>' + escHtml(n.title) + '</b><span>' + fmtDist(n.d) + '</span></a>').join('') + '</div>';
+        const have = STO_F.filter((f) => !f[2] || STO.near.some((n) => f[2].test(n.title)));
+        const fk = have.some((f) => f[0] === STO.f) ? STO.f : 'all', F = STO_F.find((f) => f[0] === fk);
+        const list = STO.near.filter((n) => !F[2] || F[2].test(n.title));
+        h += cdCard('Nei dintorni · entro 10 km', (have.length > 1 ? '<div class="chipRow">' + have.map((f) => '<button type="button" data-sf="' + f[0] + '"' + (f[0] === fk ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + f[1] + '</button>').join('') + '</div>' : '') +
+          '<div class="lst">' + list.map((n) =>
+          '<a href="' + WIKI + '/wiki/' + encodeURIComponent(n.title.replace(/ /g, '_')) + '" target="_blank" rel="noopener"><b>' + escHtml(n.title) + '</b><span>' + fmtDist(n.d) + '</span><i aria-hidden="true">›</i></a>').join('') + '</div>' +
+          cdFt('Fino a 10 voci di Wikipedia vicine al punto, con la distanza. Si può filtrare per tipo se sono troppe.'), { i: 'nei dintorni' });
       }
-      if (!STO.sum && !STO.near.length) h += '<p class="stoNote">Nessuna voce di Wikipedia entro 10 km.</p>';
-      h += '<p class="hint">Testi da Wikipedia in italiano (CC BY-SA 4.0): introduttivi, da verificare sulle fonti (per i beni tutelati: Catalogo generale dei Beni Culturali e Vincoli in rete, in arrivo con l’ambito Vincoli).</p>';
+      if (!STO.sum && !STO.near.length) h += cdNote('Nessuna voce di Wikipedia entro 10 km.');
+      h += cdCard('Beni tutelati', cdStat('verifica', 'In arrivo con i Vincoli') + cdTx('Per i beni tutelati faranno fede il Catalogo generale dei Beni Culturali e Vincoli in rete.'));
+      h += cdFt('Testi da Wikipedia in italiano (CC BY-SA 4.0): introduttivi, da verificare sulle fonti.');
     }
-    if ($('stoBox').dataset.h !== h) { $('stoBox').innerHTML = h; $('stoBox').dataset.h = h; }
+    luSet('stoBox', h);
   }
+  $('stoBox').addEventListener('click', (e) => { const b = e.target.closest('[data-sf]'); if (!b) return; STO.f = b.dataset.sf; renderSto(); });
   window.__panoSto = () => STO;

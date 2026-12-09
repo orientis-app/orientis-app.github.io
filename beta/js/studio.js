@@ -98,6 +98,6 @@
     if (b.dataset.t === 'strat') { stOpen(); return; }
     if (b.dataset.t === 'rinn') { pgOpen('obb'); return; }
     if (b.dataset.t === 'fvi') { pgOpen('fvi'); return; }
-    if (b.dataset.t === 'fv') { studioClose(); luSubOpen('ene'); setTimeout(() => $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
+    if (b.dataset.t === 'fv') { studioClose(); luSubOpen('ene'); setTimeout(() => { $('puPv').open = true; $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });

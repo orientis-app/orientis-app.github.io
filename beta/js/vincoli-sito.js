@@ -178,38 +178,61 @@
   }
   function vinWarn(v) { return !!(v && v.state === 'ok' && (v.fr || v.al)); }
   function vinHtml(v, lat, lon) {
-    if (!v || v.state === 'loading') return '<p class="stoNote">Chiedo a ISPRA…</p>';
-    if (v.state === 'err') return '<p class="stoNote">' + escHtml(v.err) + '.</p>';
-    const rows = [];
-    rows.push(['Frana (PAI)', v.fr === undefined ? 'non disponibile' : v.fr ? v.fr.cls + ' · ' + (PCLS[v.fr.cls] || v.fr.raw) : 'fuori dalle aree a pericolosità', v.fr ? 'warn' : '']);
-    rows.push(['Alluvione (PAI)', v.al === undefined ? 'non disponibile' : v.al ? v.al.cls + ' · ' + (ACLS[v.al.cls] || v.al.raw) : 'fuori dalle aree a pericolosità', v.al ? 'warn' : '']);
-    rows.push(['Frane censite (IFFI)', v.iffi === undefined ? 'non disponibile' : v.iffi.n ? v.iffi.n + ' entro circa 300 m' : 'nessuna entro circa 300 m', v.iffi && v.iffi.n ? 'warn' : '']);
-    for (const f of (v.iffi && v.iffi.list) || []) {
-      const t = [f.mov ? f.mov.charAt(0).toUpperCase() + f.mov.slice(1).toLowerCase() : 'Frana', f.att ? f.att.toLowerCase() : ''].filter(Boolean).join(' · ');
-      rows.push(['· ' + (f.d !== null ? 'a ' + fmtDist(f.d) : 'vicina'), t, 'sub']);
+    if (!v || v.state === 'loading') return cdNote('Chiedo a ISPRA…');
+    if (v.state === 'err') return cdBrief([['verifica', 'Frane e alluvioni (PAI)', v.err]]) + cdNote(escHtml(v.err.charAt(0).toUpperCase() + v.err.slice(1)) + '.');
+    const n = (x) => (x === null || x === undefined ? '–' : String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    const frTg = v.fr && (v.fr.cls === 'P4' || v.fr.cls === 'P3') ? 'alta' : 'media', alTg = v.al && v.al.cls === 'P3' ? 'alta' : 'media';
+    const iffiN = v.iffi ? v.iffi.n : 0;
+    const frL = v.fr ? (v.fr.cls === 'AA' ? 'Frana: area di attenzione' : 'Frana ' + v.fr.cls + ' (PAI)') : 'Nessuna area PAI';
+    // In breve
+    const br = [];
+    br.push(v.fr === undefined ? ['verifica', 'Frana (PAI)', 'Non disponibile ora'] : [v.fr ? frTg : 'info', frL, v.fr ? 'Pericolosità ' + (PCLS[v.fr.cls] || v.fr.raw) : 'Fuori dalle aree a pericolosità']);
+    br.push(v.iffi === undefined ? ['verifica', 'Frane censite (IFFI)', 'Non disponibile ora'] : [iffiN ? 'media' : 'info', 'Frane censite: ' + (iffiN || 'nessuna'), iffiN ? (v.iffi.list[0] && v.iffi.list[0].d !== null ? 'A ' + fmtDist(v.iffi.list[0].d) + (v.iffi.list[0].att ? ' · ' + v.iffi.list[0].att.toLowerCase() : '') : 'Entro circa 300 m') : 'Nessuna entro circa 300 m']);
+    br.push(v.al === undefined ? ['verifica', 'Alluvione (PAI)', 'Non disponibile ora'] : [v.al ? alTg : 'info', v.al ? 'Alluvione ' + v.al.cls + ' (PAI)' : 'Alluvione', v.al ? 'Pericolosità ' + (ACLS[v.al.cls] || v.al.raw) : 'Fuori dalle aree a pericolosità']);
+    br.push(['verifica', 'Paesaggio e altri vincoli', 'In arrivo']);
+    let h = cdBrief(br);
+    // Frana (PAI)
+    if (v.fr === undefined) h += cdCard('Frana (PAI)', cdStat('verifica', 'Non disponibile ora') + cdSrc('ISPRA, mosaicatura dei PAI'), { i: 'frane PAI' });
+    else h += cdCard('Frana (PAI)', cdBig(v.fr ? v.fr.cls : '—', v.fr ? 'frana ' + (PCLS[v.fr.cls] || v.fr.raw) : 'fuori dalle aree a pericolosità', v.fr ? frTg : 'info') +
+      cdSrc('ISPRA, mosaicatura dei PAI · <a href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">Fonte ›</a>'), { i: 'frane PAI' });
+    // Frane censite (IFFI)
+    if (v.iffi === undefined) h += cdCard('Frane censite (IFFI)', cdStat('verifica', 'Non disponibile ora') + cdSrc('ISPRA, inventario IFFI'), { i: 'frane censite' });
+    else {
+      let b = cdBig(String(iffiN), iffiN ? 'entro circa 300 m' : 'nessuna entro circa 300 m', iffiN ? 'media' : 'info');
+      if (iffiN) b += '<table class="tb"><tr><th>Distanza</th><th>Movimento e stato</th></tr>' + v.iffi.list.map((f) => {
+        const t = [f.mov ? f.mov.charAt(0).toUpperCase() + f.mov.slice(1).toLowerCase() : 'Frana', f.att ? f.att.toLowerCase() : ''].filter(Boolean).join(' · ');
+        return '<tr><td class="w">' + (f.d !== null ? 'a ' + fmtDist(f.d) : 'vicina') + '</td><td>' + escHtml(t) + '</td></tr>';
+      }).join('') + '</table>';
+      h += cdCard('Frane censite (IFFI)', b + cdSrc('ISPRA, inventario IFFI · <a href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">Fonte ›</a>'), { i: 'frane censite' });
     }
-    rows.push(['Paesaggio e altri vincoli', 'in arrivo', 'na']);
-    let h = '<div class="vinRows">' + rows.map((r) => '<span>' + r[0] + '</span><b class="' + r[2] + '">' + escHtml(r[1]) + '</b>').join('') + '</div>';
+    // Alluvione (PAI)
+    if (v.al === undefined) h += cdCard('Alluvione (PAI)', cdStat('verifica', 'Non disponibile ora') + cdSrc('ISPRA, pericolosità idraulica'), { i: 'alluvioni PAI' });
+    else h += cdCard('Alluvione (PAI)', (v.al ? cdBig(v.al.cls, 'alluvione ' + (ACLS[v.al.cls] || v.al.raw), alTg) : cdStat('info', 'Fuori dalle aree a pericolosità')) +
+      cdSrc('ISPRA, pericolosità idraulica · <a href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">Fonte ›</a>'), { i: 'alluvioni PAI' });
+    // Il Comune
+    if (v.ind) {
+      const pc = (x) => (v.ind.pop && x !== null ? ' · ' + (Math.round(x / v.ind.pop * 1000) / 10).toString().replace('.', ',') + '%' : '');
+      const ir = [];
+      if (v.ind.fr34 !== null) ir.push(['In aree a frana P3–P4', n(v.ind.fr34) + pc(v.ind.fr34)]);
+      if (v.ind.fr12 !== null) ir.push(['In aree a frana P1–P2', n(v.ind.fr12) + pc(v.ind.fr12)]);
+      if (v.ind.al3 !== null) ir.push(['In aree alluvionabili P3', n(v.ind.al3) + pc(v.ind.al3)]);
+      if (v.ind.al2 !== null) ir.push(['In aree alluvionabili P2', n(v.ind.al2) + pc(v.ind.al2)]);
+      h += cdCard('Il Comune' + (v.ind.com ? ' · ' + escHtml(v.ind.com) : ''), cdTx('Abitanti nelle aree a rischio' + (v.ind.pop ? ', su ' + n(v.ind.pop) + ' residenti' : '') + '.') +
+        '<table class="tb"><tr><th>Area</th><th class="n">Abitanti</th></tr>' + ir.map((r) => '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td></tr>').join('') + '</table>' +
+        cdSrc('ISPRA, indicatori di rischio · <a href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">Fonte ›</a>'), { i: 'indicatori del Comune' });
+    }
+    // Cosa comporta
     const what = [];
     if (v.fr && (v.fr.cls === 'P4' || v.fr.cls === 'P3')) what.push('Frana ' + v.fr.cls + ': di norma nuove costruzioni e ampliamenti non sono ammessi o lo sono solo in casi limitati; manutenzioni e messa in sicurezza sì.');
     else if (v.fr && (v.fr.cls === 'P2' || v.fr.cls === 'P1')) what.push('Frana ' + v.fr.cls + ': di norma gli interventi sono ammessi con uno studio di compatibilità geologica.');
     else if (v.fr && v.fr.cls === 'AA') what.push('Area di attenzione: serve un approfondimento geologico prima di intervenire.');
     if (v.al && v.al.cls === 'P3') what.push('Alluvione P3: di norma vietate nuove costruzioni; ammessi interventi che non aumentano il rischio.');
     else if (v.al) what.push('Alluvione ' + v.al.cls + ': di norma interventi ammessi con studio di compatibilità idraulica.');
-    if (v.ind) {
-      const n = (x) => (x === null || x === undefined ? '–' : String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-      const pc = (x) => (v.ind.pop && x !== null ? ' (' + (Math.round(x / v.ind.pop * 1000) / 10).toString().replace('.', ',') + '%)' : '');
-      const ir = [];
-      if (v.ind.fr34 !== null) ir.push(['In aree a frana P3–P4', n(v.ind.fr34) + ' abitanti' + pc(v.ind.fr34)]);
-      if (v.ind.fr12 !== null) ir.push(['In aree a frana P1–P2', n(v.ind.fr12) + ' abitanti' + pc(v.ind.fr12)]);
-      if (v.ind.al3 !== null) ir.push(['In aree alluvionabili P3', n(v.ind.al3) + ' abitanti' + pc(v.ind.al3)]);
-      if (v.ind.al2 !== null) ir.push(['In aree alluvionabili P2', n(v.ind.al2) + ' abitanti' + pc(v.ind.al2)]);
-      h += '<h4>Il Comune' + (v.ind.com ? ' di ' + escHtml(v.ind.com) : '') + (v.ind.pop ? ' · ' + n(v.ind.pop) + ' abitanti' : '') + '</h4><div class="vinRows">' +
-        ir.map((r) => '<span>' + r[0] + '</span><b>' + escHtml(r[1]) + '</b>').join('') + '</div>';
-    }
-    if (what.length) h += '<h4>Cosa comporta (in sintesi)</h4><p class="vinWhat">' + what.map(escHtml).join('<br>') + '</p>';
-    h += '<div class="vinLinks"><button type="button" id="vinMap">Apri sulla mappa ›</button><a href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">IdroGEO (ISPRA) ›</a></div>';
-    h += '<p class="hint">Mosaicatura nazionale ISPRA dei Piani di Assetto Idrogeologico, inventario delle frane IFFI e indicatori di rischio ISPRA per Comune (dati delle Autorità di bacino distrettuali e delle Regioni, CC BY-SA 4.0). Indicativa: fanno fede il PAI vigente, le sue norme di attuazione e il CDU. Le classi e le regole cambiano da distretto a distretto.</p>';
+    if (what.length) h += cdCard('Cosa comporta (in sintesi)', what.map((t) => '<div class="cdTx dk">' + escHtml(t) + '</div>').join('') + cdFt('Indicazione generica: fanno fede il PAI vigente e le sue norme.'));
+    // Paesaggio e altri vincoli
+    h += cdCard('Paesaggio e altri vincoli', cdStat('verifica', 'In arrivo') + cdTx('Vincoli paesaggistici e beni tutelati non sono ancora nell’app.'));
+    h += '<div class="btRow"><button type="button" id="vinMap" class="btO">Apri sulla mappa ›</button><a class="btO" href="https://idrogeo.isprambiente.it/app/" target="_blank" rel="noopener">IdroGEO (ISPRA) ›</a></div>';
+    h += cdFt('Dati indicativi dai Piani di Assetto Idrogeologico delle Autorità di bacino, raccolti da ISPRA (CC BY-SA 4.0), con l’inventario delle frane IFFI. Fa fede il PAI vigente, con le sue norme di attuazione e il CDU: le classi e le regole cambiano da distretto a distretto.');
     return h;
   }
   window.__panoVin = (lat, lon) => vinFor(lat, lon);
@@ -275,33 +298,42 @@
     for (let i = 0; i < P[0].length; i++) { const dx = (P[0][i] - lon) * k, dy = P[1][i] - lat, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; bi = i; } }
     return { i: bi, km: Math.sqrt(bd) * 111.2 };
   }
+  // v47: variazione della temperatura media annua al 2036–2065 nello scenario scelto (null se i dati non ci sono)
+  function climaBig(lat, lon, sc) {
+    if (!CLIMA.d) { climaLoad(); return null; }
+    const D = CLIMA.d, C = climaNear('sc', lat, lon), x = D.sc.i.tg && D.sc.i.tg[sc || CLIMA.sel || '45'];
+    if (C.km > 15 || !x || x[C.i] === null || x[C.i] === undefined) return null;
+    return (x[C.i] > 0 ? '+' : '−') + nf(Math.abs(x[C.i]), 1);
+  }
   function climaHtml(lat, lon) {
     climaLoad();
-    if (!CLIMA.d) return '<p class="stoNote">' + (CLIMA.state === 'err' ? 'Dati climatici non disponibili ora (serve la rete la prima volta).' : 'Carico i dati climatici…') + '</p>';
+    if (!CLIMA.d) return cdTx(CLIMA.state === 'err' ? 'Dati climatici non disponibili ora (serve la rete la prima volta).' : 'Carico i dati climatici…');
     const D = CLIMA.d, R = climaNear('ref', lat, lon), C = climaNear('sc', lat, lon);
-    if (C.km > 15) return '<p class="sitTxt">Punto fuori dalla griglia dei dati climatici (in mare o fuori dall’Italia).</p>';
+    if (C.km > 15) return cdTx('Punto fuori dalla griglia dei dati climatici (in mare o fuori dall’Italia).');
+    const SC = CLIMA.sel || '45', sel = ['26', '45', '85'].indexOf(SC) < 0 ? '45' : SC;
     const sg = (x, dec, pc) => {
       if (x === null || x === undefined) return '–';
       const d = Math.abs(x) < 1 && !pc ? 1 : pc ? 0 : dec, t = nf(Math.abs(x), d);
       if (/^0(,0)?$/.test(t)) return '≈ 0';
       return (x > 0 ? '+' : '−') + t + (pc ? '%' : '');
     };
-    let h = '<div class="sitCard"><b>Oggi e al 2036–2065</b><span>Valori 1981–2010 e variazioni previste nei tre scenari: RCP2.6 forte riduzione delle emissioni, RCP4.5 intermedio, RCP8.5 emissioni ancora in crescita</span>' +
-      '<table class="sitU cli"><tr><th>Indicatore</th><th>1981–2010</th><th>RCP2.6</th><th>RCP4.5</th><th>RCP8.5</th></tr>';
+    let h = '';
+    const big = climaBig(lat, lon, sel);
+    if (big) h += '<div class="bigV"><b>' + big + ' °C</b><span>in più, in media, entro metà secolo</span><small>Temperatura media annua · 2036–2065</small></div>';
+    h += '<div class="segW"><span>Quante emissioni ci saranno?</span>' + cdSeg('sc', sel, [['26', 'Ridotte', 'RCP 2.6'], ['45', 'Intermedie', 'RCP 4.5'], ['85', 'Alte', 'RCP 8.5']]) + '</div>';
+    h += '<table class="tb"><tr><th>Indicatore</th><th class="n">Oggi</th><th class="n">Cambia</th></tr>';
     let grp = '';
-    for (const [k, nm, u, dec] of CLIMA_IND.map((x) => x)) {
-      const it = CLIMA_IND.find((x) => x[0] === k), g = it[4];
+    for (const [k, nm, u, dec, g] of CLIMA_IND) {
       const sc = D.sc.i[k]; if (!sc) continue;
-      if (g !== grp) { grp = g; h += '<tr class="g"><td colspan="5">' + g + (g === 'Caldo' || g === 'Freddo' || g === 'Piogge e siccità' ? ' · giorni all’anno' : '') + '</td></tr>'; }
+      if (g !== grp) { grp = g; h += '<tr class="g"><td colspan="3">' + g + (g === 'Caldo' || g === 'Freddo' || g === 'Piogge e siccità' ? ' · giorni all’anno' : '') + '</td></tr>'; }
       const rv = D.ref.i[k] ? D.ref.i[k][R.i] : null, pc = D.u[k] === '%';
       const dd = k === 'tg' || k === 'tg_jja' || k === 'tg_djf' ? 1 : dec;
-      h += '<tr><td>' + nm + (u && u !== 'giorni' ? ', ' + u : '') + '</td><td>' + (rv === null || rv === undefined ? '–' : nf(rv, dec)) + '</td>' +
-        ['26', '45', '85'].map((c) => '<td class="' + (c === '45' ? 'm' : '') + '">' + sg(sc[c][C.i], dd, pc) + '</td>').join('') + '</tr>';
+      h += '<tr><td>' + nm + (u && u !== 'giorni' ? '<small>' + u + '</small>' : '') + '</td><td class="n">' + (rv === null || rv === undefined ? '–' : nf(rv, dec)) + '</td><td class="n p">' + sg(sc[sel][C.i], dd, pc) + '</td></tr>';
     }
-    h += '</table></div>';
-    h += '<p class="sitNote">Variazioni: media dei modelli EURO-CORDEX (celle di circa 12 km); valori 1981–2010: osservazioni E-OBS (celle di circa 10 km), quindi medie di cella che in collina e montagna possono scostarsi dal punto. ' +
-      '¹ Gradi giorno del PNACC (soglie 18/15 °C e 21/24 °C), diversi da quelli di legge del DPR 412/93. Incendi e vento: variazione percentuale.</p>';
-    h += '<p class="sitSrc">ISPRA, indicatori del Piano nazionale di adattamento ai cambiamenti climatici (PNACC 2024), dati CMCC; clima di riferimento E-OBS (We acknowledge the E-OBS dataset and the data providers in the ECA&amp;D project). ' +
-      '<a href="https://climadat.isprambiente.it/pnacc/dati-indicatori-mappe-pnacc/aree-terrestri/" target="_blank" rel="noopener">Fonte ›</a></p>';
+    h += '</table>';
+    h += cdFt('Oggi = media 1981–2010 (osservazioni E-OBS, celle di circa 10 km). Cambia = variazione media prevista al 2036–2065 (modelli EURO-CORDEX, celle di circa 12 km). Sono medie di zona, utili per orientarsi, non previsioni del singolo anno; in collina e montagna possono scostarsi dal punto. ' +
+      'Gradi giorno del PNACC (soglie 18/15 °C e 21/24 °C), diversi da quelli di legge del DPR 412/93. Incendi e vento: variazione percentuale.');
+    h += cdSrc('ISPRA, indicatori del Piano nazionale di adattamento ai cambiamenti climatici (PNACC 2024), dati CMCC; clima di riferimento E-OBS (We acknowledge the E-OBS dataset and the data providers in the ECA&amp;D project) · ' +
+      '<a href="https://climadat.isprambiente.it/pnacc/dati-indicatori-mappe-pnacc/aree-terrestri/" target="_blank" rel="noopener">Fonte ›</a>');
     return h;
   }

@@ -147,7 +147,7 @@
     } finally { PV.busy = false; $('pvGo').disabled = false; }
   }
   $('pvGo').addEventListener('click', pvRun);
-  ['sitBox', 'eneBox'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) $(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  ['sitBox', 'eneBox'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { const t = $(b.dataset.go); if (t.tagName === 'DETAILS') t.open = true; t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
   function pvHtml(j, kwp, hor) {
     const O = j.outputs, I = j.inputs || {}, key = Object.keys(O.totals || {})[0];
     const T = O.totals[key], M = (O.monthly && O.monthly[key]) || [];
@@ -196,125 +196,134 @@
   }
   function fmtInt(x) { return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function aLink(k, t) { return '<a href="' + SITO_LINK[k] + '" target="_blank" rel="noopener">' + t + ' ›</a>'; }
-  function sitoHtml(o) {
-    if (!o) return '<p class="stoNote">' + (S.lat === null ? 'In attesa del GPS.' : 'In attesa del Comune del punto.') + '</p>';
-    if (!o.row && SITO.state !== 'ok') return '<p class="stoNote">' + (SITO.state === 'err' ? 'Tabelle non disponibili ora: serve la rete la prima volta, poi restano sul telefono.' : 'Carico le tabelle…') + '</p>';
+  // v47 (passo 3): Sito ed Energia come schede, in due pezzi: { sit, ene }
+  function sitoParts(o) {
+    if (!o) { const m = cdNote(S.lat === null ? 'In attesa del GPS.' : 'In attesa del Comune del punto.'); return { sit: m, ene: m }; }
+    if (!o.row && SITO.state !== 'ok') { const m = cdNote(SITO.state === 'err' ? 'Tabelle non disponibili ora: serve la rete la prima volta, poi restano sul telefono.' : 'Carico le tabelle…'); return { sit: m, ene: m }; }
     const r = o.row, D = SITO.d || {};
-    const rows = (a) => '<div class="vinRows">' + a.map((x) => '<span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + escHtml(x[1]) + '</b>').join('') + '</div>';
-    let h = '';
-    // Sismica
-    h += '<h4>Sismica</h4>';
+    const br = [];   // «In breve» del Sito
+    let s = '', e = '';
+    // ---- Sismica
+    let b = '';
     if (r && r[0]) {
-      const zz = String(r[0]).split('-'), n = Math.min(...zz.map((x) => parseInt(x, 10)));
-      h += rows([['Zona sismica', zz.join(', '), n <= 2 ? 'warn' : '']]);
-      h += '<p class="sitTxt">' + (zz.length > 1 ? 'Il territorio comunale è diviso in più zone, secondo la delibera della Regione. La più pericolosa è la ' + n + ': ' : 'Zona ' + n + ': ') +
+      const zz = String(r[0]).split('-'), n = Math.min(...zz.map((x) => parseInt(x, 10))), tg = n === 1 ? 'alta' : n === 2 ? 'media' : 'info';
+      br.push([tg, 'Zona sismica ' + zz.join(', '), 'Progetto NTC 2018 e Genio civile secondo la Regione']);
+      b += cdBig(zz.join(', '), 'zona sismica', tg) +
+        cdTx((zz.length > 1 ? 'Il territorio comunale è diviso in più zone, secondo la delibera della Regione. La più pericolosa è la ' + n + ': ' : 'Zona ' + n + ': ') +
         (SIS_TXT[n] || '') + '.' + (/[A-Z]/.test(r[0]) ? ' La lettera indica una sottozona decisa dalla Regione.' : '') +
-        ' Di norma in tutta Italia si progetta secondo le NTC 2018; deposito o autorizzazione al Genio civile dipendono dalla Regione e dalla zona.</p>';
-    } else h += rows([['Zona sismica', 'non trovata', 'na']]);
-    h += '<p class="sitSrc">Dipartimento della Protezione Civile, classificazione per Comune' + (D.sisV ? ' (' + D.sisV + ')' : '') + '. ' + aLink('sis', 'Fonte') + '</p>';
-    h += '<p class="sitTxt">Pericolosità di base del punto (a<sub>g</sub>, F<sub>0</sub>, T<sub>C</sub>* per i periodi di ritorno delle NTC): non ancora calcolata nell’app. I valori ufficiali si leggono sulla mappa interattiva INGV, alle coordinate ' + o.lat.toFixed(4).replace('.', ',') + ' N, ' + o.lon.toFixed(4).replace('.', ',') + ' E.</p>' +
-      '<p class="sitSrc"><a href="https://esse1-gis.mi.ingv.it/" target="_blank" rel="noopener">Mappa INGV della pericolosità sismica ›</a></p>';
-    // Clima (Comuni nati da fusione dopo il 2009: valori degli ex Comuni)
-    h += '<h4>Clima e riscaldamento</h4>';
-    const fx = D.fx && D.fx[o.com.i], ntab = D.nt && D.nt[o.com.i];
-    const zc = r && r[1] ? r[1] : null;
-    if (fx) {
-      const gs = fx.map((x) => x[2]).filter((x) => x > 0), zs = [...new Set(fx.map((x) => x[1]))].sort();
-      h += rows([['Zona climatica', zc || zs.join(' / ')], ['Gradi giorno', gs.length ? (Math.min(...gs) === Math.max(...gs) ? fmtInt(gs[0]) : 'da ' + fmtInt(Math.min(...gs)) + ' a ' + fmtInt(Math.max(...gs))) : '–', 'sub']]);
-      h += '<p class="sitTxt">Comune nato da fusione dopo il 2009: la Tabella A riporta gli ex Comuni ' +
-        fx.map((x) => escHtml(x[0]) + ' (' + x[1] + ', ' + fmtInt(x[2]) + ' GG)').join(', ') + '. Quale valore applicare va verificato con il Comune.</p>';
-    } else if (zc) {
-      const P = CLI_PER[zc];
-      h += rows([['Zona climatica', zc], ['Gradi giorno', r[2] ? fmtInt(r[2]) : '–'],
-        ['Riscaldamento', P ? 'dal ' + P[0] + ' al ' + P[1] + ', max ' + P[2] + ' ore al giorno' : 'nessun limite (zona F)', 'sub']]);
-    } else {
-      h += rows([['Zona climatica', 'non in Tabella A', 'na']]);
-      h += '<p class="sitTxt">Il Comune non compare nella Tabella A (istituito o rinominato dopo il 2009): zona e gradi giorno vanno chiesti al Comune.</p>';
-    }
-    h += '<p class="sitSrc">DPR 412/93, Tabella A' + (D.cliV ? ' ' + D.cliV : '') + (ntab ? ', alla voce «' + escHtml(ntab) + '»' : '') + '; periodi di accensione dal DPR 74/2013. ' + aLink('cli', 'DPR 412/93') + ' ' + aLink('acc', 'DPR 74/2013') + '</p>';
-    // Requisiti minimi DM 28/10/2025: edificio di riferimento e riqualificazione in due tabelle distinte
-    if (zc && DM_U.ref[zc]) {
-      const z = zc, R = DM_U.ref[z], Q = DM_U.riq[z], HT = DM_HT[z];
-      const u = (x) => '<td>' + nf(x, 2) + '</td>';
-      h += '<h4>Requisiti minimi · zona ' + z + '</h4>';
-      h += '<div class="sitCard"><b>Edificio di riferimento</b><span>Nuove costruzioni, demolizione e ricostruzione, ristrutturazioni importanti di 1° livello · DM, Appendice A</span>' +
-        '<table class="sitU"><tr><th>Elemento</th><th>Tab.</th><th>U (W/m²K)</th></tr>' +
-        '<tr><td>Pareti verticali opache¹</td><td class="t">1</td>' + u(R[0]) + '</tr>' +
-        '<tr><td>Coperture¹</td><td class="t">2</td>' + u(R[1]) + '</tr>' +
-        '<tr><td>Pavimenti¹</td><td class="t">3</td>' + u(R[2]) + '</tr>' +
-        '<tr><td>Finestre, chiusure trasparenti e cassonetti (con infissi)</td><td class="t">4</td>' + u(R[3]) + '</tr>' +
-        '<tr><td>Divisori tra unità immobiliari o edifici²</td><td class="t">5</td><td>0,80</td></tr>' +
-        '<tr><td>g<sub>gl+sh</sub> (componenti trasparenti da Est a Ovest passando per Sud)</td><td class="t">6</td><td>0,35</td></tr></table>' +
-        '<p class="sitHt">H′<sub>T</sub> massimo per nuove costruzioni e demolizione e ricostruzione (Tab. 10), W/m²K</p>' +
-        '<table class="sitU ht"><tr><th>S/V &lt; 0,4</th><th>0,4 ≤ S/V &lt; 0,7</th><th>S/V ≥ 0,7</th></tr>' +
-        '<tr>' + HT.map(u).join('') + '</tr></table></div>';
-      h += '<div class="sitCard"><b>Riqualificazione energetica</b><span>Ristrutturazioni importanti di 2° livello e riqualificazioni · DM, Appendice B · U in W/m²K; +30% con isolamento interno o in intercapedine</span>' +
-        '<table class="sitU"><tr><th>Elemento</th><th>Tab.</th><th>U max</th><th>+30%³</th></tr>' +
-        '<tr><td>Pareti verticali opache¹</td><td class="t">1</td>' + u(Q[0]) + '<td class="p">' + nf(Q[0] * 1.3, 3) + '</td></tr>' +
-        '<tr><td>Coperture¹</td><td class="t">2</td>' + u(Q[1]) + '<td class="p">' + nf(Q[1] * 1.3, 3) + '</td></tr>' +
-        '<tr><td>Pavimenti¹</td><td class="t">3</td>' + u(Q[2]) + '<td class="p">' + nf(Q[2] * 1.3, 3) + '</td></tr>' +
-        '<tr><td>Finestre, chiusure trasparenti e cassonetti (con infissi)</td><td class="t">4</td>' + u(Q[3]) + '<td class="p">–</td></tr>' +
-        '<tr><td>g<sub>gl+sh</sub> (con schermature mobili, da Est a Ovest passando per Sud)</td><td class="t">8</td><td>0,35</td><td class="p">–</td></tr></table></div>';
-      h += '<p class="sitNote">¹ Verso l’esterno, ambienti non climatizzati o terreno; verso ambienti non climatizzati il valore si corregge con il fattore b<sub>tr</sub> (App. A §1.1 e App. B). ' +
-        '² Limite per nuove costruzioni e demolizione e ricostruzione nelle zone da C a F, esclusa la categoria E.8 (Allegato 1 §3.3). ' +
-        '³ Valori delle Tabelle 1–3 aumentati del 30% (Allegato 1 §1.4.3). Le trasmittanze comprendono i ponti termici; per il 1° livello H′<sub>T</sub> dipende dal rapporto vetrato (Tab. 11).</p>';
-      h += '<p class="sitSrc">DM 28 ottobre 2025 (GU n. 283 del 5/12/2025, in vigore dal 3/6/2026). ' + aLink('dm', 'Gazzetta Ufficiale') + '</p>';
-    } else if (fx) h += '<p class="sitNote">Requisiti minimi: dipendono dalla zona climatica da applicare (vedi sopra).</p>';
-    h += '<p class="sitSrc"><button type="button" class="sitGo" data-go="puPv">Stima della produzione fotovoltaica ›</button></p>';
-    // Neve e vento
-    h += '<h4>Neve e vento' + (o.quota !== null ? ' · quota ≈ ' + o.quota + ' m' : '') + '</h4>';
-    const nv = [];
-    if (o.neve) nv.push(['Neve: zona', o.neve.z], ['Carico al suolo q<sub>sk</sub>', o.neve.q === null ? 'serve la quota' : isNaN(o.neve.q) ? 'oltre 1500 m: dati locali' : '≈ ' + nf(o.neve.q, 2) + ' kN/m²']);
-    if (o.vento) nv.push(['Vento: zona', String(o.vento.z) + (o.vento.z === 9 ? ' (isole minori)' : '')], ['Velocità base v<sub>b</sub>', o.vento.v === null ? 'serve la quota' : isNaN(o.vento.v) ? 'oltre 1500 m: dati locali' : '≈ ' + nf(o.vento.v, 1) + ' m/s']);
-    if (nv.length) h += '<div class="vinRows">' + nv.map((x) => '<span>' + x[0] + '</span><b>' + escHtml(x[1]) + '</b>').join('') + '</div>';
-    else h += rows([['Neve e vento', 'non disponibili', 'na']]);
-    h += '<p class="sitTxt">Valori di riferimento al suolo e a 10 m, calcolati con la quota del rilievo (celle di circa 30 m): il carico sul tetto e la pressione del vento dipendono da forma, esposizione e rugosità.</p>';
-    h += '<p class="sitSrc">NTC 2018, §3.4.2 e Tab. 3.3.I. ' + aLink('ntc', 'Gazzetta Ufficiale') + '</p>';
-    // Radon
-    h += '<h4>Radon</h4>';
+        ' Di norma in tutta Italia si progetta secondo le NTC 2018; deposito o autorizzazione al Genio civile dipendono dalla Regione e dalla zona.');
+    } else { br.push(['verifica', 'Zona sismica', 'Non trovata nelle tabelle']); b += cdStat('verifica', 'Zona sismica non trovata'); }
+    b += cdSrc('Dipartimento della Protezione Civile, classificazione per Comune' + (D.sisV ? ' (' + D.sisV + ')' : '') + ' · ' + aLink('sis', 'Fonte'));
+    b += cdTx('Pericolosità di base del punto (a<sub>g</sub>, F<sub>0</sub>, T<sub>C</sub>* per i periodi di ritorno delle NTC): non ancora calcolata nell’app. I valori ufficiali si leggono sulla mappa interattiva INGV, alle coordinate ' + o.lat.toFixed(4).replace('.', ',') + ' N, ' + o.lon.toFixed(4).replace('.', ',') + ' E.') +
+      cdSrc('<a href="https://esse1-gis.mi.ingv.it/" target="_blank" rel="noopener">Mappa INGV della pericolosità sismica ›</a>');
+    const sis = cdCard('Sismica', b, { i: 'sismica' });
+    // ---- Neve e vento
+    const t = [];
+    if (o.neve) t.push(['Neve al suolo · zona ' + escHtml(String(o.neve.z).split(' – ')[0]), o.neve.q === null ? 'serve la quota' : isNaN(o.neve.q) ? 'dati locali' : nf(o.neve.q, 2) + ' kN/m²']);
+    if (o.vento) t.push(['Vento · zona ' + o.vento.z + (o.vento.z === 9 ? ' (isole minori)' : ''), o.vento.v === null ? 'serve la quota' : isNaN(o.vento.v) ? 'dati locali' : nf(o.vento.v, 1) + ' m/s']);
+    const qT = o.quota !== null ? ' · ' + o.quota + ' m' : '';
+    let nv;
+    if (t.length) {
+      nv = cdTiles(t) + cdTx('Valori indicativi di riferimento al suolo e a 10 m, calcolati con la quota del punto (celle del rilievo di circa 30 m): il carico sul tetto e la pressione del vento dipendono da forma, esposizione e rugosità.') +
+        cdSrc('NTC 2018, §3.4.2 e Tab. 3.3.I · ' + aLink('ntc', 'Fonte'));
+      br.push(o.neve && o.neve.q ? ['info', isNaN(o.neve.q) ? 'Neve: dati locali' : 'Neve ' + nf(o.neve.q, 2) + ' kN/m²', 'Zona ' + String(o.neve.z).split(' – ')[0] + (o.vento && o.vento.v && !isNaN(o.vento.v) ? ' · vento ' + nf(o.vento.v, 1) + ' m/s (zona ' + o.vento.z + ')' : '')] : ['verifica', 'Neve e vento', 'Serve la quota del terreno']);
+    } else { nv = cdStat('verifica', 'Neve e vento non disponibili'); br.push(['verifica', 'Neve e vento', 'Non disponibili']); }
+    const nev = cdCard('Neve e vento' + qT, nv, { i: 'neve e vento' });
+    // ---- Radon
     const st = D.rad && o.reg ? D.rad[o.reg] : null;
-    let rv, rc = '', rt;
+    let rtag, rline, rt;
     const rn = o.reg === '04' ? (o.com.p === 'BZ' ? 'la Provincia di Bolzano' : 'la Provincia di Trento') : REG_N[o.reg] || 'la Regione';
-    if (r && r[3] === 1) { rv = 'sì'; rc = 'warn'; rt = 'Il Comune è nell’elenco delle aree prioritarie pubblicato da ' + rn + '.'; }
-    else if (st === 'pub') { rv = 'no'; rt = rn + ' ha pubblicato l’elenco: il Comune non è tra le aree prioritarie.'; }
-    else if (st === 'zero') { rv = 'no'; rt = rn + ' ha deciso che nel suo territorio non ci sono aree prioritarie.'; }
-    else { rv = 'non ancora pubblicata'; rc = 'sub'; rt = rn + ' non ha ancora pubblicato l’elenco delle aree prioritarie.'; }
-    h += rows([['Area prioritaria', rv, rc]]) + '<p class="sitTxt">' + rt.charAt(0).toUpperCase() + rt.slice(1) + '</p>';
-    h += '<p class="sitSrc">Elenco nazionale dei Comuni in area prioritaria (ARPA Lombardia' + (D.radV ? ', ' + D.radV : '') + ', dagli atti delle Regioni in Gazzetta Ufficiale). ' + aLink('rad', 'Fonte') + '</p>';
+    if (r && r[3] === 1) { rtag = 'media'; rline = 'Area prioritaria'; rt = 'Il Comune è nell’elenco delle aree prioritarie pubblicato da ' + rn + '.'; }
+    else if (st === 'pub') { rtag = 'info'; rline = 'Non in area prioritaria'; rt = rn + ' ha pubblicato l’elenco: il Comune non è tra le aree prioritarie.'; }
+    else if (st === 'zero') { rtag = 'info'; rline = 'Non in area prioritaria'; rt = rn + ' ha deciso che nel suo territorio non ci sono aree prioritarie.'; }
+    else { rtag = 'verifica'; rline = 'Elenco non ancora pubblicato'; rt = rn + ' non ha ancora pubblicato l’elenco delle aree prioritarie.'; }
+    br.push([rtag, 'Radon', rline]);
+    const rad = cdCard('Radon', cdStat(rtag, rline) + cdTx(rt.charAt(0).toUpperCase() + rt.slice(1)) +
+      cdSrc('Elenco nazionale dei Comuni in area prioritaria (ARPA Lombardia' + (D.radV ? ', ' + D.radV : '') + ', dagli atti delle Regioni in Gazzetta Ufficiale) · ' + aLink('rad', 'Fonte')), { i: 'radon' });
     const prio = r && r[3] === 1;
-    h += '<div class="sitCard"><b>Livelli di riferimento</b><span>Concentrazione media annua di radon in aria · D.Lgs 101/2020, art. 12</span>' +
-      '<table class="sitU"><tr><th>Ambiente</th><th>Bq/m³</th></tr>' +
-      '<tr><td>Abitazioni esistenti</td><td>300</td></tr><tr><td>Abitazioni costruite dopo il 31/12/2024</td><td>200</td></tr><tr><td>Luoghi di lavoro</td><td>300</td></tr></table></div>';
-    h += '<div class="sitCard"><b>Cosa chiede la legge</b><span>D.Lgs 101/2020, artt. 16–18, e Piano nazionale d’azione per il radon 2023–2032</span>' +
-      '<p class="sitTxt"><b>Luoghi di lavoro.</b> Misura della media annua nei locali interrati ' + (prio ? 'e, essendo area prioritaria, anche nei seminterrati e al piano terra' : 'ovunque; nei seminterrati e al piano terra solo nelle aree prioritarie') +
-      '; inoltre negli stabilimenti termali. Entro 24 mesi dall’inizio dell’attività, con un servizio di dosimetria riconosciuto. Se sotto il livello: si ripete ogni 8 anni e dopo lavori strutturali al piano terra o di isolamento termico. Se sopra: rimedi entro 2 anni con un esperto in interventi di risanamento radon, nuova misura di verifica, poi ogni 4 anni.</p>' +
-      '<p class="sitTxt"><b>Abitazioni.</b> Nessun obbligo nazionale di misura: è consigliata' + (prio ? ', soprattutto qui,' : '') + ' nei locali al piano terra e seminterrati. Se si supera il livello conviene intervenire, per esempio con ventilazione o depressurizzazione del vespaio, sigillatura delle vie d’ingresso dal terreno, ventilazione dei locali.</p>' +
-      '<p class="sitTxt"><b>Progetto.</b> Il Piano nazionale (asse 2) punta a sistemi di prevenzione nei nuovi edifici, perché restino sotto 200 Bq/m³: per esempio vespaio aerato, barriere e sigillature verso il terreno. Le regole precise stanno nelle norme regionali e nel regolamento edilizio del Comune.</p></div>';
+    let rx = cdCard('Radon · livelli di riferimento', cdTx('Concentrazione media annua di radon in aria · D.Lgs 101/2020, art. 12.') +
+      '<table class="tb"><tr><th>Ambiente</th><th class="n">Bq/m³</th></tr><tr><td>Abitazioni esistenti</td><td class="n">300</td></tr><tr><td>Abitazioni costruite dopo il 31/12/2024</td><td class="n">200</td></tr><tr><td>Luoghi di lavoro</td><td class="n">300</td></tr></table>', { closed: true });
+    rx += cdCard('Radon · cosa chiede la legge', cdFt('D.Lgs 101/2020, artt. 16–18, e Piano nazionale d’azione per il radon 2023–2032.') +
+      cdTx('<b>Luoghi di lavoro.</b> Misura della media annua nei locali interrati ' + (prio ? 'e, essendo area prioritaria, anche nei seminterrati e al piano terra' : 'ovunque; nei seminterrati e al piano terra solo nelle aree prioritarie') +
+      '; inoltre negli stabilimenti termali. Entro 24 mesi dall’inizio dell’attività, con un servizio di dosimetria riconosciuto. Se sotto il livello: si ripete ogni 8 anni e dopo lavori strutturali al piano terra o di isolamento termico. Se sopra: rimedi entro 2 anni con un esperto in interventi di risanamento radon, nuova misura di verifica, poi ogni 4 anni.') +
+      cdTx('<b>Abitazioni.</b> Nessun obbligo nazionale di misura: è consigliata' + (prio ? ', soprattutto qui,' : '') + ' nei locali al piano terra e seminterrati. Se si supera il livello conviene intervenire, per esempio con ventilazione o depressurizzazione del vespaio, sigillatura delle vie d’ingresso dal terreno, ventilazione dei locali.') +
+      cdTx('<b>Progetto.</b> Il Piano nazionale (asse 2) punta a sistemi di prevenzione nei nuovi edifici, perché restino sotto 200 Bq/m³: per esempio vespaio aerato, barriere e sigillature verso il terreno. Le regole precise stanno nelle norme regionali e nel regolamento edilizio del Comune.') +
+      cdSrc(aLink('radL', 'D.Lgs 101/2020') + ' ' + aLink('pnar', 'Piano nazionale radon') + (o.reg === '15' ? ' ' + aLink('lrCa', 'LR Campania 13/2019') : '')), { closed: true });
     if (o.reg === '15') {
-      h += '<div class="sitCard"><b>Campania · Legge regionale 13/2019</b><span>Riduzione dell’esposizione al gas radon in ambienti chiusi</span>' +
-        '<table class="sitU"><tr><th>Edifici</th><th>Bq/m³</th></tr>' +
-        '<tr><td>Nuove costruzioni, ristrutturazioni e manutenzioni straordinarie (ogni locale)</td><td>200</td></tr>' +
-        '<tr><td>Scuole, asili nido e scuole dell’infanzia esistenti</td><td>300</td></tr>' +
-        '<tr><td>Interrati, seminterrati e piano terra di edifici non residenziali aperti al pubblico</td><td>300</td></tr></table>' +
-        '<p class="sitTxt">Per i nuovi interventi il progetto comprende una relazione tecnica su suolo, sottosuolo, materiali e accorgimenti contro l’accumulo di radon; le misure in tutti i locali iniziano entro 6 mesi dalla segnalazione certificata per l’agibilità. Per gli edifici esistenti oltre il limite serve un piano di risanamento; se mancano misure o lavori l’agibilità può essere sospesa.</p>' +
-        '<p class="sitNote">Da verificare con il Comune come la legge regionale si coordina oggi con il D.Lgs 101/2020.</p></div>';
-    } else h += '<p class="sitNote">Leggi regionali sul radon: non ancora raccolte nell’app per questa Regione; verificare il regolamento edilizio del Comune.</p>';
-    h += '<p class="sitSrc">' + aLink('radL', 'D.Lgs 101/2020') + ' ' + aLink('pnar', 'Piano nazionale radon') + (o.reg === '15' ? ' ' + aLink('lrCa', 'LR Campania 13/2019') : '') + '</p>';
-    // Clima futuro: indicatori PNACC (ISPRA) nel punto, clima 1981-2010 e variazioni al 2036-2065 nei tre scenari
-    h += '<h4>Clima futuro</h4>';
-    h += climaHtml(o.lat, o.lon);
+      rx += cdCard('Radon · Campania, LR 13/2019', cdTx('Riduzione dell’esposizione al gas radon in ambienti chiusi.') +
+        '<table class="tb"><tr><th>Edifici</th><th class="n">Bq/m³</th></tr>' +
+        '<tr><td>Nuove costruzioni, ristrutturazioni e manutenzioni straordinarie (ogni locale)</td><td class="n">200</td></tr>' +
+        '<tr><td>Scuole, asili nido e scuole dell’infanzia esistenti</td><td class="n">300</td></tr>' +
+        '<tr><td>Interrati, seminterrati e piano terra di edifici non residenziali aperti al pubblico</td><td class="n">300</td></tr></table>' +
+        cdTx('Per i nuovi interventi il progetto comprende una relazione tecnica su suolo, sottosuolo, materiali e accorgimenti contro l’accumulo di radon; le misure in tutti i locali iniziano entro 6 mesi dalla segnalazione certificata per l’agibilità. Per gli edifici esistenti oltre il limite serve un piano di risanamento; se mancano misure o lavori l’agibilità può essere sospesa.') +
+        cdFt('Da verificare con il Comune come la legge regionale si coordina oggi con il D.Lgs 101/2020.'), { closed: true });
+    } else rx += cdNote('Leggi regionali sul radon: non ancora raccolte nell’app per questa Regione; verificare il regolamento edilizio del Comune.');
+    // ---- Clima futuro
+    const cb = climaBig(o.lat, o.lon);
+    br.push(cb ? ['info', 'Clima futuro', cb + ' °C in media al 2036–2065 (scenario intermedio)'] : ['verifica', 'Clima futuro', 'Dati non disponibili ora']);
+    let cl = climaHtml(o.lat, o.lon);
     const CP = { AV: 'avellino', BN: 'benevento', CE: 'caserta', NA: 'napoli', SA: 'salerno' }[o.com.p];
     if (o.reg === '15' && CP) {
-      const slug = o.com.n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      h += '<p class="sitTxt">In Campania c’è anche la scheda climatica ufficiale di ogni Comune (PR FESR 2021-27, dati del Piano nazionale di adattamento PNACC 2024): temperature, ondate di calore, notti tropicali, gradi giorno di riscaldamento e raffrescamento, piogge intense, siccità, oggi e in futuro, con le classi di pericolo.</p>' +
-        '<p class="sitSrc"><a href="https://prfesr2127.regione.campania.it/wp-content/uploads/2026/08/' + CP + '-' + slug + '.pdf" target="_blank" rel="noopener">Scheda di ' + escHtml(o.com.n) + ' (PDF) ›</a> ' +
+      const slug = o.com.n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      cl += cdTx('In Campania c’è anche la scheda climatica ufficiale di ogni Comune (PR FESR 2021-27, dati del Piano nazionale di adattamento PNACC 2024): temperature, ondate di calore, notti tropicali, gradi giorno di riscaldamento e raffrescamento, piogge intense, siccità, oggi e in futuro, con le classi di pericolo.') +
+        cdSrc('<a href="https://prfesr2127.regione.campania.it/wp-content/uploads/2026/08/' + CP + '-' + slug + '.pdf" target="_blank" rel="noopener">Scheda di ' + escHtml(o.com.n) + ' (PDF) ›</a> ' +
         '<a href="https://prfesr2127.regione.campania.it/schede-climatiche-' + CP + '/" target="_blank" rel="noopener">Schede della provincia ›</a> ' +
-        '<a href="https://geomaps.regione.campania.it/portal/apps/experiencebuilder/experience/?id=dbf62f935d6f4a8ea1f559b996a99fa6" target="_blank" rel="noopener">WebGIS pericoli climatici ›</a></p>' +
-        '<p class="sitNote">Le schede non indicano periodi e scenario climatico; alcuni valori «futuri» sembrano variazioni rispetto a oggi.</p>';
+        '<a href="https://geomaps.regione.campania.it/portal/apps/experiencebuilder/experience/?id=dbf62f935d6f4a8ea1f559b996a99fa6" target="_blank" rel="noopener">WebGIS pericoli climatici ›</a>') +
+        cdFt('Le schede non indicano periodi e scenario climatico; alcuni valori «futuri» sembrano variazioni rispetto a oggi.');
     }
-    h += '<p class="hint">Informazioni indicative, per orientarsi: fanno fede le norme, gli uffici regionali e comunali e il progettista.</p>';
-    return h;
+    const clima = cdCard('Clima futuro', cl, { i: 'clima futuro' });
+    s = cdBrief(br) + sis + nev + rad + rx + clima + cdFt('Informazioni indicative, per orientarsi: fanno fede le norme, gli uffici regionali e comunali e il progettista.');
+
+    // ---- Energia: zona climatica e riscaldamento
+    const fx = D.fx && D.fx[o.com.i], ntab = D.nt && D.nt[o.com.i];
+    const zc = r && r[1] ? r[1] : null;
+    let z = '';
+    if (fx) {
+      const gs = fx.map((x) => x[2]).filter((x) => x > 0), zs = [...new Set(fx.map((x) => x[1]))].sort();
+      z += cdTiles([['Zona', zc || zs.join(' / ')], ['Gradi giorno', gs.length ? (Math.min(...gs) === Math.max(...gs) ? fmtInt(gs[0]) : fmtInt(Math.min(...gs)) + '–' + fmtInt(Math.max(...gs))) : '–']]) +
+        cdTx('Comune nato da fusione dopo il 2009: la Tabella A riporta gli ex Comuni ' + fx.map((x) => escHtml(x[0]) + ' (' + x[1] + ', ' + fmtInt(x[2]) + ' GG)').join(', ') + '. Quale valore applicare va verificato con il Comune.');
+    } else if (zc) {
+      const P = CLI_PER[zc];
+      z += cdTiles([['Zona', zc], ['Gradi giorno', r[2] ? fmtInt(r[2]) : '–'], ['Ore al giorno', P ? String(P[2]) : '—']]) +
+        cdTx(P ? 'Riscaldamento acceso dal ' + P[0] + ' al ' + P[1] + ', al massimo ' + P[2] + ' ore al giorno.' : 'Zona F: nessun limite per il riscaldamento.');
+    } else {
+      z += cdStat('verifica', 'Non in Tabella A') + cdTx('Il Comune non compare nella Tabella A (istituito o rinominato dopo il 2009): zona e gradi giorno vanno chiesti al Comune.');
+    }
+    z += cdSrc('DPR 412/93, Tabella A' + (D.cliV ? ' ' + D.cliV : '') + (ntab ? ', alla voce «' + escHtml(ntab) + '»' : '') + '; periodi di accensione dal DPR 74/2013 · ' + aLink('cli', 'DPR 412/93') + ' ' + aLink('acc', 'DPR 74/2013'));
+    e += cdCard('Zona climatica e riscaldamento', z, { i: 'zona climatica' });
+    // ---- Energia: requisiti minimi (DM 28/10/2025), con interruttore Nuova costruzione | Riqualificazione
+    if (zc && DM_U.ref[zc]) {
+      const R = DM_U.ref[zc], Q = DM_U.riq[zc], HT = DM_HT[zc], nuova = DMV.k === 'nuova', u = (x) => nf(x, 2);
+      let q = cdSeg('dm', DMV.k, [['nuova', 'Nuova costruzione'], ['riq', 'Riqualificazione']]);
+      if (nuova) {
+        q += cdTx('Edificio di riferimento: nuove costruzioni, demolizione e ricostruzione, ristrutturazioni importanti di 1° livello (DM, Appendice A).') +
+          '<table class="tb"><tr><th>Elemento</th><th class="n">Tab.</th><th class="n">U · W/m²K</th></tr>' +
+          '<tr><td>Pareti verticali opache¹</td><td class="t">1</td><td class="n">' + u(R[0]) + '</td></tr>' +
+          '<tr><td>Coperture¹</td><td class="t">2</td><td class="n">' + u(R[1]) + '</td></tr>' +
+          '<tr><td>Pavimenti¹</td><td class="t">3</td><td class="n">' + u(R[2]) + '</td></tr>' +
+          '<tr><td>Finestre, chiusure trasparenti e cassonetti (con infissi)</td><td class="t">4</td><td class="n">' + u(R[3]) + '</td></tr>' +
+          '<tr><td>Divisori tra unità immobiliari o edifici²</td><td class="t">5</td><td class="n">0,80</td></tr>' +
+          '<tr><td>g<sub>gl+sh</sub> (componenti trasparenti da Est a Ovest passando per Sud)</td><td class="t">6</td><td class="n">0,35</td></tr></table>' +
+          cdTx('Coefficiente H′<sub>T</sub> massimo per nuove costruzioni e demolizione e ricostruzione (Tab. 10), secondo la forma dell’edificio (S/V), in W/m²K.') +
+          '<table class="tb ht"><tr><th>S/V &lt; 0,4</th><th>0,4 ≤ S/V &lt; 0,7</th><th>S/V ≥ 0,7</th></tr><tr>' + HT.map((x) => '<td class="n">' + u(x) + '</td>').join('') + '</tr></table>';
+      } else {
+        q += cdTx('Trasmittanza massima: ristrutturazioni importanti di 2° livello e riqualificazioni (DM, Appendice B). Con isolamento interno o in intercapedine si può aumentare il valore del 30%.') +
+          '<table class="tb"><tr><th>Elemento</th><th class="n">Tab.</th><th class="n">U max</th><th class="n">+30%³</th></tr>' +
+          '<tr><td>Pareti verticali opache¹</td><td class="t">1</td><td class="n">' + u(Q[0]) + '</td><td class="n p">' + nf(Q[0] * 1.3, 3) + '</td></tr>' +
+          '<tr><td>Coperture¹</td><td class="t">2</td><td class="n">' + u(Q[1]) + '</td><td class="n p">' + nf(Q[1] * 1.3, 3) + '</td></tr>' +
+          '<tr><td>Pavimenti¹</td><td class="t">3</td><td class="n">' + u(Q[2]) + '</td><td class="n p">' + nf(Q[2] * 1.3, 3) + '</td></tr>' +
+          '<tr><td>Finestre, chiusure trasparenti e cassonetti (con infissi)</td><td class="t">4</td><td class="n">' + u(Q[3]) + '</td><td class="n p">–</td></tr>' +
+          '<tr><td>g<sub>gl+sh</sub> (con schermature mobili, da Est a Ovest passando per Sud)</td><td class="t">8</td><td class="n">0,35</td><td class="n p">–</td></tr></table>';
+      }
+      q += cdFt('¹ Verso l’esterno, ambienti non climatizzati o terreno; verso ambienti non climatizzati il valore si corregge con il fattore b<sub>tr</sub> (App. A §1.1 e App. B). ' +
+        (nuova ? '² Limite per nuove costruzioni e demolizione e ricostruzione nelle zone da C a F, esclusa la categoria E.8 (Allegato 1 §3.3). ' : '³ Valori delle Tabelle 1–3 aumentati del 30% (Allegato 1 §1.4.3). ') +
+        'Le trasmittanze comprendono i ponti termici; per il 1° livello H′<sub>T</sub> dipende dal rapporto vetrato (Tab. 11).') +
+        cdSrc('DM 28 ottobre 2025 (GU n. 283 del 5/12/2025, in vigore dal 3/6/2026) · ' + aLink('dm', 'Fonte') + ' · <button type="button" class="sitGo" data-go="puPv">Stima della produzione fotovoltaica ›</button>');
+      e += cdCard('Requisiti minimi · zona ' + zc, q, { i: 'requisiti minimi' });
+    } else if (fx) e += cdNote('Requisiti minimi: dipendono dalla zona climatica da applicare (vedi sopra).');
+    return { sit: s, ene: e };
   }
+  function sitoHtml(o) { const p = sitoParts(o); return p.sit + p.ene; }
   window.__panoSito = () => SITO;
   window.__panoPtSet = (lat, lon) => ptSet(lat, lon, 'mappa');
 
@@ -329,18 +338,17 @@
     const tgt = p ? { lat: p.lat, lon: p.lon } : { lat: S.lat, lon: S.lon };
     const vin = tgt.lat !== null ? vinFor(tgt.lat, tgt.lon) : null;
     const vh = vinHtml(vin, tgt.lat, tgt.lon);
-    if ($('vinBox').dataset.h !== vh) { $('vinBox').innerHTML = vh; $('vinBox').dataset.h = vh; }
+    luSet('vinBox', vh);
     sitoLoad();
     const gq = g !== null ? g : (!p && S.alt !== null && (S.altAcc === null || S.altAcc <= 25) ? Math.round(S.alt) : null);
     const sit = sitoFor(p ? p.com : COM.cur, tgt.lat, tgt.lon, gq);
     pvSetTarget(tgt.lat, tgt.lon, p ? (p.nm || (p.com ? p.com.n : '')) : 'la tua posizione');
     // v47: Sito ed Energia in due pagine (come nelle tavole): Energia = clima e riscaldamento, requisiti minimi
-    const sh = sitoHtml(sit), i1 = sh.indexOf('<h4>Clima e riscaldamento'), i2 = sh.indexOf('<h4>Neve e vento');
-    const sitH = i1 >= 0 && i2 > i1 ? sh.slice(0, i1) + sh.slice(i2) : sh;
-    const eneH = i1 >= 0 && i2 > i1 ? sh.slice(i1, i2) : sh;
-    if ($('sitBox').dataset.h !== sitH) { $('sitBox').innerHTML = sitH; $('sitBox').dataset.h = sitH; }
-    if ($('eneBox').dataset.h !== eneH) { $('eneBox').innerHTML = eneH; $('eneBox').dataset.h = eneH; }
+    const sp = sitoParts(sit);
+    luSet('sitBox', sp.sit);
+    luSet('eneBox', sp.ene);
     luHead(p, sit, gq);
+    luSubTxt(sit, gq);
     luBrief(sit, vin, tgt.lat);
     $('puHistWrap').hidden = !HIST.length && HU.st !== 2;
     const hh = HIST.length ? histHtml() : '<p class="phNone">Cronologia cancellata.</p>';
