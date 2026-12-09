@@ -2184,3 +2184,9 @@ body[data-tab="mappa"] #mapWait:not([hidden]), body.tabs .panel.open, body.tabs 
 body.tabs .panel { bottom: calc(var(--tabh) + 10px - var(--gap)); }
 body[data-tab="mappa"] #miniCard { bottom: calc(var(--tabh) + 10px - var(--gap)); }
 #toast { bottom: calc(var(--tabh) + 12px - var(--gap)); }
+
+/* v63: la fascia che iOS lascia sotto la barra mostra il fondo del documento: stesso colore della barra quando la barra è visibile */
+:root[data-theme] { background-color: var(--bg); }
+:root[data-theme] body { background-color: transparent; }
+:root[data-theme]:has(#tabs:not([hidden])) { background-color: var(--nv); }
+:root[data-theme]:has(body.shooting), :root[data-theme]:has(body.aligning) { background-color: #000; }
