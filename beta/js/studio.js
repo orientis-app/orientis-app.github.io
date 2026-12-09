@@ -219,3 +219,15 @@
   $('stProf').addEventListener('click', () => toast('Profilo: in arrivo nelle prossime versioni.', 2500));
   // i dati del luogo (ISPRA, tabelle) arrivano dopo: lo Studio aperto si aggiorna da solo
   setInterval(() => { if (!$('studio').hidden) studioRender(); }, 1500);
+
+/* v59: riga di diagnosi in Home (finestra, schermo, margine di sicurezza in basso) per capire lo spazio nero sotto la barra */
+(function () {
+  const el = document.getElementById('verDim'); if (!el) return;
+  function upd() {
+    let sb = '?';
+    try { const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(p); sb = Math.round(p.getBoundingClientRect().height); p.remove(); } catch (e) {}
+    const st = (window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 'app' : 'browser';
+    el.textContent = ' · ' + innerWidth + '×' + innerHeight + ' di ' + screen.width + '×' + screen.height + ' · margine ' + sb + ' · ' + st;
+  }
+  upd(); addEventListener('resize', upd);
+})();

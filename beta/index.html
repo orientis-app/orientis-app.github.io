@@ -9,9 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Orientis">
 <meta name="theme-color" content="#000000">
 <title>Orientis – beta</title>
-<link rel="apple-touch-icon" href="icon-180.png?v=58">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=58">
-<link rel="stylesheet" href="css/stile.css?v=58">
+<link rel="apple-touch-icon" href="icon-180.png?v=59">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=59">
+<link rel="manifest" href="manifest.webmanifest?v=59">
+<link rel="stylesheet" href="css/stile.css?v=59">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -59,7 +60,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v58 · verde più scuro</span></div>
+        <div class="hmVer"><span class="ver">Beta v59 · colori coerenti</span><span class="ver" id="verDim"></span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -342,7 +343,7 @@
     <div class="seg" id="puSeg" hidden><button type="button" data-pu="qui">Qui</button><button type="button" data-pu="pt">Punto scelto</button></div>
     <div class="cd list" id="luBrief"><div class="cdH">In breve</div><div id="luRows"></div></div>
     <div class="luSecs" id="luSecs"><button type="button" class="pgRow" data-sub="vin"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 19 H3 Z M12 9 V13.5 M12 16.2 V16.4"></path></svg></span><span class="pgT"><b>Vincoli</b><span>Frane, alluvioni, frane censite</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="sit"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 H7 L9.5 6 L14.5 18 L17 12 H21"></path></svg></span><span class="pgT"><b>Sito</b><span>Sismica, neve e vento, radon, clima futuro</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="ene"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 L5 13.5 H11.5 L10.5 21 L19 10 H12.5 Z"></path></svg></span><span class="pgT"><b>Energia</b><span>Zona climatica, requisiti, fotovoltaico</span></span><i aria-hidden="true">›</i></button><button type="button" class="pgRow" data-sub="sto"><span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 H20 M6 20 V10 M10 20 V10 M14 20 V10 M18 20 V10 M3 10 L12 4 L21 10 Z"></path></svg></span><span class="pgT"><b>Storia e cultura</b><span>Il paese, i monumenti, le curiosità</span></span><i aria-hidden="true">›</i></button></div>
-    <div class="btRow"><button type="button" class="btP" id="puSheet">Scheda PDF</button><button type="button" class="btO stu" id="luStudio">Apri in Studio</button></div>
+    <div class="btRow"><button type="button" class="btP" id="puSheet">Scheda PDF</button><button type="button" class="btO" id="luStudio">Apri in Studio</button></div>
     <p class="ftN">Dati indicativi da fonti pubbliche: ogni voce ha la sua fonte nella scheda informativa.</p>
     <details class="cd" id="luDetW"><summary><span class="cdH">Dettagli del punto</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"></path></svg></summary><div class="cdB"><div id="puDet"></div><div id="ptDet" hidden></div></div></details>
     <details class="cd" id="puHistWrap" hidden><summary><span class="cdH">Punti recenti</span><span class="cdR"><button type="button" id="puHistClr">Cancella</button><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"></path></svg></span></summary><div class="cdB"><div id="puHist"></div></div></details>
@@ -399,7 +400,7 @@
         <button type="button" id="pvGo">Calcola la produzione</button>
         <div id="pvOut"></div>
       </div>
-      <button type="button" class="btO stu" id="pvToFvi" style="width:100%;margin-top:12px">Costruzione dell’impianto: schema e componenti ›</button>
+      <button type="button" class="btO" id="pvToFvi" style="width:100%;margin-top:12px">Costruzione dell’impianto: schema e componenti ›</button>
       </div></details>
     </div>
     <div class="lsP" id="puSto" data-sub="sto"><div id="stoBox"></div></div>
@@ -543,32 +544,32 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=58"></script>
-<script src="dati/norme.js?v=58"></script>
+<script src="dati/declinazione.js?v=59"></script>
+<script src="dati/norme.js?v=59"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=58"></script>
-<script src="js/rilievo.js?v=58"></script>
-<script src="js/dati-luogo.js?v=58"></script>
-<script src="js/sensori.js?v=58"></script>
-<script src="js/mappa.js?v=58"></script>
-<script src="js/orientamento.js?v=58"></script>
-<script src="js/disegno.js?v=58"></script>
-<script src="js/foto.js?v=58"></script>
-<script src="js/struttura.js?v=58"></script>
-<script src="js/vincoli-sito.js?v=58"></script>
-<script src="js/fotovoltaico.js?v=58"></script>
-<script src="dati/materiali.js?v=58"></script>
-<script src="js/studio.js?v=58"></script>
-<script src="js/stratigrafia.js?v=58"></script>
-<script src="dati/impianto.js?v=58"></script>
-<script src="js/miei.js?v=58"></script>
-<script src="dati/fv-esempi.js?v=58"></script>
-<script src="js/impianto.js?v=58"></script>
-<script src="js/avvio.js?v=58"></script>
-<script src="js/luogo.js?v=58"></script>
-<script src="js/guida.js?v=58"></script>
-<script src="js/archivio.js?v=58"></script>
-<script src="js/profilo.js?v=58"></script>
-<script src="js/progetti.js?v=58"></script>
+<script src="js/base.js?v=59"></script>
+<script src="js/rilievo.js?v=59"></script>
+<script src="js/dati-luogo.js?v=59"></script>
+<script src="js/sensori.js?v=59"></script>
+<script src="js/mappa.js?v=59"></script>
+<script src="js/orientamento.js?v=59"></script>
+<script src="js/disegno.js?v=59"></script>
+<script src="js/foto.js?v=59"></script>
+<script src="js/struttura.js?v=59"></script>
+<script src="js/vincoli-sito.js?v=59"></script>
+<script src="js/fotovoltaico.js?v=59"></script>
+<script src="dati/materiali.js?v=59"></script>
+<script src="js/studio.js?v=59"></script>
+<script src="js/stratigrafia.js?v=59"></script>
+<script src="dati/impianto.js?v=59"></script>
+<script src="js/miei.js?v=59"></script>
+<script src="dati/fv-esempi.js?v=59"></script>
+<script src="js/impianto.js?v=59"></script>
+<script src="js/avvio.js?v=59"></script>
+<script src="js/luogo.js?v=59"></script>
+<script src="js/guida.js?v=59"></script>
+<script src="js/archivio.js?v=59"></script>
+<script src="js/profilo.js?v=59"></script>
+<script src="js/progetti.js?v=59"></script>
 </body>
 </html>
