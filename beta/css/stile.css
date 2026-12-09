@@ -2102,3 +2102,57 @@ html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab=
 #aimTer { display: block; margin-top: 2px; font-size: 0.86rem; font-weight: 600; color: var(--soft); }
 #aimTer:empty { display: none; }
 .panel.open #aimTer { color: var(--tx); }
+/* v56 fase 4b: Fotovoltaico in una pagina, guidato */
+.fvStep { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 56px); z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 8px 20px; background: var(--bg); scrollbar-width: none; }
+.fvStep::-webkit-scrollbar { display: none; }
+.fvStep button { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 6px; border: 0; border-radius: 17px; background: var(--sf); color: var(--tx); font: inherit; font-size: 13.5px; font-weight: 600; }
+.fvStep button i { font-style: normal; width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: var(--s-tint); color: var(--s-acc); }
+.fvStep button.ok i { background: var(--ok-bg); color: var(--ok-tx); }
+.fvStep button.warn i { background: rgba(255, 159, 10, .2); color: #b86e00; }
+.fvStep button.err i { background: rgba(255, 59, 48, .16); color: #d70015; }
+#fviBody h3 { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 110px); }
+.fvSum .sKv b { text-align: right; }
+.fvNum { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+.fvNum > span { font-size: 14.5px; }
+.fvNum > div { display: flex; align-items: center; gap: 6px; flex: none; }
+.fvNum > div > button { width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--fill, rgba(120,120,128,.12)); color: var(--s-acc); font: inherit; font-size: 20px; font-weight: 600; }
+.fvNum > div > b { min-width: 74px; text-align: center; font-size: 15px; }
+.fvChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fvChips button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--fill, rgba(120,120,128,.12)); color: var(--tx); font: inherit; font-size: 14px; font-weight: 600; }
+.fvChips button.on { background: var(--s-acc); color: var(--s-on); }
+.fvOpts { display: flex; flex-direction: column; gap: 8px; }
+.fvOpt { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 16px; background: var(--sf); color: var(--tx); font: inherit; text-align: left; }
+.sCard .fvOpt { background: var(--bg); }
+.fvOpt.on { border-color: var(--s-acc); background: var(--s-tint); }
+.fvOpt b { font-size: 15px; }
+.fvOpt span { font-size: 12.5px; color: var(--tx2); }
+.fvEx { font-size: 12px; line-height: 1.45; color: var(--tx2); margin: 6px 4px 0; }
+.fvEx a, .fvCk a { color: var(--s-acc); font-weight: 600; text-decoration: none; }
+.fvRg { padding: 10px 12px; border-radius: 12px; background: var(--s-tint); font-size: 13.5px; }
+.fvIn { border-top: 0.5px solid var(--line); padding-top: 8px; }
+.fvCk { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 0.5px solid var(--line); }
+.fvCk:last-of-type { border-bottom: 0; }
+.fvCk i { flex: none; font-style: normal; width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.fvCk.ok i { background: var(--ok-bg); color: var(--ok-tx); }
+.fvCk.warn i { background: rgba(255, 159, 10, .2); color: #b86e00; }
+.fvCk.err i { background: rgba(255, 59, 48, .16); color: #d70015; }
+.fvCk.info i { background: var(--s-tint); color: var(--s-acc); }
+.fvCk b { display: block; font-size: 13.5px; font-weight: 600; }
+.fvCk span { display: block; font-size: 12.5px; color: var(--tx2); }
+.fvChain { display: flex; align-items: center; overflow-x: auto; gap: 0; padding: 4px 0; scrollbar-width: none; }
+.fvChain::-webkit-scrollbar { display: none; }
+.fvNd { flex: none; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 6px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--tx); font: inherit; font-size: 13px; font-weight: 600; }
+.fvNd i { font-style: normal; width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; background: var(--s-tint); color: var(--s-acc); }
+.fvNd.on { border-color: var(--s-acc); background: var(--s-tint); }
+.fvNd.on i { background: var(--s-acc); color: var(--s-on); }
+.fvLk { flex: none; width: 14px; border-top: 2px solid var(--s-acc); }
+.fvLk.dc { border-top-color: #C8902A; }
+.fvPanel { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--bg); }
+.fvChoice { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.fvChoice > span { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); }
+.fvWhy { margin: 2px 0 0; font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 10px; background: var(--s-tint); }
+.fvCkG summary { list-style: none; cursor: pointer; }
+.fvCkG summary::-webkit-details-marker { display: none; }
+.fvCkG > .fvCk { padding-left: 32px; }
+.fvCkG[open] summary .fvCk span { display: none; }
+#fviBody .sNota a { color: var(--s-acc); font-weight: 600; text-decoration: none; }

@@ -30,26 +30,188 @@
       '<p class="sNota"><b>Avvertenza.</b> Non sostituisce il parere del progettista.</p></div>';
     $('obbBody').innerHTML = h;
   }
+  /* ---------- v56 (fase 4b): Fotovoltaico, una pagina sola e guidata ----------
+     Tetto → Moduli → Inverter e stringhe → Controlli → Produzione (PVGIS) → Schema unifilare → Posa e titolo.
+     Moduli e inverter sono esempi presi dalle schede dei produttori (dati/fv-esempi.js): l'app controlla che siano compatibili. */
+  const FX = FV_ESEMPI;
+  Object.assign(FV, { sel: 'mod', mod: 'ja-440', inv: 'sma-sb', tg: 4, fasi: 1, cfg: [{ n: 7, s: 1 }, { n: 7, s: 1 }], ang: 30, asp: 0, sup: 40, tMin: -10, pv: null, pvBusy: false, pvErr: '' });
+  const fvMod = () => FX.moduli.find((x) => x.id === FV.mod) || FX.moduli[0];
+  const fvInv = () => FX.inverter.find((x) => x.id === FV.inv) || FX.inverter[0];
+  const fvTg = () => { const i = fvInv(); return i.taglie[Math.min(FV.tg, i.taglie.length - 1)]; };
+  const fvK = (x, d) => String(Math.round(x * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).replace('.', ',');
+  const FV_DIR = [[0, 'Sud'], [-45, 'Sud-Est'], [45, 'Sud-Ovest'], [-90, 'Est'], [90, 'Ovest']];
+  function fvTot() { const inv = fvInv(); let t = 0; for (let k = 0; k < inv.n; k++) t += FV.cfg[k].n * FV.cfg[k].s; return t; }
+  // controlli di compatibilità: esito per ogni ingresso MPPT e per l'impianto intero
+  function fvChecks() {
+    const m = fvMod(), inv = fvInv(), tg = fvTg(), R = { tMin: FV.tMin };
+    const out = [], used = [];
+    for (let k = 0; k < inv.n; k++) {
+      const c = FV.cfg[k]; if (!c.s || !c.n) continue;
+      used.push(k);
+      const v = fvVerifica(m, inv, tg, c.n, c.s, R, k);
+      v.checks.forEach((x) => out.push({ lv: x.ok ? 'ok' : x.avviso ? 'warn' : 'err', t: 'Ingresso ' + (k + 1) + ': ' + x.t, d: x.k === 'spm' ? x.v + ' di ' + x.lim : fvK(x.v, 1) + (/^i/.test(x.k) ? ' A' : ' V') + ' · limite ' + fvK(x.lim, 1) + (/^i/.test(x.k) ? ' A' : ' V'), k: k }));
+    }
+    const tot = fvTot(), kwp = tot * m.p / 1000, r = tot ? fvDcAc(m, tot, tg) : 0;
+    out.push({ lv: !tot ? 'err' : r < FX.regole.dcacMin || r > FX.regole.dcacMax ? 'warn' : 'ok', t: 'Rapporto tra moduli e inverter tra 70% e 120%', d: Math.round(r * 100) + '% (' + fvK(kwp, 2) + ' kWp su ' + fvK(tg.pac / 1000, 1) + ' kW)' });
+    out.push({ lv: kwp * 1000 <= tg.pdc ? 'ok' : 'err', t: 'Potenza dei moduli entro il massimo consigliato dal produttore', d: fvK(kwp, 2) + ' kWp · massimo ' + fvK(tg.pdc / 1000, 1) + ' kWp' });
+    const area = tot * m.dim[0] * m.dim[1] / 1e6;
+    out.push({ lv: area <= FV.sup ? 'ok' : 'err', t: 'I moduli stanno sul tetto', d: fvK(area, 1) + ' m² di moduli su ' + fvK(FV.sup, 0) + ' m² disponibili' });
+    if (inv.fasi === 1) out.push({ lv: tg.pac <= 6000 ? 'ok' : 'err', t: 'Inverter monofase entro 6 kW', d: fvK(tg.pac / 1000, 1) + ' kW' });
+    if (FV.bat) out.push({ lv: inv.bat ? 'ok' : 'err', t: 'Inverter adatto alla batteria', d: inv.bat ? 'sì: ' + inv.bat : 'no: questo modello non ha l’ingresso batteria, serve un inverter ibrido o uno per la sola batteria' });
+    if (used.length > 1) out.push({ lv: 'info', t: 'Due ingressi: puoi usarli per due falde diverse', d: 'ogni ingresso ha il suo MPPT; sullo stesso ingresso le stringhe devono avere stessi moduli, stesso numero e stessa esposizione' });
+    return out;
+  }
+  // configurazione proposta: la più vicina al 110% di potenza, che stia sul tetto
+  function fvProponi() {
+    const m = fvMod(), inv = fvInv(), tg = fvTg(), R = { tMin: FV.tMin };
+    const rg = fvRangeSerie(m, inv, tg, R);
+    if (rg.nMin > rg.nMax) return false;
+    const maxTot = Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
+    let best = null;
+    for (let used = 1; used <= inv.n; used++) for (let n = rg.nMin; n <= rg.nMax; n++) for (let s = 1; s <= inv.spm; s++) {
+      const cfg = []; for (let k = 0; k < inv.n; k++) cfg.push(k < used ? { n: n, s: s } : { n: n, s: 0 });
+      let ok = true; for (let k = 0; k < used; k++) if (!fvVerifica(m, inv, tg, n, s, R, k).ok) ok = false;
+      const tot = n * s * used; if (!ok || tot > maxTot || tot * m.p > tg.pdc) continue;
+      const r = tot * m.p / tg.pac; if (r < FX.regole.dcacMin || r > FX.regole.dcacMax) continue;
+      const sc = Math.abs(r - 1.1) + (used > 1 ? 0 : 0.02);
+      if (!best || sc < best.sc) best = { sc: sc, cfg: cfg };
+    }
+    if (!best) return false;
+    FV.cfg = best.cfg.concat([{ n: 7, s: 0 }, { n: 7, s: 0 }]).slice(0, 2); return true;
+  }
+  function fvStepHtml() {
+    const ch = fvChecks(), err = ch.some((x) => x.lv === 'err'), warn = ch.some((x) => x.lv === 'warn');
+    const st = [['t', 'Tetto'], ['m', 'Moduli'], ['i', 'Inverter'], ['c', err ? 'Controlli ✗' : warn ? 'Controlli !' : 'Controlli ✓'], ['p', 'Produzione'], ['s', 'Schema'], ['n', 'Norme']];
+    return '<div class="fvStep" role="navigation" aria-label="Passi">' + st.map((x, i) => '<button type="button" data-fs="' + x[0] + '"' + (x[0] === 'c' ? ' class="' + (err ? 'err' : warn ? 'warn' : 'ok') + '"' : '') + '><i>' + (i + 1) + '</i>' + x[1] + '</button>').join('') + '</div>';
+  }
+  const fvNum = (key, v, unit, lab) => '<div class="fvNum"><span>' + lab + '</span><div><button type="button" data-fn="' + key + '" data-d="-1" aria-label="Meno">−</button><b>' + v + (unit ? ' ' + unit : '') + '</b><button type="button" data-fn="' + key + '" data-d="1" aria-label="Più">+</button></div></div>';
+  const fvEx = (url) => '<p class="fvEx">Esempio dalla scheda del produttore: prima del progetto controlla la scheda aggiornata. <a href="' + url + '" target="_blank" rel="noopener">Scheda ›</a></p>';
   function fviRender() {
-    const D = ORI_FV, list = D.ALL.filter((x) => FV.bat || x.id !== 'bat'), sel = list.some((x) => x.id === FV.sel) ? FV.sel : 'inv';
+    const D = ORI_FV, m = fvMod(), inv = fvInv(), tg = fvTg(), ch = fvChecks(), tot = fvTot(), kwp = tot * m.p / 1000;
+    const rg = fvRangeSerie(m, inv, tg, { tMin: FV.tMin });
+    const dirN = (FV_DIR.find((x) => x[0] === FV.asp) || [0, FV.asp + '°'])[1];
+    let h = fvStepHtml() +
+      '<div class="sCard fvSum"><div class="sKv"><span>Impianto</span><b>' + fvK(kwp, 2) + ' kWp · ' + tot + ' moduli</b></div><div class="sKv"><span>Inverter</span><b>' + escHtml(tg.m) + '</b></div><div class="sKv"><span>Tetto</span><b>' + FV.ang + '° verso ' + escHtml(dirN) + '</b></div></div>';
+    // 1. tetto
+    h += '<h3 id="fs-t">1 · Il tetto</h3><div class="sCard"><p class="sNota">Inclinazione e orientamento della falda. Se li hai misurati in Energia, li ritrovi qui.</p>' +
+      fvNum('ang', FV.ang, '°', 'Inclinazione') +
+      '<div class="fvChips">' + FV_DIR.map((x) => '<button type="button" data-fa="' + x[0] + '"' + (x[0] === FV.asp ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+      fvNum('sup', FV.sup, 'm²', 'Superficie utile per i moduli') +
+      '<div class="fvChoice"><span>Temperatura minima del luogo</span><div class="fvChips">' + [-10, -15, -20].map((t) => '<button type="button" data-ft="' + t + '"' + (t === FV.tMin ? ' class="on"' : '') + '>' + String(t).replace('-', '−') + ' °C</button>').join('') + '</div></div>' +
+      '<p class="sNota">−10 °C è il valore usato di solito nelle relazioni tecniche; in montagna o in zone fredde scegli una temperatura più bassa: le stringhe saranno più corte.</p></div>';
+    // 2. moduli
+    h += '<h3 id="fs-m">2 · I moduli</h3><div class="fvOpts">' + FX.moduli.map((x) => '<button type="button" data-fm="' + x.id + '" class="fvOpt' + (x.id === m.id ? ' on' : '') + '"><b>' + escHtml(x.marca) + ' ' + x.p + ' Wp</b><span>' + escHtml(x.m) + '</span><span>' + x.dim[0] + ' × ' + x.dim[1] + ' mm · Voc ' + fvK(x.voc, 2) + ' V · Isc ' + fvK(x.isc, 2) + ' A</span></button>').join('') + '</div>' +
+      (m.nota ? '<p class="sNota">' + escHtml(m.nota) + '</p>' : '') + fvEx(m.fonte);
+    // 3. inverter e stringhe
+    const list = FX.inverter.filter((x) => x.fasi === FV.fasi);
+    h += '<h3 id="fs-i">3 · Inverter e stringhe</h3><div class="sCard">' +
+      '<div class="fvChips">' + [[1, 'Monofase'], [3, 'Trifase']].map((x) => '<button type="button" data-ff="' + x[0] + '"' + (x[0] === FV.fasi ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+      '<div class="fvOpts">' + list.map((x) => '<button type="button" data-fi="' + x.id + '" class="fvOpt' + (x.id === inv.id ? ' on' : '') + '"><b>' + escHtml(x.marca) + '</b><span>' + escHtml(x.serie) + '</span><span>' + x.n + ' ingressi MPPT · ' + x.vmax + ' V max' + (x.bat ? ' · per batteria' : '') + '</span></button>').join('') + '</div>' +
+      '<div class="cdT">Taglia</div><div class="fvChips">' + inv.taglie.map((x, i) => '<button type="button" data-fg="' + i + '"' + (x === tg ? ' class="on"' : '') + '>' + fvK(x.pac / 1000, 1) + ' kW</button>').join('') + '</div>' +
+      (inv.nota ? '<p class="sNota">' + escHtml(inv.nota) + '</p>' : '') +
+      '<div class="fvRg">Con questo modulo e ' + FV.tMin + ' °C: da <b>' + rg.nMin + '</b> a <b>' + rg.nMax + '</b> moduli in serie per stringa.</div>';
+    for (let k = 0; k < inv.n; k++) {
+      const c = FV.cfg[k];
+      h += '<div class="fvIn"><div class="cdT">Ingresso ' + (k + 1) + (c.s ? '' : ' · non usato') + '</div>' +
+        fvNum('n' + k, c.n, 'moduli', 'In serie') + fvNum('s' + k, c.s, c.s === 1 ? 'stringa' : 'stringhe', 'Stringhe in parallelo (max ' + inv.spm + ')') + '</div>';
+    }
+    h += '<div class="btRow"><button type="button" class="btP" id="fvAuto">Proponi una configurazione</button></div>' + fvEx(inv.fonte) + '</div>';
+    // 4. controlli
+    const ic = { ok: '✓', warn: '!', err: '✗', info: 'i' };
+    const ckRow = (x, t) => '<div class="fvCk ' + x.lv + '"><i>' + ic[x.lv] + '</i><div><b>' + escHtml(t || x.t) + '</b><span>' + escHtml(x.d) + '</span></div></div>';
+    let ckH = '';
+    for (let k = 0; k < inv.n; k++) {
+      const g = ch.filter((x) => x.k === k); if (!g.length) continue;
+      const bad = g.filter((x) => x.lv !== 'ok'), okN = g.length - bad.length, lab = 'Ingresso ' + (k + 1) + ': ';
+      ckH += bad.map((x) => ckRow(x, x.t)).join('') +
+        (okN ? '<details class="fvCkG"><summary>' + ckRow({ lv: 'ok', d: 'tocca per vedere tensioni e correnti' }, lab + (bad.length ? 'gli altri ' + okN + ' controlli superati' : 'tutti gli ' + okN + ' controlli superati')) + '</summary>' +
+          g.filter((x) => x.lv === 'ok').map((x) => ckRow(x, x.t.replace(lab, ''))).join('') + '</details>' : '');
+    }
+    ckH += ch.filter((x) => x.k === undefined).map((x) => ckRow(x)).join('');
+    h += '<h3 id="fs-c">4 · Controlli di compatibilità</h3><div class="sCard">' + ckH +
+      '<p class="sNota">Regole: tensione a vuoto alla temperatura minima sotto i limiti di inverter e modulo; tensione di lavoro a ' + FX.regole.tMax + ' °C e a ' + String(FV.tMin).replace('-', '−') + ' °C dentro la finestra MPPT; correnti entro i limiti di ogni ingresso; potenza dei moduli tra il 70% e il 120% di quella dell’inverter. La tensione a caldo è stimata con il coefficiente di Pmax. <a href="' + FX.regole.fonte + '" target="_blank" rel="noopener">Esempio di relazione ›</a></p></div>';
+    // 5. produzione
+    h += '<h3 id="fs-p">5 · Produzione con PVGIS</h3><div class="sCard"><p class="sNota">' + fvK(kwp, 2) + ' kWp, ' + FV.ang + '° verso ' + escHtml(dirN) + ', perdite di sistema 14%, nel punto del progetto.</p>' +
+      '<div class="btRow"><button type="button" class="btP" id="fvPvgis"' + (FV.pvBusy || !tot ? ' disabled' : '') + '>' + (FV.pvBusy ? 'Chiedo a PVGIS…' : 'Calcola la produzione') + '</button></div>' +
+      (FV.pvErr ? '<p class="pvErr">' + escHtml(FV.pvErr) + '</p>' : '') +
+      (FV.pv ? '<div class="pvBig"><div><b>' + fmtInt(FV.pv.ey) + '</b><span>kWh all’anno</span></div><div><b>' + fmtInt(FV.pv.ey / FV.pv.kwp) + '</b><span>kWh per kWp</span></div></div>' +
+        (Math.abs(FV.pv.kwp - kwp) > 0.01 ? '<p class="sNota">Calcolato per ' + fvK(FV.pv.kwp, 2) + ' kWp: ricalcola dopo le modifiche.</p>' : '') : '') +
+      '<p class="sitSrc">PVGIS © Unione europea, JRC. <a href="https://re.jrc.ec.europa.eu/pvg_tools/it/" target="_blank" rel="noopener">Apri PVGIS ›</a></p></div>';
+    // 6. schema unifilare: in alto la catena, sotto il pannello del componente scelto
+    const L = D.ALL.filter((x) => FV.bat || x.id !== 'bat'), sel = L.some((x) => x.id === FV.sel) ? FV.sel : 'mod';
     FV.sel = sel;
-    const lk = (prev) => !prev ? null : prev.id === 'inv' ? 'AC 230 V' : prev.c === 'dc' ? 'DC' : 'AC';
-    let h = '<div class="sCard"><div class="sKv"><span>Potenza</span><b>6 kWp</b></div><div class="sKv"><span>Moduli</span><b>14 × 430 Wp</b></div><div class="sKv"><span>Inverter</span><b>6 kW</b></div></div>' +
-      '<div class="sCard"><label class="pgTg"><span><b>Con accumulo (batteria)</b><small>Aggiunge il componente e i suoi collegamenti</small></span><input type="checkbox" id="fvBat"' + (FV.bat ? ' checked' : '') + '></label></div>' +
-      '<h3>Verifiche di stringa</h3><div class="sCard"><p class="sNota">Tre controlli tra moduli e inverter, con 7 moduli per stringa.</p>' + D.checks.map((r) => '<div class="pgChk"><div class="sHd"><b>' + escHtml(r.a) + '</b><em class="sTg ' + (r.v === 'ok' ? 'ok' : 'no') + '">' + escHtml(r.tag) + '</em></div><span>' + escHtml(r.b) + '</span></div>').join('') +
-      '<p class="sNota">Tensioni calcolate dalla scheda del modulo d’esempio. Le temperature (−10 °C e 70 °C) sono ipotesi da scegliere per il sito.</p></div>' +
-      '<h3>Schema unifilare</h3><div class="sCard pgFlow">' + list.map((x, i) => { const l = lk(list[i - 1]); return (l ? '<div class="pgLk ' + (l === 'DC' ? 'dc' : 'ac') + '">' + l + '</div>' : '') + '<button type="button" data-n="' + x.id + '" class="pgNd' + (x.id === sel ? ' on' : '') + '"><span class="sN">' + (i + 1) + '</span><div><b>' + escHtml(x.t) + '</b><span>' + escHtml(x.s) + '</span></div></button>'; }).join('') +
-      '<p class="sLeg"><i class="b" style="border-top-color:#C8902A;border-top-style:solid;margin-left:0"></i>corrente continua (DC) <i class="a" style="border-top-color:var(--acc);margin-left:8px"></i>corrente alternata (AC)</p></div>' +
-      '<h3>Posa e titolo edilizio</h3><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
+    h += '<h3 id="fs-s">6 · Schema unifilare</h3><div class="sCard"><p class="sNota">Tocca un componente: sotto compaiono i suoi dati e le scelte possibili.</p>' +
+      '<label class="pgTg"><span><b>Con accumulo (batteria)</b><small>Aggiunge il componente; serve un inverter adatto</small></span><input type="checkbox" id="fvBat"' + (FV.bat ? ' checked' : '') + '></label>' +
+      '<div class="fvChain">' + L.map((x, i) => (i ? '<span class="fvLk ' + (x.c === 'dc' || (L[i - 1] && L[i - 1].c === 'dc' && x.id === 'inv') ? 'dc' : 'ac') + '" aria-hidden="true"></span>' : '') + '<button type="button" data-n="' + x.id + '" class="fvNd' + (x.id === sel ? ' on' : '') + '"><i>' + (i + 1) + '</i>' + escHtml(x.t) + '</button>').join('') + '</div>' +
+      '<p class="sLeg"><i class="b" style="border-top-color:#C8902A;border-top-style:solid;margin-left:0"></i>continua (DC) <i class="a" style="border-top-color:var(--acc);margin-left:8px"></i>alternata (AC)</p>' +
+      '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>';
+    // 7. posa e titolo
+    h += '<h3 id="fs-n">7 · Posa e titolo edilizio</h3><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
       '<p class="sNota"><b>Verificato.</b> Posa: D.Lgs. 199/2021, Allegato III, Sezione C (GU n. 15 del 20/1/2026). Titolo: D.Lgs. 190/2024, art. 7 e Allegato A, vigente al 16/11/2026: attività libera se l’impianto è integrato nella copertura con la stessa inclinazione, o a servizio di un edificio fuori dalla zona A. Per alcuni vincoli paesaggistici basta l’autorizzazione (art. 7, c. 4–6).</p>' +
       '<button type="button" class="sBtn" id="fvToObb">Quanta potenza chiede la legge</button></div>' +
-      '<h3>Le schede dei componenti</h3>' + list.map((x, i) => '<div class="sCard pgSch' + (x.id === sel ? ' on' : '') + '" id="fvc-' + x.id + '"><div class="sHd"><div><b>' + (i + 1) + ' · ' + escHtml(x.t) + '</b><span class="pgZ">' + escHtml(x.zone) + '</span></div><em class="sTg ' + TGL[x.v][1] + '">' + TGL[x.v][0] + '</em></div><p>' + escHtml(x.what) + '</p>' +
-        x.rows.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') + '<p class="sNota">' + escHtml(x.norm) + '</p></div>').join('') +
       '<button type="button" class="sBtn pri" id="fvSave">' + (FV.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
-      '<p class="sNota">Predimensionamento con un modulo da 430 W e quattro inverter da 6 kW presi come esempio. Fonti lette il 16/11/2026: CEI 0-21 edizione 2026-07, in vigore dal 1/8/2026 (confermati i par. 8.2.1, 8.2.2.3, 8.2.2.4, 8.3, 8.6.2 e 12.4; l’Allegato L tratta la limitazione dell’immissione); TIME di ARERA (delibera 616/2023 come modificata dalla 325/2024: in bassa tensione la misura spetta al distributore); D.Lgs. 190/2024 per il titolo edilizio; quesiti del CEI sulla CEI 64-8:2024; schede dei costruttori. Non ricontrollati: contatore bidirezionale con l’accumulo e casi in cui serve il contatore di produzione. Le voci «Da verificare» dipendono da norme non lette (CEI 64-8 sez. 712, CEI 82-25, CEI 81-10). Il progetto dell’impianto è sempre richiesto (DM 37/2008, art. 5) e questa pagina non lo sostituisce. Negli edifici soggetti a prevenzione incendi valgono le linee guida dei Vigili del fuoco del 1/9/2025.</p>';
+      '<p class="sNota">Moduli e inverter sono esempi presi dalle schede pubbliche dei produttori (raccolta del 9/12/2026); i marchi sono dei rispettivi proprietari. Fonti delle schede dei componenti lette il 16/11/2026: CEI 0-21 edizione 2026-07; TIME di ARERA (delibera 616/2023 come modificata dalla 325/2024); D.Lgs. 190/2024; quesiti del CEI sulla CEI 64-8:2024. Le voci «Da verificare» dipendono da norme non lette (CEI 64-8 sez. 712, CEI 82-25, CEI 81-10). Il progetto dell’impianto è sempre richiesto (DM 37/2008, art. 5) e questa pagina non lo sostituisce.</p>';
+    const y = $('fvi').scrollTop;
     $('fviBody').innerHTML = h;
+    $('fvi').scrollTop = y;
     pjEditBar('fvPj', 'orientis.impianti', FV.edit);
   }
+  // pannello del componente scelto nello schema: dati calcolati, scelte precise e una riga che spiega cosa cambia
+  function fvPanel(id, L) {
+    const D = ORI_FV, x = L.find((y) => y.id === id), m = fvMod(), inv = fvInv(), tg = fvTg(), tot = fvTot();
+    const kv = (a, b) => '<div class="sKv"><span>' + escHtml(a) + '</span><b>' + escHtml(b) + '</b></div>';
+    let used = []; for (let k = 0; k < inv.n; k++) if (FV.cfg[k].s) used.push(k);
+    const vocMax = Math.max(0, ...used.map((k) => fvVerifica(m, inv, tg, FV.cfg[k].n, FV.cfg[k].s, { tMin: FV.tMin }, k).voc));
+    const iscMax = Math.max(0, ...used.map((k) => FV.cfg[k].s * m.isc));
+    const iac = inv.fasi === 1 ? tg.pac / 230 : tg.pac / (Math.sqrt(3) * 400);
+    const TAGLIE = [10, 16, 20, 25, 32, 40, 50, 63], mt = TAGLIE.find((a) => a >= iac) || 63;
+    let h = '<div class="sHd"><div><b>' + escHtml(x.t) + '</b><span class="pgZ">' + escHtml(x.zone) + '</span></div><em class="sTg ' + TGL[x.v][1] + '">' + TGL[x.v][0] + '</em></div><p>' + escHtml(x.what) + '</p>';
+    if (id === 'mod') {
+      h += kv('Moduli', tot + ' × ' + m.p + ' Wp · ' + m.marca) + used.map((k) => kv('Ingresso ' + (k + 1), FV.cfg[k].s + ' × ' + FV.cfg[k].n + ' in serie')).join('') +
+        kv('Tensione a vuoto massima', fvK(vocMax, 0) + ' V a ' + FV.tMin + ' °C') + kv('Cavi di stringa', 'H1Z2Z2-K · 4 o 6 mm²') +
+        '<div class="fvChoice"><span>Cambia modulo</span><div class="fvChips">' + FX.moduli.map((y) => '<button type="button" data-fm="' + y.id + '"' + (y.id === m.id ? ' class="on"' : '') + '>' + escHtml(y.marca) + ' ' + y.p + '</button>').join('') + '</div></div>' +
+        used.map((k) => fvNum('n' + k, FV.cfg[k].n, 'moduli', 'Ingresso ' + (k + 1) + ', in serie')).join('') +
+        '<p class="fvWhy">Più moduli in serie alzano la tensione: al freddo non deve superare ' + Math.min(inv.vmax, m.vsys || 1000) + ' V.</p>';
+    } else if (id === 'inv') {
+      h += kv('Modello', tg.m) + kv('Fasi', inv.fasi === 1 ? 'monofase' : 'trifase') + kv('Tensione massima d’ingresso', inv.vmax + ' V') + kv('Finestra MPPT', (tg.mppt || inv.mppt).join('–') + ' V') +
+        kv('Corrente per ingresso', fvK(inv.imp, 1) + ' A' + (inv.imp2 ? ' / ' + fvK(inv.imp2, 1) + ' A' : '')) + kv('Batteria', inv.bat || 'non prevista') + kv('Protezione di interfaccia', 'integrata (CEI 0-21)') +
+        '<div class="fvChoice"><span>Taglia</span><div class="fvChips">' + inv.taglie.map((y, i) => '<button type="button" data-fg="' + i + '"' + (y === tg ? ' class="on"' : '') + '>' + fvK(y.pac / 1000, 1) + ' kW</button>').join('') + '</div></div>' +
+        '<p class="fvWhy">La taglia va scelta con i moduli tra il 70% e il 120%: adesso ' + Math.round(fvDcAc(m, tot || 0, tg) * 100) + '%.</p>';
+    } else if (id === 'qcc') {
+      h += kv('Sezionatore DC', 'almeno ' + fvK(iscMax * 1.25, 1) + ' A · almeno ' + fvK(Math.ceil(vocMax / 50) * 50, 0) + ' V') + kv('Fusibili di stringa', used.some((k) => FV.cfg[k].s > 2) ? 'da valutare (più di 2 stringhe)' : 'non servono') + kv('Scaricatore (SPD)', 'tipo 2 · DC') +
+        '<p class="fvWhy">Corrente: 1,25 volte la corrente di cortocircuito delle stringhe (' + fvK(iscMax, 2) + ' A). Tensione: almeno quella a vuoto al freddo.</p>';
+    } else if (id === 'bat') {
+      h += kv('Inverter scelto', inv.bat ? 'adatto: ' + inv.bat : 'non adatto') + x.rows.slice(1).map((r) => kv(r[0], r[1])).join('') +
+        (inv.bat ? '' : '<div class="fvChoice"><span>Inverter adatti alla batteria</span><div class="fvChips">' + FX.inverter.filter((y) => y.bat && y.fasi === inv.fasi).map((y) => '<button type="button" data-fi="' + y.id + '">' + escHtml(y.marca + ' ' + y.serie) + '</button>').join('') + '</div></div>') +
+        '<p class="fvWhy">La batteria va scelta della stessa marca dell’inverter ibrido, come indicano le schede.</p>';
+    } else if (id === 'qca') {
+      h += kv('Corrente d’uscita', fvK(iac, 1) + ' A ' + (inv.fasi === 1 ? '(230 V)' : '(400 V trifase)')) + kv('Magnetotermico', 'taglia normale subito sopra: ' + mt + ' A') + x.rows.slice(1).map((r) => kv(r[0], r[1])).join('') +
+        '<p class="fvWhy">Il magnetotermico segue la corrente d’uscita dell’inverter: cambia con la taglia.</p>';
+    } else if (id === 'rete') {
+      h += kv('Tensione', inv.fasi === 1 ? '230 V monofase' : '400 V trifase') + (inv.fasi === 1 ? kv('Limite monofase', '6 kW · ora ' + fvK(tg.pac / 1000, 1) + ' kW') : '') + x.rows.slice(2).map((r) => kv(r[0], r[1])).join('') +
+        '<div class="fvChoice"><span>Allaccio</span><div class="fvChips">' + [[1, 'Monofase'], [3, 'Trifase']].map((y) => '<button type="button" data-ff="' + y[0] + '"' + (y[0] === inv.fasi ? ' class="on"' : '') + '>' + y[1] + '</button>').join('') + '</div></div>';
+    } else h += x.rows.map((r) => kv(r[0], r[1])).join('');
+    return h + '<p class="sNota">' + escHtml(x.norm) + '</p>';
+  }
+  async function fvPvgis() {
+    const h = pjHere(); if (h.lat == null) { FV.pvErr = 'Serve un luogo: apri il progetto da un punto sulla mappa.'; fviRender(); return; }
+    const kwp = fvTot() * fvMod().p / 1000;
+    FV.pvBusy = true; FV.pvErr = ''; fviRender();
+    try {
+      const q = new URLSearchParams({ lat: h.lat.toFixed(5), lon: h.lon.toFixed(5), peakpower: String(Math.round(kwp * 100) / 100), loss: '14', angle: String(FV.ang), aspect: String(FV.asp), usehorizon: '1' });
+      const r = await fetch(CAT_BASE + '/pvgis?' + q.toString()); const j = await r.json();
+      const T = j && j.outputs && j.outputs.totals && j.outputs.totals.fixed;
+      if (!r.ok || !T) throw new Error('risposta non valida');
+      FV.pv = { ey: T.E_y, kwp: kwp };
+    } catch (e) { FV.pvErr = 'Calcolo non riuscito: ' + describeError(e) + '. Riprova tra poco.'; }
+    FV.pvBusy = false; fviRender();
+  }
+  function fvLoad(y) {
+    FV.edit = y.id; FV.bat = !!y.accumulo;
+    if (y.cfg) Object.assign(FV, JSON.parse(JSON.stringify(y.cfg)));
+  }
+  window.fvLoad = fvLoad;
+  fvProponi();
   function pgOpen(p) {
     navPush(p);
     if (p === 'obb') obbRender(); else fviRender();
@@ -66,12 +228,37 @@
     if (e.target.id === 'obSup') { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v)) OB.sup = Math.max(20, Math.min(5000, Math.round(v))); obbRender(); }
   });
   $('fviBody').addEventListener('click', (e) => {
-    const n = e.target.closest('[data-n]'); if (n) { FV.sel = n.dataset.n; fviRender(); const c = $('fvc-' + FV.sel); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (e.target.closest('#fvToObb')) { pgOpen('obb'); return; }
-    if (e.target.closest('#fvSave')) {
-      const rec = { id: 'i' + Date.now().toString(36), n: 'Impianto 6,0 kWp · schema unifilare' + (FV.bat ? ' con batteria' : ''), kwp: 6.02, moduli: '14 × 430 Wp', accumulo: FV.bat, d: new Date().toISOString().slice(0, 10) };
-      const id = pjSaveItem('orientis.impianti', rec, FV.edit);
-      if (id) FV.edit = id;
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.fs) { const t = $('fs-' + d.fs); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    haptic();
+    if (d.n) { FV.sel = d.n; $('fvPanel').innerHTML = fvPanel(FV.sel, ORI_FV.ALL.filter((x) => FV.bat || x.id !== 'bat')); $('fviBody').querySelectorAll('.fvNd').forEach((x) => x.classList.toggle('on', x.dataset.n === FV.sel)); return; }
+    if (d.fm) FV.mod = d.fm;
+    else if (d.fi) { FV.inv = d.fi; const inv = fvInv(); FV.fasi = inv.fasi; FV.tg = Math.min(FV.tg, inv.taglie.length - 1); FV.cfg.forEach((c) => { c.s = Math.min(c.s, inv.spm); }); }
+    else if (d.ff) { FV.fasi = +d.ff; if (fvInv().fasi !== FV.fasi) { FV.inv = FX.inverter.find((x) => x.fasi === FV.fasi).id; FV.tg = 0; } }
+    else if (d.fg) FV.tg = +d.fg;
+    else if (d.fa !== undefined) FV.asp = +d.fa;
+    else if (d.ft) FV.tMin = +d.ft;
+    else if (d.fn) {
+      const dd = +d.d, k = d.fn;
+      if (k === 'ang') FV.ang = Math.max(0, Math.min(90, FV.ang + dd * 5));
+      else if (k === 'sup') FV.sup = Math.max(5, Math.min(2000, FV.sup + dd * 5));
+      else if (k[0] === 'n') FV.cfg[+k[1]].n = Math.max(1, Math.min(40, FV.cfg[+k[1]].n + dd));
+      else if (k[0] === 's') FV.cfg[+k[1]].s = Math.max(0, Math.min(fvInv().spm, FV.cfg[+k[1]].s + dd));
     }
+    else if (b.id === 'fvAuto') { if (!fvProponi()) { toast('Nessuna configurazione va bene con questo inverter, modulo e superficie: prova un’altra taglia.', 3500); return; } toast('Configurazione proposta: controlla i passi 4 e 6.', 2200); }
+    else if (b.id === 'fvPvgis') { fvPvgis(); return; }
+    else if (b.id === 'fvToObb') { pgOpen('obb'); return; }
+    else if (b.id === 'fvSave') {
+      const m = fvMod(), tg = fvTg(), tot = fvTot(), kwp = Math.round(tot * m.p / 10) / 100;
+      const cfg = { sel: FV.sel, mod: FV.mod, inv: FV.inv, tg: FV.tg, fasi: FV.fasi, cfg: FV.cfg, ang: FV.ang, asp: FV.asp, sup: FV.sup, tMin: FV.tMin, bat: FV.bat, pv: FV.pv };
+      const rec = { id: 'i' + Date.now().toString(36), n: 'Impianto ' + fvK(kwp, 2) + ' kWp · ' + tg.m + (FV.bat ? ' con batteria' : ''), kwp: kwp, moduli: tot + ' × ' + m.p + ' Wp', accumulo: FV.bat, cfg: JSON.parse(JSON.stringify(cfg)), d: new Date().toISOString().slice(0, 10) };
+      const nErr = fvChecks().filter((x) => x.lv === 'err').length;
+      const id = pjSaveItem('orientis.impianti', rec, FV.edit);
+      if (id) { FV.edit = id; if (nErr) setTimeout(() => toast('Salvato, ma ' + (nErr === 1 ? 'un controllo non è superato' : nErr + ' controlli non sono superati') + ': riaprilo e guarda il passo 4.', 4000), 3100); }
+      return;
+    }
+    else return;
+    fviRender();
   });
-  $('fviBody').addEventListener('change', (e) => { if (e.target.id === 'fvBat') { FV.bat = e.target.checked; fviRender(); } });
+  $('fviBody').addEventListener('change', (e) => { if (e.target.id === 'fvBat') { FV.bat = e.target.checked; if (!FV.bat && FV.sel === 'bat') FV.sel = 'inv'; fviRender(); } });

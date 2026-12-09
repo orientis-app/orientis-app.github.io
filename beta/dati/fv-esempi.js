@@ -15,27 +15,27 @@
 const FV_ESEMPI = {
   avviso: 'Valori di esempio presi dalle schede dei produttori: controlla sempre la scheda aggiornata del componente scelto.',
   inverter: [
-    { id: 'hw-l1', marca: 'Huawei', serie: 'SUN2000-L1', fasi: 1, vmax: 600, vst: 100, mppt: [90, 560], pieno: null, imp: 12.5, isc: 18, n: 2, spm: 1,
+    { id: 'hw-l1', marca: 'Huawei', serie: 'SUN2000-L1', fasi: 1, bat: 'LUNA2000 (stessa marca)', vmax: 600, vst: 100, mppt: [90, 560], pieno: null, imp: 12.5, isc: 18, n: 2, spm: 1,
       taglie: [{ m: 'SUN2000-3KTL-L1', pac: 3000, pdc: 4500 }, { m: 'SUN2000-4KTL-L1', pac: 4000, pdc: 6000 }, { m: 'SUN2000-5KTL-L1', pac: 5000, pdc: 7500 }, { m: 'SUN2000-6KTL-L1', pac: 6000, pdc: 9000 }],
       fonte: 'https://solar.huawei.com/en/products/sun2000-3-4-5-6ktl-l1/specs/' },
-    { id: 'sma-sb', marca: 'SMA', serie: 'Sunny Boy 1AV-41', fasi: 1, vmax: 600, vst: 125, imp: 15, isc: 20, n: 2, spm: 2,
+    { id: 'sma-sb', marca: 'SMA', serie: 'Sunny Boy 1AV-41', fasi: 1, bat: null, vmax: 600, vst: 125, imp: 15, isc: 20, n: 2, spm: 2,
       taglie: [{ m: 'SB3.0-1AV-41', pac: 3000, pdc: 5500, mppt: [110, 500] }, { m: 'SB3.6-1AV-41', pac: 3680, pdc: 5500, mppt: [130, 500] },
         { m: 'SB4.0-1AV-41', pac: 4000, pdc: 7500, mppt: [140, 500] }, { m: 'SB5.0-1AV-41', pac: 5000, pdc: 7500, mppt: [175, 500] }, { m: 'SB6.0-1AV-41', pac: 6000, pdc: 9000, mppt: [210, 500] }],
       fonte: 'https://manuals.sma.de/SBxx-1AV-41/en-US/4177754251.html' },
-    { id: 'fr-gen24p', marca: 'Fronius', serie: 'Primo GEN24 Plus', fasi: 1, vmax: 600, vst: 80, imp: 22, imp2: 12, isc: 41.25, isc2: 22, n: 2, spm: 2,
+    { id: 'fr-gen24p', marca: 'Fronius', serie: 'Primo GEN24 Plus', fasi: 1, bat: 'ingresso batteria dedicato (150–455 V)', vmax: 600, vst: 80, imp: 22, imp2: 12, isc: 41.25, isc2: 22, n: 2, spm: 2,
       taglie: [{ m: 'Primo GEN24 4.6 Plus', pac: 4600, pdc: 6900, mppt: [230, 530] }, { m: 'Primo GEN24 5.0 Plus', pac: 5000, pdc: 7500, mppt: [230, 530] }, { m: 'Primo GEN24 6.0 Plus', pac: 6000, pdc: 9000, mppt: [230, 480] }],
       nota: 'MPPT1 22 A, MPPT2 12 A: le stringhe più lunghe o in parallelo vanno sul primo.',
       fonte: 'https://www.fronius.com/en/help-center/solar-energy/products/solar-inverters/gen24/primo-gen24-plus/fronius-primo-gen24-6-0-plus' },
-    { id: 'zcs-hp', marca: 'ZCS Azzurro', serie: '1PH HYD ZSS HP (ibrido)', fasi: 1, vmax: 600, vst: 100, mppt: [90, 550], imp: 13, isc: 18, n: 2, spm: 1,
+    { id: 'zcs-hp', marca: 'ZCS Azzurro', serie: '1PH HYD ZSS HP (ibrido)', fasi: 1, bat: 'batterie ZCS (stessa marca)', vmax: 600, vst: 100, mppt: [90, 550], imp: 13, isc: 18, n: 2, spm: 1,
       taglie: [{ m: '1PH HYD 3000 ZSS HP', pac: 3000, pdc: 4500, pieno: [160, 500] }, { m: '1PH HYD 3600 ZSS HP', pac: 3600, pdc: 5400, pieno: [180, 500] },
         { m: '1PH HYD 4000 ZSS HP', pac: 4000, pdc: 6000, pieno: [200, 500] }, { m: '1PH HYD 4600 ZSS HP', pac: 4600, pdc: 6900, pieno: [230, 500] },
         { m: '1PH HYD 5000 ZSS HP', pac: 5000, pdc: 7500, pieno: [250, 500] }, { m: '1PH HYD 6000 ZSS HP', pac: 6000, pdc: 9000, pieno: [300, 500] }],
       nota: 'Ibrido: accetta la batteria. Corrente massima assoluta per MPPT 18 A.',
       fonte: 'https://zcsazzurro.com/uploads/documetazione/Datasheet-ZCS-1PH-HYD-3000-6000-ZSS-HP-EN.pdf' },
-    { id: 'hw-m1', marca: 'Huawei', serie: 'SUN2000-M1 (alta corrente)', fasi: 3, vmax: 1100, vst: 200, mppt: [140, 980], imp: 13.5, isc: 19.5, n: 2, spm: 1,
+    { id: 'hw-m1', marca: 'Huawei', serie: 'SUN2000-M1 (alta corrente)', fasi: 3, bat: 'LUNA2000 (stessa marca)', vmax: 1100, vst: 200, mppt: [140, 980], imp: 13.5, isc: 19.5, n: 2, spm: 1,
       taglie: [{ m: 'SUN2000-5KTL-M1', pac: 5000, pdc: 7500 }, { m: 'SUN2000-6KTL-M1', pac: 6000, pdc: 9000 }, { m: 'SUN2000-8KTL-M1', pac: 8000, pdc: 12000 }, { m: 'SUN2000-10KTL-M1', pac: 10000, pdc: 15000 }],
       fonte: 'https://solar.huawei.com/en/products/sun2000-3-4-5-6-8-10ktl-m1/specs/' },
-    { id: 'zcs-3hyd', marca: 'ZCS Azzurro', serie: '3PH HYD ZSS (ibrido)', fasi: 3, vmax: 1000, vst: 250, mppt: [180, 960], imp: 12.5, isc: 15, n: 2, spm: 1,
+    { id: 'zcs-3hyd', marca: 'ZCS Azzurro', serie: '3PH HYD ZSS (ibrido)', fasi: 3, bat: 'batterie ZCS al litio (stessa marca)', vmax: 1000, vst: 250, mppt: [180, 960], imp: 12.5, isc: 15, n: 2, spm: 1,
       taglie: [{ m: '3PH HYD 5000 ZSS', pac: 5000, pdc: 7500, pieno: [250, 850] }, { m: '3PH HYD 6000 ZSS', pac: 6000, pdc: 9000, pieno: [320, 850] }, { m: '3PH HYD 8000 ZSS', pac: 8000, pdc: 12000, pieno: [360, 850] }],
       fonte: 'https://vpsolar.com/download/catalog/Inverter/ZCSAzzurro/3PH-HYD-ZSS/Datasheet-ZCS-3PH-HYD-5000-8000-ZSS-EN.pdf' }
   ],
@@ -56,8 +56,9 @@ const FV_ESEMPI = {
 
 /* Verifica di una stringa: n moduli in serie, s stringhe in parallelo sullo stesso MPPT.
    Restituisce i valori calcolati e l'esito di ogni controllo (ok true/false) con una frase semplice. */
-function fvVerifica(mod, inv, taglia, n, s, opt) {
+function fvVerifica(mod, inv, taglia, n, s, opt, k) {
   const R = Object.assign({}, FV_ESEMPI.regole, opt || {});
+  if (k === 1 && inv.imp2) inv = Object.assign({}, inv, { imp: inv.imp2, isc: inv.isc2 });
   const mppt = taglia.mppt || inv.mppt, pieno = taglia.pieno || inv.pieno || null;
   const vsys = mod.vsys || 1000;
   const voc = n * mod.voc * (1 + mod.bv / 100 * (R.tMin - 25));      // Voc della stringa al freddo

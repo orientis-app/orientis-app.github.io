@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico impianto', guida: 'Guida all’intervento', prj: 'Progetto' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -123,8 +123,7 @@
         '<div class="btRow"><button type="button" class="btP" data-st="pdf">Resoconto PDF</button><button type="button" class="btO" data-st="note">Aggiungi note ›</button></div>' +
         '<div class="ftN">Promemoria con fonte e data di verifica: non sostituiscono il parere dell’ente competente.</div></div>';
       const tools = [
-        ['fv', 'fv', 'Fotovoltaico', 'Produzione stimata con PVGIS nel punto', true],
-        ['fvi', 'fvi', 'Costruzione dell’impianto', 'Schema unifilare e schede dei componenti', true],
+        ['fvi', 'fv', 'Fotovoltaico', 'Tetto, moduli, inverter, produzione e schema in una pagina', true],
         ['strat', 'strat', 'Stratigrafie e trasmittanza', 'U in tempo reale e limiti di legge', true],
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
         ['imp', 'imp', 'Impianti', 'Predimensionamento idrico e riscaldamento', false],
@@ -186,7 +185,7 @@
     if (k === 'prj') { pjOpenHere(); return; }
     if (k === 'guida') { gdOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
-    if (k === 'fv') { studioClose(); luSubOpen('ene'); setTimeout(() => { $('puPv').open = true; $('puPv').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
+    if (k === 'fv') { FV.edit = null; pgOpen('fvi'); setTimeout(() => { const t = $('fs-p'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); return; }
     if (k === 'vin' || k === 'sit' || k === 'ene') { studioClose(); luSubOpen(k); return; }
   }
   $('stTools').addEventListener('click', (e) => {

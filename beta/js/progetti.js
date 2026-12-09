@@ -140,7 +140,7 @@
       const p = b.dataset.po.split(':');
       if (p[0] === 's') { const y = lsGet('orientis.stratigrafie').find((z) => z.id === p[1]); if (pjLoadStrat(y)) navGo('strat'); return; }
       const y = lsGet('orientis.impianti').find((z) => z.id === p[1]); if (!y) return;
-      FV.edit = y.id; FV.bat = !!y.accumulo; navGo('fvi'); return;
+      fvLoad(y); navGo('fvi'); return;
     }
     if (b.dataset.pd) {
       if (PJ.arm !== b.dataset.pd) { PJ.arm = b.dataset.pd; pjRender(); return; }
