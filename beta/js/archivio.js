@@ -113,7 +113,7 @@
       if (key === 'orientis.materiali' && typeof stAll === 'function') ST.all = stAll();
       archRender(); return;
     }
-    if (b.dataset.ar) toast((b.dataset.ar === 'prof' ? 'Profilo' : 'I tuoi dati') + ': in arrivo nelle prossime versioni.', 2500);
+    if (b.dataset.ar === 'prof') prOpen(); else if (b.dataset.ar) daOpen();
   });
   window.archOpen = archOpen;
   window.archClose = archClose;

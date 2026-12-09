@@ -40,7 +40,7 @@
     const b = e.target.closest('[data-go]');
     if (!b) return;
     const go = b.dataset.go;
-    if (go === 'profilo') { toast('Profilo: in arrivo nelle prossime versioni.', 2500); return; }
+    if (go === 'profilo') { prOpen(); return; }
     startApp(go);
   });
   function hmAfterStart(go) {

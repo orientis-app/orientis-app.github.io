@@ -138,7 +138,7 @@
   (function onboarding() {
     const tr = $('obTrack');
     const goPage = (n) => tr.scrollTo({ left: n * tr.clientWidth, behavior: 'smooth' });
-    $('obHow').addEventListener('click', () => goPage(1));
+    $('obHow').addEventListener('click', () => tuOpen('Esplora'));   // v48: Tutorial al posto delle vecchie pagine
     tr.querySelectorAll('.obBack').forEach((b, i) => b.addEventListener('click', () => goPage(i)));
     tr.querySelectorAll('.obSkip').forEach((b) => b.addEventListener('click', () => goPage(0)));
     tr.querySelectorAll('.obGo').forEach((b) => b.addEventListener('click', () => { goPage(0); startApp(); }));
