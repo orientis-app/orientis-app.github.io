@@ -2098,3 +2098,7 @@ html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab=
 /* v53: i tasti indietro stanno sotto la sfocatura di iOS vicino alla fotocamera */
 #prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, #pjBack, .daHd { top: calc(env(safe-area-inset-top, 0px) + 14px); }
 #lsub .lsBar { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+/* v55: terreno e Comune al centro del mirino */
+#aimTer { display: block; margin-top: 2px; font-size: 0.86rem; font-weight: 600; color: var(--soft); }
+#aimTer:empty { display: none; }
+.panel.open #aimTer { color: var(--tx); }

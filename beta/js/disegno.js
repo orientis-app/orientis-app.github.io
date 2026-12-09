@@ -106,8 +106,15 @@
       for (const c of riverCands(heading, halfH)) cand.push(c);   // v27: fiumi
 
       // Il luogo "nel mirino": il più importante entro 5° dal centro, altrimenti il più vicino al centro
+      // v55: vince il luogo più vicino al centro in angolo; l'importanza conta solo tra luoghi a distanza simile (entro il doppio).
+      // Fascia: 3° per i luoghi vicini (< 3 km), fino a 5° per quelli lontani.
+      const inWin = (c) => Math.abs(c.rel) <= (c.it.d < 3000 ? 3 : 5);
       for (const c of cand) {
-        if (Math.abs(c.rel) <= 5 && (!aim || Math.abs(aim.rel) > 5 || c.it.score > aim.it.score)) aim = c;
+        if (!inWin(c)) continue;
+        if (!aim) { aim = c; continue; }
+        const near = Math.min(c.it.d, aim.it.d), far = Math.max(c.it.d, aim.it.d);
+        if (far <= 2 * near) { if (c.it.score > aim.it.score) aim = c; }
+        else if (c.it.d < aim.it.d) aim = c;
       }
       if (!aim) {
         for (const c of cand) {
@@ -244,6 +251,7 @@
       setText('aimName', 'Punta verso un paese');
       setText('aimInfo', statusMsg);
     }
+    setText('aimTer', heading === null || S.pitch === null ? '' : terAimText());
     const canCal = !!(aim && Math.abs(aim.rel) <= 30);
     $('calib').hidden = !canCal;
     $('calibNone').hidden = canCal;

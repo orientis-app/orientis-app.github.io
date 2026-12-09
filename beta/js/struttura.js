@@ -650,6 +650,29 @@
     const ll = dest(S.lat, S.lon, az, d);
     return { lat: ll[1], lon: ll[0], d: d, b: az, ang: ang };
   }
+  /* v55: il terreno al centro del mirino e il suo Comune (confini ISTAT), a prescindere dai luoghi in archivio */
+  const TER = { txt: '', at: 0, key: '', busy: false, com: null };
+  function terAimText() {
+    const V = VIEW;
+    if (!V || V.heading === null || V.pitch === null) return '';
+    const now = Date.now();
+    if (now - TER.at > 600 && !TER.busy) {
+      TER.at = now;
+      const h = rayHit(V.W / 2, V.H / 2);
+      if (h && h.err) TER.txt = 'Terreno nel mirino: accendi il rilievo del terreno per saperne il Comune';
+      else if (!h) TER.txt = 'Terreno nel mirino: cielo o oltre la distanza del rilievo';
+      else {
+        const k = h.lat.toFixed(3) + ',' + h.lon.toFixed(3);
+        const dist = fmtDist(h.d);
+        if (k === TER.key && TER.com !== undefined) TER.txt = 'Terreno nel mirino: ' + (TER.com ? 'territorio di ' + TER.com.n + (TER.com.p ? ' (' + TER.com.p + ')' : '') : 'fuori dai Comuni italiani') + ' · a ' + dist;
+        else {
+          TER.key = k; TER.busy = true; TER.txt = 'Terreno nel mirino: cerco il Comune… · a ' + dist;
+          comuneAt(h.lat, h.lon).then((c) => { TER.com = c; }).catch(() => { TER.com = undefined; TER.txt = 'Terreno nel mirino: Comune non disponibile ora'; }).finally(() => { TER.busy = false; TER.at = 0; });
+        }
+      }
+    }
+    return TER.txt;
+  }
   $('tapLayer').addEventListener('click', (e) => {
     if (tabNow() !== 'guarda' || shooting || align.step) return;
     if (inSheet) { setInSheet(false); return; }
