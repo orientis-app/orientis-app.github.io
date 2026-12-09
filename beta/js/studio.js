@@ -220,14 +220,21 @@
   // i dati del luogo (ISPRA, tabelle) arrivano dopo: lo Studio aperto si aggiorna da solo
   setInterval(() => { if (!$('studio').hidden) studioRender(); }, 1500);
 
-/* v59: riga di diagnosi in Home (finestra, schermo, margine di sicurezza in basso) per capire lo spazio nero sotto la barra */
+/* v61: misura l'area dei fissi (position:fixed) e la compara con la finestra; se iOS lascia uno spazio sotto, la barra lo riempie.
+   La riga in Home mostra: finestra, schermo, margine sicurezza, fissi (altezza misurata), spazio. */
 (function () {
   const el = document.getElementById('verDim'); if (!el) return;
   function upd() {
-    let sb = '?';
-    try { const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(p); sb = Math.round(p.getBoundingClientRect().height); p.remove(); } catch (e) {}
+    let sb = '?', fh = '?', gap = 0;
+    try {
+      const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(p); sb = Math.round(p.getBoundingClientRect().height); p.remove();
+      const q = document.createElement('div'); q.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:1px;visibility:hidden'; document.body.appendChild(q); fh = Math.round(q.getBoundingClientRect().height); q.remove();
+      const full = Math.max(innerHeight, document.documentElement.clientHeight);
+      if (fh > 300 && full - fh > 8) gap = full - fh;
+    } catch (e) {}
+    document.documentElement.style.setProperty('--gap', gap + 'px');
     const st = (window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 'app' : 'browser';
-    el.textContent = ' · ' + innerWidth + '×' + innerHeight + ' di ' + screen.width + '×' + screen.height + ' · margine ' + sb + ' · ' + st;
+    el.textContent = ' · ' + innerWidth + '×' + innerHeight + ' di ' + screen.width + '×' + screen.height + ' · margine ' + sb + ' · fissi ' + fh + ' · spazio ' + gap + ' · ' + st;
   }
-  upd(); addEventListener('resize', upd);
+  upd(); addEventListener('resize', upd); addEventListener('orientationchange', () => setTimeout(upd, 300));
 })();
