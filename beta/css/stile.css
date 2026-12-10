@@ -2190,3 +2190,45 @@ body[data-tab="mappa"] #miniCard { bottom: calc(var(--tabh) + 10px - var(--gap))
 :root[data-theme] body { background-color: transparent; }
 :root[data-theme]:has(#tabs:not([hidden])) { background-color: var(--nv); }
 :root[data-theme]:has(body.shooting), :root[data-theme]:has(body.aligning) { background-color: #000; }
+
+/* v64: Costi (Studio) – Prezzi, Analisi, Computo */
+#cst { position: fixed; left: 0; right: 0; top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh)); z-index: 22; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx);
+  --acc: var(--s-acc); --acc-tx: var(--s-on); --tint: var(--s-tint); --pri: var(--s-acc); --pri-tx: var(--s-on); }
+#cst[hidden] { display: none; }
+#cst .stIn { box-sizing: border-box; width: 100%; }
+body:has(#cst:not([hidden])) #tabs button[aria-selected="true"] { color: var(--s-acc); }
+.csSeg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.csQ input { background: var(--sf); }
+.csCrumb { align-self: flex-start; min-height: 40px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--s-acc); text-align: left; }
+.csList { border-radius: 14px; background: var(--sf); overflow: hidden; }
+.csV { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+.csV + .csV { border-top: 0.5px solid var(--line); }
+.csVb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 12px 6px 12px 14px; border: 0; background: none; font: inherit; color: var(--tx); text-align: left; }
+.csVb b { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.csVb span { font-size: 12.5px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.csVb strong { color: var(--tx); font-weight: 600; }
+.csAdd { flex: none; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--s-tint); color: var(--s-acc); font: inherit; font-size: 22px; font-weight: 500; line-height: 1; }
+.csAdd.on { background: var(--s-acc); color: var(--s-on); font-size: 17px; }
+.csCode { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--s-acc); font-variant-numeric: tabular-nums; }
+.csDesc summary { font-size: 13px; font-weight: 600; color: var(--s-acc); cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.csDesc p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--tx2); }
+.csR { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 6px 0; border-bottom: 0.5px solid var(--line); font-size: 13.5px; }
+.csR:last-child { border-bottom: 0; }
+.csR span { flex: 1; min-width: 0; line-height: 1.35; }
+.csR small { display: block; font-size: 12px; color: var(--tx2); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.csR b { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.csRow { gap: 10px; }
+.csRow .csVb { padding: 0; }
+.csQty { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.csQty label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--tx2); }
+.csQty input { width: 112px; height: 44px; box-sizing: border-box; border: 0; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 18px; font-weight: 600; text-align: right; padding: 0 10px; }
+.csQty b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.csRowF { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--tx2); }
+.csDel { min-height: 36px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--tx2); }
+#cst .pgSup input { width: 72px; }
+#cst .pgBig b { font-variant-numeric: tabular-nums; }
+#cst .sBtn { width: 100%; }
+#cst .sKv b, .csR b, .csQty b { white-space: nowrap; }
+#cst .sKv span { min-width: 0; }
+#cst .pjName input { background: var(--fill); }
+#cst .sBtn.csArm { color: var(--hi-fg); }

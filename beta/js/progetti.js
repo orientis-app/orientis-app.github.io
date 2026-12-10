@@ -65,7 +65,7 @@
     return rec.id;
   }
   function pjItems(id) {
-    return { st: lsGet('orientis.stratigrafie').filter((x) => x.pj === id), im: lsGet('orientis.impianti').filter((x) => x.pj === id) };
+    return { st: lsGet('orientis.stratigrafie').filter((x) => x.pj === id), im: lsGet('orientis.impianti').filter((x) => x.pj === id), cm: lsGet('orientis.computi').filter((x) => x.pj === id) };
   }
 
   /* ---------- Pagina del progetto ---------- */
@@ -87,8 +87,11 @@
       '<div class="cd"><div class="cdHr"><span class="cdT">Impianto fotovoltaico · ' + it.im.length + '</span></div>' +
         (it.im.length ? it.im.map((y) => row('i', y, [y.kwp ? String(y.kwp).replace('.', ',') + ' kWp' : '', y.moduli || '', y.accumulo ? 'con batteria' : '', pjDate(y.d)].filter(Boolean).join(' · '))).join('') : '<div class="cdTx">Nessun impianto in questo progetto.</div>') +
         '<button type="button" class="btO stu" data-pa="fvi">+ Costruisci l’impianto</button></div>' +
+      '<div class="cd"><div class="cdHr"><span class="cdT">Computi sommari · ' + it.cm.length + '</span></div>' +
+        (it.cm.length ? it.cm.map((y) => row('c', y, [y.tot != null ? csN(y.tot, 2) + ' €' : '', y.ore != null ? String(Math.round(y.ore / 8 * 10) / 10).replace('.', ',') + ' uomini/giorno' : '', (y.righe || []).length + ' voci', pjDate(y.d)].filter(Boolean).join(' · '))).join('') : '<div class="cdTx">Nessun computo in questo progetto.</div>') +
+        '<button type="button" class="btO stu" data-pa="cst">+ Nuovo computo</button></div>' +
       '<div class="cd"><div class="cdT">Note</div><textarea id="pjNote" rows="5" placeholder="Appunti sul progetto: si salvano da soli.">' + pjEsc(x.note) + '</textarea></div>' +
-      '<button type="button" class="del pjDel' + (arm('pj') ? ' arm' : '') + '" data-pd="pj">' + (arm('pj') ? 'Tocca di nuovo: elimino il progetto (stratigrafie e impianti restano in Miei)' : 'Elimina il progetto') + '</button>' +
+      '<button type="button" class="del pjDel' + (arm('pj') ? ' arm' : '') + '" data-pd="pj">' + (arm('pj') ? 'Tocca di nuovo: elimino il progetto (stratigrafie, impianti e computi restano salvati)' : 'Elimina il progetto') + '</button>' +
       '<div class="ftN">Il progetto resta in questo browser. Per non perderlo, scarica la copia dei dati dal Profilo.</div>';
     $('pjBody').innerHTML = h;
     if (hl) { const e = $('pjBody').querySelector('.pjHl'); if (e) setTimeout(() => e.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }
@@ -136,9 +139,11 @@
     if (b.dataset.pa === 'luogo') { $('prj').hidden = true; ptSet(x.lat, x.lon, 'mappa'); PT.showG = false; PU.view = 'pt'; renderPunto(); navPush('punto'); return; }
     if (b.dataset.pa === 'strat') { ST.edit = null; navGo('strat'); return; }
     if (b.dataset.pa === 'fvi') { FV.edit = null; FV.bat = false; navGo('fvi'); return; }
+    if (b.dataset.pa === 'cst') { if (CS.righe.length && !CS.edit) { toast('C’è un computo in corso non salvato: salvalo o svuotalo per iniziarne uno nuovo.', 3500); csOpen('c'); return; } csLoadRec({ righe: [], sq: 3, n: '', id: null }); csOpen('p'); return; }
     if (b.dataset.po) {
       const p = b.dataset.po.split(':');
       if (p[0] === 's') { const y = lsGet('orientis.stratigrafie').find((z) => z.id === p[1]); if (pjLoadStrat(y)) navGo('strat'); return; }
+      if (p[0] === 'c') { const y = lsGet('orientis.computi').find((z) => z.id === p[1]); if (!y) return; csLoadRec(y); csOpen('c'); return; }
       const y = lsGet('orientis.impianti').find((z) => z.id === p[1]); if (!y) return;
       fvLoad(y); navGo('fvi'); return;
     }
@@ -146,15 +151,16 @@
       if (PJ.arm !== b.dataset.pd) { PJ.arm = b.dataset.pd; pjRender(); return; }
       PJ.arm = null;
       if (b.dataset.pd === 'pj') {
-        ['orientis.stratigrafie', 'orientis.impianti'].forEach((k) => { const a = lsGet(k); a.forEach((y) => { if (y.pj === x.id) delete y.pj; }); lsSet(k, a); });
+        ['orientis.stratigrafie', 'orientis.impianti', 'orientis.computi'].forEach((k) => { const a = lsGet(k); a.forEach((y) => { if (y.pj === x.id) delete y.pj; }); lsSet(k, a); });
         pjPut(pjAll().filter((y) => y.id !== x.id));
         toast('Progetto eliminato. Stratigrafie e impianti sono in Archivio → Miei.', 3000);
         navGo('archivio'); archFilter('Progetti'); return;
       }
-      const p = b.dataset.pd.split(':'), k = p[0] === 's' ? 'orientis.stratigrafie' : 'orientis.impianti';
+      const p = b.dataset.pd.split(':'), k = p[0] === 's' ? 'orientis.stratigrafie' : p[0] === 'c' ? 'orientis.computi' : 'orientis.impianti';
       lsSet(k, lsGet(k).filter((y) => y.id !== p[1]));
       if (ST.edit === p[1]) ST.edit = null;
       if (FV.edit === p[1]) FV.edit = null;
+      if (typeof CS !== 'undefined' && CS.edit === p[1]) { CS.edit = null; try { localStorage.setItem('orientis.computoBozza', JSON.stringify({ righe: CS.righe, sq: CS.sq, n: CS.n, edit: null })); } catch (er) {} }
       pjUpd(x.id, () => {}); pjRender(); return;
     }
   });

@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -31,7 +31,7 @@
     for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
     return cur !== 'studio' ? 'studio' : 'punto';
   }
-  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj'];
+  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst'];
   function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
   function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
@@ -55,7 +55,8 @@
     calc: 'M5 4 H19 V20 H5 Z M8 8 H16 M8 12 H10 M13 12 H16 M8 16 H10 M13 16 H16',
     doc: 'M6 3 H15 L19 7 V21 H6 Z M9 12 H16 M9 16 H16',
     let: 'M7 3 H14 L18 7 V21 H7 Z M10 13 H15 M10 17 H15 M10 9 H12',
-    tab: 'M4 5 H20 V19 H4 Z M4 10 H20 M10 5 V19'
+    tab: 'M4 5 H20 V19 H4 Z M4 10 H20 M10 5 V19',
+    eur: 'M17 6.5 A7 7 0 1 0 17 17.5 M4 10.5 H13 M4 13.5 H13'
   };
   function stuIc(k) { return '<span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + STU_IC[k] + '"></path></svg></span>'; }
   // righe a semafori del caso scelto, con i dati del luogo
@@ -129,11 +130,11 @@
         ['imp', 'imp', 'Impianti', 'Predimensionamento idrico e riscaldamento', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
-        ['ug', 'calc', 'Uomini/giorno', 'Stima della manodopera per lavorazione', false]];
+        ['cst', 'eur', 'Costi', 'Prezzi, analisi, computo e uomini/giorno · Prezzario Campania 2026', true]];
       t = '<div class="cdT pad">Strumenti</div>' + tools.map((x) => '<button type="button" class="pgRow stu" data-t="' + x[0] + '">' + stuIc(x[1]) + '<span class="pgT"><b>' + x[2] + '</b><span>' + x[3] + '</span></span>' + (x[4] ? '' : '<em class="tg verifica pr0">Presto</em>') + '<i aria-hidden="true">›</i></button>').join('');
       // il progetto di questo luogo e gli altri progetti recenti
       const here = pjForHere(), all = pjAll().filter((x) => !here || x.id !== here.id).sort((x, y) => String(y.u).localeCompare(String(x.u))).slice(0, 3);
-      const cnt = (x) => { const it = pjItems(x.id); return [it.st.length ? it.st.length + (it.st.length === 1 ? ' stratigrafia' : ' stratigrafie') : '', it.im.length ? it.im.length + (it.im.length === 1 ? ' impianto' : ' impianti') : '', x.note ? 'note' : ''].filter(Boolean).join(' · ') || 'vuoto'; };
+      const cnt = (x) => { const it = pjItems(x.id); return [it.st.length ? it.st.length + (it.st.length === 1 ? ' stratigrafia' : ' stratigrafie') : '', it.im.length ? it.im.length + (it.im.length === 1 ? ' impianto' : ' impianti') : '', it.cm.length ? it.cm.length + (it.cm.length === 1 ? ' computo' : ' computi') : '', x.note ? 'note' : ''].filter(Boolean).join(' · ') || 'vuoto'; };
       d = '<div class="cdT">Progetto di questo luogo</div>' + (here ? '<div class="lst"><button type="button" data-st="pj" data-id="' + here.id + '"><b>' + escHtml(here.n) + '</b><span>' + escHtml(cnt(here)) + '</span><i aria-hidden="true">›</i></button></div>'
         : '<div class="cdTx">Nessuno ancora. Si crea da solo quando salvi una stratigrafia o un impianto, o quando aggiungi una nota.</div>') +
         (all.length ? '<div class="cdT">Altri progetti</div><div class="lst">' + all.map((x) => '<button type="button" data-st="pj" data-id="' + x.id + '"><b>' + escHtml(x.n) + '</b><span>' + escHtml(cnt(x)) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>' : '');
@@ -170,6 +171,9 @@
     } else if (p === 'guida') {
       if (TAB.cur !== 'punto') setTab('punto');
       gdOpen();
+    } else if (p === 'cst') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      csOpen();
     } else if (p === 'prj') {
       if (PJ.open) pjOpen(PJ.open); else pjOpenHere();
     } else if (p === 'studio') {
@@ -185,6 +189,7 @@
     if (k === 'fvi') { FV.edit = null; pgOpen('fvi'); return; }
     if (k === 'prj') { pjOpenHere(); return; }
     if (k === 'guida') { gdOpen(); return; }
+    if (k === 'cst') { csOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
     if (k === 'fv') { FV.edit = null; pgOpen('fvi'); setTimeout(() => { const t = $('fs-p'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); return; }
     if (k === 'vin' || k === 'sit' || k === 'ene') { studioClose(); luSubOpen(k); return; }
@@ -193,7 +198,7 @@
     const b = e.target.closest('[data-t]');
     if (!b) return;
     haptic();
-    if (['strat', 'rinn', 'fvi', 'fv'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
+    if (['strat', 'rinn', 'fvi', 'fv', 'cst'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
   $('studio').addEventListener('click', (e) => {
