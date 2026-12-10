@@ -2318,3 +2318,52 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .smG { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .smG button b { font-size: 12px; }
 #sca .scK + .sKv { margin-top: 2px; }
+
+/* v69: Costi, elenco delle categorie: titolo sopra, descrizione sotto (prima si sovrapponevano) */
+.lst > button.csCat { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; }
+.lst > button.csCat b { grid-column: 1; line-height: 1.3; }
+.lst > button.csCat span { grid-column: 1; line-height: 1.35; }
+.lst > button.csCat i { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
+/* v69: guida passo passo comune agli strumenti (js/passi.js) */
+.psModo { display: flex; justify-content: flex-end; margin: -4px 0 -2px; }
+.psModo button { min-height: 36px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--s-acc); }
+.psDots { padding: 0 4px; flex-wrap: wrap; row-gap: 6px; }
+.psQt { padding: 2px 4px 0; }
+.psQt b { font-size: 24px; }
+.psQt span { font-size: 15px; }
+.psOpt { min-height: 60px; background: var(--sf); }
+.psOpt.on { box-shadow: inset 0 0 0 2px var(--s-acc); }
+.psOpt > i { width: 24px; text-align: center; font-weight: 700; color: var(--s-acc); }
+.psOpt.on > i { color: var(--s-acc); }
+.psCos { border-radius: 14px; background: var(--sf); padding: 0 14px; }
+.psCos summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--s-acc); cursor: pointer; list-style: none; }
+.psCos summary::-webkit-details-marker { display: none; }
+.psCos summary::before { content: '?'; flex: none; width: 22px; height: 22px; border-radius: 11px; background: var(--s-tint); color: var(--s-acc); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.psCos[open] summary { border-bottom: 0.5px solid var(--line); }
+.psCos > div { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 14px; font-size: 14px; line-height: 1.5; color: var(--tx2); }
+.psCos > div p { margin: 0; }
+.psCos .sKv, .psCos .pjName span, .psCos .smIn span { color: var(--tx); }
+.psCos .stCasi { background: var(--bg); }
+.psCnt { margin: -2px 4px 0; font-size: 14px; font-weight: 600; color: var(--tx); }
+.psSub { margin: 4px 4px -2px; font-size: 15px; font-weight: 600; color: var(--tx); }
+.psNav { position: sticky; bottom: 0; z-index: 3; margin: 6px -16px 0; padding: 10px 16px 12px; background: linear-gradient(to bottom, transparent, var(--bg) 14px); display: flex; flex-direction: column; gap: 6px; }
+.psWhy { margin: 0 4px; font-size: 13px; line-height: 1.35; color: var(--tx2); text-align: center; }
+.psNb { display: flex; gap: 10px; }
+.psNb button { min-height: 52px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 700; }
+.psB { flex: 0 0 auto; padding: 0 18px; background: var(--sf); color: var(--tx); box-shadow: inset 0 0 0 1px var(--line); }
+.psN { flex: 1; padding: 0 16px; background: var(--s-fill, var(--s-acc)); color: #F2FAFB; }
+.psN:disabled { background: var(--fill); color: var(--tx2); }
+.psRis .pgBig b { font-size: 34px; }
+.scDr { display: block; width: 100%; height: auto; max-height: 170px; }
+.scDr path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scDr .hs { stroke: var(--tx2); stroke-width: 1.5; opacity: .45; }
+.scDr .tb { stroke: var(--tx2); stroke-width: 3; opacity: .35; }
+.scDr .on { stroke: var(--s-acc); stroke-width: 5; }
+.scDr .ar { stroke: var(--tx2); stroke-width: 1.5; }
+.scDr .lb { font: 600 11px system-ui, sans-serif; fill: var(--tx2); }
+.psDraw { gap: 6px; }
+.psCos .scApp { padding-top: 4px; padding-bottom: 4px; }
+.psCos .scRw > span b { color: var(--tx); }
+.scDr { max-height: 140px; }
+.sCard .psOpt { background: var(--bg); }

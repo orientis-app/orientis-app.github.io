@@ -87,7 +87,7 @@
     const nG = (g) => g[2].reduce((s, c) => s + n(c), 0);
     if (CS.cap && CS.grp === null) { const gi = CS_GRP.findIndex((g) => g[2].indexOf(CS.cap) >= 0); CS.grp = gi >= 0 ? gi : null; }
     if (CS.grp === null) {
-      h += '<h3>Categorie</h3><div class="lst">' + CS_GRP.map((g, i) => '<button type="button" data-cg="' + i + '"><b>' + csE(g[0]) + '</b><span>' + csE(g[1]) + ' · ' + nG(g) + ' voci</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+      h += '<h3>Categorie</h3><div class="lst">' + CS_GRP.map((g, i) => '<button type="button" class="csCat" data-cg="' + i + '"><b>' + csE(g[0]) + '</b><span>' + csE(g[1]) + ' · ' + nG(g) + ' voci</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
       return h;
     }
     const G0 = CS_GRP[CS.grp];

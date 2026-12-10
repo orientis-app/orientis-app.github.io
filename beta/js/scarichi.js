@@ -67,9 +67,9 @@
     [0.83, 1.08, 1.21, 1.33, 1.46], [0.80, 1.10, 1.25, 1.40, 1.55], [0.78, 1.10, 1.25, 1.40, 1.55], [0.77, 1.10, 1.25, 1.40, 1.55], [0.75, 1.10, 1.25, 1.40, 1.55], [0.73, 1.10, 1.25, 1.40, 1.55],
     [0.72, 1.10, 1.25, 1.40, 1.55], [0.70, 1.10, 1.25, 1.40, 1.55], [0.68, 1.10, 1.25, 1.40, 1.55], [0.67, 1.10, 1.25, 1.40, 1.55], [0.65, 1.10, 1.25, 1.40, 1.55], [0.63, 1.10, 1.25, 1.40, 1.55],
     [0.62, 1.10, 1.25, 1.40, 1.55], [0.60, 1.10, 1.25, 1.40, 1.55]];
-  const SM0 = { L: 10, B: 5, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
+  const SM0 = { L: 0, B: 0, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
 
-  const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false };
+  const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false, gs: 'cosa' };
   try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) { Object.assign(SC, s); SC.m = Object.assign({}, SM0, s.m || {}); } } catch (e) {}
   function scSave() { try { localStorage.setItem('orientis.scarichiBozza', JSON.stringify(SC)); } catch (e) {} }
   const scN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
@@ -95,15 +95,18 @@
     const a = T[j], b = T[j + 1], f = (i - a[0]) / (b[0] - a[0]);
     return SC_CDN.map((dn, n) => ({ dn: dn, q: a[1 + 2 * n] + f * (b[1 + 2 * n] - a[1 + 2 * n]), v: a[2 + 2 * n] + f * (b[2 + 2 * n] - a[2 + 2 * n]) }));
   }
-  function scApp() {
+  // only: elenco di sigle da mostrare (modo guidato); senza, tutti gli apparecchi e il tasto per copiarli dal tratto prima
+  function scApp(only) {
     const t = SC.t, cnt = SC.n[t] || (SC.n[t] = {});
     let h = '';
     SC_APP.forEach((a) => {
+      if (only && only.indexOf(a[0]) < 0) return;
       const v = a[2][SC.sis];
       if (v === 'x' || v === '-') { if (cnt[a[0]]) delete cnt[a[0]]; return; }
       const c = cnt[a[0]] || 0, du = Array.isArray(v) ? scN(v[0], 1) + '–' + scN(v[1], 1) + ' (uso ' + scN(v[1], 1) + ')' : scN(v, 1);
       h += '<div class="scRw' + (c ? ' on' : '') + '"><span><b>' + a[1] + '</b><small>DU ' + du + ' l/s</small></span><div class="scSt"><button type="button" data-sn="' + a[0] + '" data-sd="-1" aria-label="Uno in meno: ' + a[1] + '"' + (c ? '' : ' disabled') + '>−</button><b>' + c + '</b><button type="button" data-sn="' + a[0] + '" data-sd="1" aria-label="Uno in più: ' + a[1] + '">+</button></div></div>';
     });
+    if (only) return h;
     const prev = t === 'c' ? ['d', 'diramazione'] : t === 'o' ? ['c', 'colonna'] : null;
     const empty = !Object.keys(cnt).some((k) => cnt[k] > 0);
     if (prev && Object.keys(SC.n[prev[0]] || {}).some((k) => SC.n[prev[0]][k] > 0)) h += '<button type="button" class="sBtn" data-scp="' + prev[0] + '">' + (empty ? 'Copia gli apparecchi della ' + prev[1] : 'Sostituisci con gli apparecchi della ' + prev[1]) + '</button>';
@@ -180,7 +183,8 @@
     return h;
   }
   function scRender() {
-    const G = '<div class="stCasi smSeg" role="group" aria-label="Acque">' + [['r', 'Acque reflue'], ['m', 'Acque meteoriche']].map((x) => '<button type="button" data-scg="' + x[0] + '"' + (x[0] === SC.g ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
+    if (!PS.esp) { scGuide(); return; }
+    const G = psModo() + '<div class="stCasi smSeg" role="group" aria-label="Acque">' + [['r', 'Acque reflue'], ['m', 'Acque meteoriche']].map((x) => '<button type="button" data-scg="' + x[0] + '"' + (x[0] === SC.g ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
     if (SC.g === 'm') { smRender(G); return; }
     const T = [['d', 'Diramazione'], ['c', 'Colonna'], ['o', 'Collettore']];
     const r = scCalc();
@@ -218,12 +222,15 @@
     h += '</div>';
     if (r.napp) h += SC.t === 'd' ? scDir(r) : SC.t === 'c' ? scCol(r) : scColl(r);
     if (r.napp) h += scSaveHtml();
-    h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
+    h += '<h3>Fonti</h3><div class="sCard">' + scFonti() + '</div>';
+    scPaint(h, r.napp);
+  }
+  function scFonti() {
+    return '<p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale, ma da tre fonti pubbliche che la riportano e che coincidono tra loro: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); manuale tecnico del sistema HT3 (2012); Geberit per CIBSE, versione britannica BS EN 12056-2. Letti il 10/12/2026.</p>' +
       '<p class="sNota"><b>Scelte dell’app.</b> Per i WC del sistema III la norma dà un intervallo secondo il tipo: qui si usa il valore più alto. Per i collettori i valori tra due pendenze della tabella sono interpolati.</p>' +
-      '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV, acque meteoriche.</p>' +
-      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
-    scPaint(h, r.napp);
+      '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV.</p>' +
+      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
   function scSaveHtml() {
     return '<h3>Salva</h3><div class="sCard"><div id="scPj" class="pjBar"></div><label class="pjName"><span>Nome del calcolo</span><input id="scNm" type="text" value="' + scEsc(SC.nm) + '" placeholder="' + scEsc(scDef()) + '" autocomplete="off"></label>' +
@@ -232,22 +239,23 @@
   }
   // scrive la pagina tenendo il fuoco nei campi di testo
   function scPaint(h, canSave) {
-    const a = document.activeElement, fid = a && a.id && $('scaBody').contains(a) && a.type === 'text' ? a.id : null, fo = fid ? a.selectionStart : null;
-    $('scaBody').innerHTML = h;
-    if (fid) { const e = $(fid); if (e) { e.focus(); try { e.setSelectionRange(fo, fo); } catch (er) {} } }
-    if (canSave && typeof pjEditBar === 'function') pjEditBar('scPj', 'orientis.scarichi', SC.edit);
+    psPaint($('scaBody'), h);
+    if (canSave && $('scPj') && typeof pjEditBar === 'function') pjEditBar('scPj', 'orientis.scarichi', SC.edit);
     setText('scaBackTx', NAV_NOMI[navPrev('sca')]);
+  }
+  function smFonti() {
+    return '<p class="sNota"><b>Norma.</b> UNI EN 12056-3:2001, sistemi per l’evacuazione delle acque meteoriche: portata Q = r·A·C, intensità minime e coefficienti di rischio (prospetti 1 e 2), area effettiva con il vento, gronde semicircolari e coefficiente F<sub>L</sub> per gronde lunghe (prospetto 6), pluviali (prospetto 8, Wyly-Eaton con scabrezza 0,25 mm), connessioni di scarico.</p>' +
+      '<p class="sNota"><b>Da dove vengono i valori.</b> Da due fonti pubbliche che riportano la norma e coincidono: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); Onduline, «Teoria e progettazione delle coperture discontinue», cap. 12 (2023). Letti il 10/12/2026. Le formule rifanno le tabelle dei pluviali e delle gronde a meno di qualche punto percentuale.</p>' +
+      '<p class="sNota"><b>Differenza tra le fonti.</b> Onduline elenca anche le intensità 0,035, 0,045 e 0,055: qui ci sono quelle comuni alle due fonti; per un altro valore scrivilo in mm/h.</p>' +
+      '<p class="sNota"><b>Da riscontrare</b> sulla norma originale. Non ancora in app: gronde rettangolari e trapezoidali (coefficienti di altezza e di forma), compluvi e parapetti, bocche di efflusso, coperture piane con bocchettoni, sistemi a depressione (sifonici).</p>' +
+      '<p class="sNota"><b>Pioggia del luogo.</b> La norma non dà un valore per l’Italia: rimanda ai dati locali. Per la pioggia di pochi minuti serve la relazione idrologica o i dati dell’Autorità di bacino.</p>' +
+      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
   function smRender(G) {
     const o = smCalc();
     let h = G + smHtml();
     if (o.q) h += scSaveHtml();
-    h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-3:2001, sistemi per l’evacuazione delle acque meteoriche: portata Q = r·A·C, intensità minime e coefficienti di rischio (prospetti 1 e 2), area effettiva con il vento, gronde semicircolari e coefficiente F<sub>L</sub> per gronde lunghe (prospetto 6), pluviali (prospetto 8, Wyly-Eaton con scabrezza 0,25 mm), connessioni di scarico.</p>' +
-      '<p class="sNota"><b>Da dove vengono i valori.</b> Da due fonti pubbliche che riportano la norma e coincidono: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); Onduline, «Teoria e progettazione delle coperture discontinue», cap. 12 (2023). Letti il 10/12/2026. Le formule rifanno le tabelle dei pluviali e delle gronde a meno di qualche punto percentuale.</p>' +
-      '<p class="sNota"><b>Differenza tra le fonti.</b> Onduline elenca anche le intensità 0,035, 0,045 e 0,055: qui ci sono quelle comuni alle due fonti; per un altro valore scrivilo in mm/h.</p>' +
-      '<p class="sNota"><b>Da riscontrare</b> sulla norma originale. Non ancora in app: gronde rettangolari e trapezoidali (coefficienti di altezza e di forma), compluvi e parapetti, bocche di efflusso, coperture piane con bocchettoni, sistemi a depressione (sifonici).</p>' +
-      '<p class="sNota"><b>Pioggia del luogo.</b> La norma non dà un valore per l’Italia: rimanda ai dati locali. Per la pioggia di pochi minuti serve la relazione idrologica o i dati dell’Autorità di bacino.</p>' +
-      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
+    h += '<h3>Fonti</h3><div class="sCard">' + smFonti() + '</div>';
     scPaint(h, !!o.q);
   }
   // diametro scelto per il tratto corrente: {dn, cap, v} oppure {no: motivo}
@@ -310,18 +318,237 @@
     }
     return h + '</div>';
   }
+  /* ---------- v69: modo guidato, una domanda per schermata ---------- */
+  const SC_GNOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore', m: 'Pluviale e gronda' };
+  // passi del percorso scelto
+  function scSteps() {
+    if (SC.g === 'm') return ['cosa', 'tetto', 'falda', 'pioggia', 'rischio', 'gronda', 'terra', 'ris'];
+    return ['cosa', 'uso', 'app'].concat(SC.t !== 'd' ? ['rip'] : [], SC.t === 'c' ? ['braga'] : [], SC.t === 'o' ? ['pend'] : [], ['ris']);
+  }
+  // si può andare avanti? [sì/no, perché no]
+  function scOk(st) {
+    const M = SC.m;
+    if (st === 'app') return [scCalc().napp > 0, 'Aggiungi almeno un apparecchio con il tasto + per andare avanti.'];
+    if (st === 'pend') return [!!scLin(SC.i, SC.hd), 'Scegli una pendenza tra 0,5 e 5 cm/m.'];
+    if (st === 'tetto') return [M.L > 0 && M.B > 0, 'Scrivi la lunghezza e la larghezza del tetto.'];
+    if (st === 'falda') return [M.pd === 'p' || (M.pd === 'i' && M.H > 0), M.pd === 'i' ? 'Scrivi quanto è alto il colmo sopra la gronda.' : 'Scegli una delle due risposte.'];
+    if (st === 'pioggia') return [M.rv !== null || M.rmm > 0, 'Scegli un valore di pioggia, oppure scrivi quello della relazione idrologica.'];
+    return [true, ''];
+  }
+  // disegno dell'edificio: il tubo che si sta calcolando è colorato
+  function scDraw(part) {
+    const c = (k) => ' class="' + (k === part ? 'on' : 'tb') + '"';
+    return '<svg class="scDr" viewBox="0 0 320 176" role="img" aria-label="Schema: ' + escHtml(SC_GNOM[part] || '') + ' colorato">' +
+      '<path class="hs" d="M8 140 H312 M40 56 V140 H200 V56 M40 97 H200 M28 58 L120 16 L212 58"></path>' +
+      '<path class="hs" d="M56 80 h18 v10 h-18 z M56 123 h18 v10 h-18 z"></path>' +
+      '<path' + c('d') + ' d="M74 88 L170 92 M74 131 L170 135"></path>' +
+      '<path' + c('c') + ' d="M170 24 V152"></path>' +
+      '<path' + c('o') + ' d="M170 152 H296 M288 146 L296 152 L288 158"></path>' +
+      '<path' + c('m') + ' d="M205 58 a8 8 0 0 0 16 0 M216 66 V140 V166 H296"></path>' +
+      '<text x="300" y="156" class="lb">fogna</text></svg>';
+  }
+  const SC_DRN = { d: 'Colorato: il tubo che dagli apparecchi va alla colonna.', c: 'Colorato: la colonna, che scende tra i piani e sale fino al tetto per prendere aria.', o: 'Colorato: il collettore, sotto il piano terra, verso la fogna.', m: 'Colorato: gronda, pluviale e tubo a terra.' };
+  function scStep(st) {
+    const M = SC.m, part = SC.g === 'm' ? 'm' : SC.t;
+    let h = '';
+    if (st === 'cosa') {
+      h += psQ('Che cosa vuoi calcolare?', 'Tocca il tubo che ti serve. Ti farò qualche domanda e alla fine ti dico il diametro.');
+      h += '<div class="sCard psDraw">' + scDraw(part) + '<p class="sNota">' + SC_DRN[part] + '</p></div>';
+      h += '<div class="gdOpts">' + [['d', 'Il tubo di un bagno o di una cucina', 'Porta l’acqua degli apparecchi di un locale fino alla colonna. Si chiama diramazione.'],
+        ['c', 'La colonna che scende tra i piani', 'Il tubo verticale che raccoglie i tubi di tutti i piani. Si chiama colonna di scarico.'],
+        ['o', 'Il tubo sotto l’edificio, verso la fogna', 'Raccoglie le colonne in basso e va alla fogna. Si chiama collettore.'],
+        ['m', 'Il pluviale e la gronda di un tetto', 'Per l’acqua piovana: gronda, pluviale e tubo a terra.']].map((x) => psOpt('data-scw="' + x[0] + '"', x[1], x[2], x[0] === part)).join('') + '</div>';
+      return h;
+    }
+    if (st === 'uso') {
+      h += psQ('In che tipo di edificio è?', 'Serve a capire quanti apparecchi possono scaricare nello stesso momento.');
+      h += '<div class="gdOpts">' + [[0.5, 'Casa, ufficio o locanda', 'Gli apparecchi si usano ogni tanto · K 0,5'], [0.7, 'Ospedale, scuola, ristorante o albergo', 'Si usano spesso · K 0,7'],
+        [1.0, 'Bagni e docce aperti al pubblico', 'Si usano di continuo · K 1,0'], [1.2, 'Laboratorio', 'Uso speciale · K 1,2']].map((x) => psOpt('data-sck="' + x[0] + '"', x[1], x[2], x[0] === SC.k)).join('') + '</div>';
+      h += psCos('k', 'Cos’è K?', 'Non tutti gli apparecchi scaricano insieme: è difficile che in una casa si tirino tutti gli sciacquoni nello stesso secondo. K tiene conto di questo. Più l’edificio è usato, più K è alto e più il tubo viene grande.');
+      h += '<details class="psCos" data-k="sis"><summary>Sistema di scarico: ' + SC_SIS[SC.sis][0] + ' · cambialo solo se sai che serve</summary><div>' +
+        '<div class="stCasi scSis" role="group" aria-label="Sistema">' + SC_SIS.map((x, i) => '<button type="button" data-scs="' + i + '"' + (i === SC.sis ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Sistema ' + x[0] + '</button>').join('') + '</div>' +
+        '<p>' + SC_SIS[SC.sis][1] + '.</p><p>Il sistema dice come sono pensati i tubi in ogni Paese. Gli esempi italiani consultati usano il sistema I.</p></div></details>';
+      return h;
+    }
+    if (st === 'app') {
+      const r = scCalc();
+      h += psQ(SC.t === 'd' ? 'Quali apparecchi scaricano in questo tubo?' : SC.t === 'c' ? 'Quali apparecchi ci sono in un piano?' : 'Quali apparecchi scaricano in una colonna?',
+        SC.t === 'd' ? 'Conta gli apparecchi del bagno o della cucina che finiscono in questo tubo. Tocca + per aggiungerne uno, − per toglierlo.'
+          : SC.t === 'c' ? 'Conta solo quelli di un piano, o di un alloggio. Al passo dopo mi dici quanti piani ci sono.' : 'Conta quelli di una colonna, o di un alloggio. Al passo dopo mi dici quante volte si ripetono.');
+      const RARI = ['lv12', 'orc', 'orv', 'orp', 'p50', 'p70', 'p100'], cnt = SC.n[SC.t] || {}, usati = RARI.some((k) => cnt[k] > 0);
+      const prev = SC.t === 'c' ? ['d', 'del tubo del bagno (diramazione)'] : SC.t === 'o' ? ['c', 'della colonna'] : null;
+      if (prev && Object.keys(SC.n[prev[0]] || {}).some((k) => SC.n[prev[0]][k] > 0)) h += '<button type="button" class="sBtn" data-scp="' + prev[0] + '">' + (r.napp ? 'Rimetti' : 'Copia') + ' gli apparecchi ' + prev[1] + '</button>';
+      h += '<div class="sCard scApp">' + scApp(SC_APP.map((a) => a[0]).filter((k) => RARI.indexOf(k) < 0)) + '</div>';
+      const rari = scApp(RARI);
+      if (rari) h += '<details class="psCos" data-k="rari"' + (usati ? ' open' : '') + '><summary>Altri apparecchi: lavatrici grandi, orinatoi, pozzetti a terra</summary><div class="scApp">' + rari + '</div></details>';
+      h += '<p class="psCnt">' + (r.napp ? 'Hai contato ' + r.napp + (r.napp === 1 ? ' apparecchio.' : ' apparecchi.') : 'Ancora nessun apparecchio.') + '</p>';
+      h += psCos('du', 'Cosa vuol dire «DU»?', 'È l’unità di scarico: quanta acqua manda nel tubo ogni apparecchio, in litri al secondo. Il WC è quello che ne manda di più. L’app somma le DU di tutti gli apparecchi.');
+      return h;
+    }
+    if (st === 'rip') {
+      const r = scCalc();
+      h += psQ(SC.t === 'c' ? 'Quanti piani scaricano in questa colonna?' : 'Quante colonne arrivano a questo collettore?',
+        SC.t === 'c' ? 'Se ogni piano ha gli stessi apparecchi, scrivi quanti piani (o alloggi) ci sono sulla colonna.' : 'Se ogni colonna porta gli stessi apparecchi, scrivi quante colonne (o alloggi) arrivano qui.');
+      h += '<div class="sCard"><div class="pgSup"><button type="button" data-scr="-1" aria-label="Uno in meno">−</button><span><input type="text" inputmode="numeric" id="scRep" value="' + r.rep + '" aria-label="Quante volte"> volte</span><button type="button" data-scr="1" aria-label="Uno in più">+</button></div></div>';
+      h += '<details class="psCos" data-k="qc"><summary>C’è una pompa o uno scarico che va sempre?</summary><div>' +
+        '<label class="pjName"><span>Portata continua o pompata (l/s)</span><input id="scQc" type="text" inputmode="decimal" value="' + (SC.qc[SC.t] ? scN(SC.qc[SC.t], 2) : '') + '" placeholder="0" autocomplete="off"></label>' +
+        '<p>Per esempio una pompa di sollevamento o la condensa di una caldaia che scarica di continuo. Si aggiunge alla portata degli apparecchi. Se non c’è, lascia vuoto.</p></div></details>';
+      return h;
+    }
+    if (st === 'braga') {
+      h += psQ('Come entrano nella colonna i tubi dei piani?', 'Il pezzo che li innesta si chiama braga. Guarda come è fatto, o come lo vuoi mettere.');
+      h += '<div class="gdOpts">' + psOpt('data-scb="sq"', 'A squadra (87,5°)', 'Il tubo del piano entra quasi ad angolo retto', SC.br === 'sq') + psOpt('data-scb="an"', 'Ad angolo (45°)', 'Il tubo entra inclinato: fa passare più acqua', SC.br === 'an') + '</div>';
+      h += psCos('br', 'Cos’è la braga?', 'È il raccordo a forma di T o di Y che unisce il tubo del piano alla colonna. Se non lo sai ancora, lascia «a squadra»: è il caso più prudente, perché fa passare meno acqua.');
+      return h;
+    }
+    if (st === 'pend') {
+      h += psQ('Quanto pende il collettore?', 'Ogni metro di tubo, di quanti centimetri scende verso la fogna. 1 cm/m è uguale all’1%.');
+      h += '<div class="sCard"><div class="pgSup"><button type="button" data-sci="-0.5" aria-label="Pendenza minore">−</button><span><input type="text" inputmode="decimal" id="scI" value="' + scN(SC.i, 1) + '" aria-label="Pendenza in centimetri al metro"> cm/m</span><button type="button" data-sci="0.5" aria-label="Pendenza maggiore">+</button></div>' +
+        '<p class="sNota">Puoi scegliere da 0,5 a 5 cm/m: è quello che copre la tabella.</p></div>';
+      h += '<details class="psCos" data-k="hd"><summary>Quanto può essere pieno il tubo: ' + (SC.hd === 0.7 ? '70%' : '50%') + '</summary><div>' +
+        '<div class="stCasi" role="group" aria-label="Riempimento">' + [[0.5, 'Al 50%'], [0.7, 'Al 70%']].map((b) => '<button type="button" data-sch2="' + b[0] + '"' + (b[0] === SC.hd ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + '</button>').join('') + '</div>' +
+        '<p>Il tubo non va mai riempito tutto: resta spazio per l’aria. Al 50% è più prudente; la fonte riporta tutte e due le tabelle.</p></div></details>';
+      return h;
+    }
+    if (st === 'tetto') {
+      h += psQ('Quanto è grande il tetto che scarica in questo pluviale?', 'Se il tetto ha più pluviali, misura solo la parte che finisce in questo. Per gli altri fai un altro calcolo.');
+      h += '<div class="sCard"><svg class="scDr scRoof" viewBox="0 0 320 120" aria-hidden="true"><path class="hs" d="M40 20 H280 V90 H40 Z"></path><path class="on" d="M40 96 H280"></path><path class="tb" d="M40 20 H280"></path>' +
+        '<text x="160" y="112" class="lb" text-anchor="middle">L · lungo la gronda</text><path class="ar" d="M292 20 V90"></path><text x="300" y="58" class="lb">B</text><text x="160" y="14" class="lb" text-anchor="middle">colmo</text></svg>' +
+        '<div class="smGr">' + smIn('smL', M.L, 'L · lunghezza della gronda', 'm') + smIn('smB', M.B, 'B · dalla gronda al colmo, vista dall’alto', 'm') + '</div>' +
+        '<p class="sNota">Misure in pianta, come sulla tavola: non lungo la falda inclinata.</p></div>';
+      return h;
+    }
+    if (st === 'falda') {
+      h += psQ('Il tetto è inclinato?', 'Se è inclinato, il vento può spingere la pioggia contro la falda e il tetto ne raccoglie di più.');
+      h += '<div class="gdOpts">' + psOpt('data-scpd="p"', 'No, è piano', 'Terrazzo o tetto quasi orizzontale', M.pd === 'p') + psOpt('data-scpd="i"', 'Sì, è a falda', 'Ti chiedo quanto è alto il colmo', M.pd === 'i') + '</div>';
+      if (M.pd === 'i') {
+        h += '<div class="sCard"><div class="smGr">' + smIn('smH', M.H, 'H · altezza del colmo sopra la gronda', 'm') + '</div>' +
+          '<p class="sNota">Come conto la pioggia?</p><div class="gdOpts">' + [['b', 'Cade dritta', 'Conto il tetto visto dall’alto: A = L × B'], ['v', 'Con vento, inclinata di 26°', 'Si aggiunge mezza altezza: A = L × (B + H/2)'], ['t', 'Perpendicolare alla falda', 'Conto il tetto vero, inclinato: A = L × falda']]
+            .map((x) => psOpt('data-sma="' + x[0] + '"', x[1], x[2], x[0] === M.ar)).join('') + '</div></div>';
+        h += psCos('vt', 'Quale scelgo?', 'La norma fa scegliere al progettista. Senza vento è il caso più semplice; con vento il tetto raccoglie più acqua e il risultato è più prudente.');
+      }
+      h += '<details class="psCos" data-k="par"><summary>C’è un muro più alto che butta acqua su questo tetto?</summary><div>' + '<div class="smGr">' + smIn('smP', M.par, 'Superficie del muro', 'm²') + '</div>' +
+        '<p>Con il vento la pioggia colpisce il muro e scende sul tetto. Se ne conta metà. Se non c’è, lascia vuoto.</p></div></details>';
+      return h;
+    }
+    if (st === 'pioggia') {
+      h += psQ('Quanta pioggia devo considerare?', 'È la pioggia più forte che il tetto deve smaltire, in litri al secondo per ogni metro quadro. Sotto c’è anche in millimetri all’ora.');
+      h += '<div class="sCard"><div class="smR">' + SM_R.map((v, i) => '<button type="button" data-smr="' + i + '"' + (i === M.rv && !(M.rmm > 0) ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + scN(v, 3) + '</b><span>' + Math.round(v * 3600) + ' mm/h</span></button>').join('') + '</div></div>';
+      h += psCos('pg', 'Quale scelgo?', 'La norma non dà un valore per l’Italia: va scelto dal progettista, o preso dai dati del luogo. Una volta si usava 0,030; alcuni regolamenti locali chiedono 0,050 e oltre. Se il Comune o il gestore della fogna dà un valore, usa quello.');
+      h += '<details class="psCos" data-k="rmm"' + (M.rmm > 0 ? ' open' : '') + '><summary>Ho il valore della relazione idrologica</summary><div><div class="smGr">' + smIn('smM', M.rmm, 'Pioggia di progetto', 'mm/h') + '</div>' +
+        '<p>Serve la pioggia di pochi minuti. Scrivendo un valore qui, sostituisce la scelta sopra e il passo del rischio si salta: il rischio è già nel tempo di ritorno.</p></div></details>';
+      return h;
+    }
+    if (st === 'rischio' && SC.m.rmm > 0 && SC.m.rv === null) {
+      h += psQ('Il rischio è già compreso', 'Hai scritto la pioggia della relazione idrologica: il rischio sta già nel tempo di ritorno scelto lì. Qui non c’è niente da scegliere: vai avanti.');
+      return h;
+    }
+    if (st === 'rischio') {
+      h += psQ('Cosa succede se la gronda trabocca?', 'Più il danno sarebbe grave, più pioggia si mette in conto: il valore che hai scelto si moltiplica per questo numero.');
+      h += '<div class="gdOpts">' + SM_FR.map((x) => psOpt('data-smf="' + x[0] + '"', x[1] + ' · × ' + scN(x[0], 1), x[2], x[0] === M.fr)).join('') + '</div>';
+      h += psCos('fr', 'Gronda esterna o interna?', 'Esterna: sta fuori dal muro, e se trabocca l’acqua cade fuori. Interna: sta dentro il perimetro dell’edificio, per esempio tra due falde o dietro un parapetto; se trabocca, l’acqua entra in casa.');
+      return h;
+    }
+    if (st === 'gronda') {
+      h += psQ('Com’è fatta la gronda?', 'Due cose: dove scarica nel pluviale e quanto pende.');
+      h += '<div class="gdOpts">' + psOpt('data-smb="e"', 'Il bocchettone è in fondo', 'Tutta l’acqua corre verso un capo', M.boc === 'e') + psOpt('data-smb="c"', 'Il bocchettone è al centro', 'L’acqua arriva dai due lati: ogni metà porta metà acqua', M.boc === 'c') + '</div>';
+      h += '<p class="psSub">Quanto pende la gronda verso il bocchettone?</p><div class="sCard"><div class="smR smG">' + SM_GP.map((v) => '<button type="button" data-smg="' + v + '"' + (v === M.gp ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + (v ? v + ' mm/m' : '0–3 mm/m') + '</b></button>').join('') + '</div></div>';
+      h += psCos('bc', 'Cos’è il bocchettone?', 'È il foro sul fondo della gronda dove l’acqua entra nel pluviale. Se non sai la pendenza, lascia 0–3 mm/m: è il caso più prudente.');
+      return h;
+    }
+    if (st === 'terra') {
+      h += psQ('Quanto pende il tubo a terra?', 'È il tubo orizzontale che porta l’acqua dal piede del pluviale al pozzetto o alla fogna. Ogni metro, di quanti centimetri scende?');
+      h += '<div class="sCard"><div class="pgSup"><button type="button" data-smi="-0.5" aria-label="Pendenza minore">−</button><span><input type="text" inputmode="decimal" id="smI" value="' + scN(M.ic, 1) + '" aria-label="Pendenza in centimetri al metro"> cm/m</span><button type="button" data-smi="0.5" aria-label="Pendenza maggiore">+</button></div>' +
+        '<p class="sNota">1 cm/m è uguale all’1%. Puoi scegliere da 0,5 a 5 cm/m.</p></div>';
+      return h;
+    }
+    return h;
+  }
+  // ultimo passo: il risultato
+  function scRis() {
+    let h = '';
+    if (SC.g === 'm') {
+      const M = SC.m, o = smCalc();
+      if (!o.q) return psQ('Manca qualcosa', 'Torna indietro e completa le misure del tetto e la pioggia.');
+      h += psQ('Ecco il risultato', 'Per il tetto di ' + scN(o.A, 1) + ' m² che scarica in questo pluviale.');
+      h += '<div class="sCard psRis"><div class="pgBig"><span>Pluviale</span><b>Ø int. ' + o.pl + ' <small>mm</small></b><span>' + (o.plCap ? 'Porta fino a ' + scN(o.plCap, 1) + ' l/s' : 'Oltre la tabella: diametro dalla formula di Wyly-Eaton') + '</span></div>' +
+        (o.g.ok ? '<div class="sKv"><span>Gronda semicircolare, diametro minimo</span><b>' + Math.ceil(o.g.d) + ' mm</b></div>' : '<p class="sNota"><b>Gronda troppo lunga</b> per la tabella: aggiungi un bocchettone.</p>') +
+        '<div class="sKv"><span>Tubo a terra</span><b>' + (o.cn ? scDN(o.cn.dn) : 'oltre la tabella') + '</b></div>' +
+        '<div class="sKv"><span>Acqua da smaltire</span><b>' + scN(o.q, 2) + ' l/s</b></div>' +
+        (o.pl > 200 ? '<p class="sNota"><b>Pluviale molto grande:</b> conviene dividere il tetto su più pluviali e fare un calcolo per ciascuno.</p>' : '') +
+        '<p class="sNota">Il pluviale è dato come diametro <b>interno</b>. Il tubo a terra non è mai meno di DN 100 né meno del pluviale.</p></div>';
+      h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
+        '<div class="sKv"><span>Area del tetto A' + (M.par ? ' (con metà muro)' : '') + '</span><b>' + scN(o.A, 1) + ' m²</b></div>' +
+        '<div class="sKv"><span>Pioggia di progetto r' + (M.rv !== null && !(M.rmm > 0) ? ' = ' + scN(SM_R[M.rv], 3) + ' × ' + scN(M.fr, 1) : '') + '</span><b>' + scN(o.r, 4) + ' l/(s·m²)</b></div>' +
+        '<div class="sKv"><span>Q = r × A</span><b>' + scN(o.q, 2) + ' l/s</b></div>' +
+        (o.g.ok ? '<div class="sKv"><span>Gronda: sezione ' + (o.g.lw > 50 ? ', lunga (F<sub>L</sub> ' + scN(o.g.fl, 2) + ')' : ', corta') + '</span><b>' + Math.round(o.g.ae).toLocaleString('it-IT') + ' mm²</b></div>' : '') +
+        (o.cn ? '<div class="sKv"><span>Tubo a terra pieno al 70%, pendenza ' + scN(M.ic, 1) + ' cm/m</span><b>fino a ' + scN(o.cn.q, 1) + ' l/s</b></div>' : '') +
+        '<p>Il pluviale è scelto dalla tabella della norma con il tubo pieno al ' + (M.f === 0.2 ? '20' : '33') + '%. Per la gronda: Q<sub>L</sub> = 0,9 × 2,78·10⁻⁵ × A<sub>E</sub><sup>1,25</sup>, con scarico libero al bocchettone.</p></div></details>';
+      h += '<details class="psCos" data-k="f"><summary>Riempimento del pluviale: ' + (M.f === 0.2 ? '20%' : '33%') + '</summary><div><div class="stCasi" role="group" aria-label="Riempimento del pluviale">' +
+        [[0.33, 'Al 33%'], [0.2, 'Al 20%']].map((x) => '<button type="button" data-smp="' + x[0] + '"' + (x[0] === M.f ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>' +
+        '<p>Si usa il 33%, salvo regolamenti che chiedano un valore tra 20% e 33%. Con il 20% il pluviale viene più grande.</p></div></details>';
+      h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">Se acque piovane e nere vanno nello stesso tubo, i pluviali vogliono il sifone. Gronde rettangolari o trapezoidali: non ancora in app.</p></div>';
+      h += scSaveHtml();
+      h += '<details class="psCos" data-k="fo"><summary>Da dove vengono i numeri</summary><div>' + smFonti() + '</div></details>';
+      return h;
+    }
+    const r = scCalc(), pk = scPick(r), ang = SC.br === 'an';
+    h += psQ(pk.dn ? 'Ecco il risultato' : 'Il tubo non sta nella tabella', pk.dn ? 'Il diametro più piccolo che porta tutta l’acqua di questo tubo.' : 'Leggi qui sotto cosa puoi fare.');
+    h += '<div class="sCard psRis">';
+    if (pk.dn) {
+      const sub = SC.t === 'd' ? (pk.row && pk.row[2] === 'nowc' ? 'Senza ventilazione · solo senza WC' : pk.row && pk.row[2] === 'wc2' ? 'Senza ventilazione · al massimo due WC' : pk.row && pk.row[2] === 'wc1' ? 'Senza ventilazione · al massimo un WC' : 'Senza ventilazione')
+        : SC.t === 'c' ? 'Con ventilazione primaria · braga ' + (ang ? 'ad angolo' : 'a squadra') : 'Pendenza ' + scN(SC.i, 1) + ' cm/m · pieno al ' + (SC.hd === 0.7 ? '70' : '50') + '%';
+      h += '<div class="pgBig"><span>' + SC_GNOM[SC.t] + '</span><b>' + scDN(pk.dn) + '</b><span>' + sub + '</span></div>' +
+        '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div><div class="sKv"><span>Questo tubo porta fino a</span><b>' + scN(pk.cap, SC.t === 'c' || SC.t === 'o' ? 1 : 2) + ' l/s</b></div>' +
+        (SC.t === 'o' && pk.v ? '<div class="sKv"><span>Velocità dell’acqua</span><b>circa ' + scN(pk.v, 1) + ' m/s</b></div>' : '');
+      if (SC.t === 'c' && pk.min && pk.dn === pk.min && pk.cap - r.q > 0.3) h += '<p class="sNota">Con i WC collegati la colonna non può essere più piccola di DN ' + pk.min + ': per la sola acqua basterebbe meno.</p>';
+    } else {
+      h += '<p class="sNota">' + (SC.t === 'd' ? (SC_DIR[SC.sis] ? 'Troppa acqua per un solo tubo senza ventilazione. Dividi gli apparecchi su più tubi, o prevedi un tubo ventilato (non ancora in app).' : 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella di questi tubi non è ancora in app.')
+        : SC.t === 'c' ? 'Troppa acqua per una colonna con sola ventilazione primaria. Servono più colonne o la ventilazione secondaria (non ancora in app).'
+        : pk.no === 'pendenza fuori tabella' ? 'La pendenza è fuori tabella: scegli tra 0,5 e 5 cm/m.' : 'Troppa acqua anche per il DN 300 a questa pendenza: aumenta la pendenza o dividi su più collettori.') + '</p>' +
+        '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div>';
+    }
+    h += '</div>';
+    // regole da rispettare
+    if (SC.t === 'd' && pk.dn) {
+      const D = SC_DIR[SC.sis];
+      h += '<p class="psSub">Regole per questo tubo</p><div class="sCard">' + D.lim.map((l) => '<div class="sKv"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') +
+        '<p class="sNota">Se il tubo non rispetta queste regole serve la ventilazione, con altre tabelle (non ancora in app).' + (r.wc && pk.dn < 100 ? ' Con un WC su un tubo sotto DN 100: nessun altro apparecchio collegato entro 1 m sopra il raccordo.' : '') + '</p></div>';
+    }
+    if (SC.t === 'c') h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">Colonne più alte di 10 m con sola ventilazione primaria: in basso si forma una zona con pressione più alta, fino a circa 5 m. Gli apparecchi dei piani bassi vanno scaricati a parte.</p></div>';
+    if (SC.t === 'o' && pk.dn) h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">La tabella dei collettori parte da DN 100.</p></div>';
+    h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
+      '<div class="sKv"><span>Somma delle DU' + (r.rep > 1 ? ' (× ' + r.rep + ')' : '') + '</span><b>' + scN(r.sum, 1) + ' l/s</b></div>' +
+      '<div class="sKv"><span>Q<sub>ww</sub> = K × √ΣDU = ' + scN(SC.k, 1) + ' × √' + scN(r.sum, 1) + '</span><b>' + scN(r.qww, 2) + ' l/s</b></div>' +
+      (r.qc ? '<div class="sKv"><span>Più pompa o scarico continuo</span><b>' + scN(r.qc, 2) + ' l/s</b></div>' : '') +
+      '<div class="sKv"><span>Apparecchio più grande</span><b>' + scN(r.max, 1) + ' l/s</b></div>' +
+      '<p>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande, perché la formula darebbe di meno.' : 'Vale il risultato della formula.') + ' Poi l’app prende dalla tabella della norma il primo diametro che porta almeno questa acqua. Sistema ' + SC_SIS[SC.sis][0] + '.</p></div></details>';
+    h += scSaveHtml();
+    h += '<details class="psCos" data-k="fo"><summary>Da dove vengono i numeri</summary><div>' + scFonti() + '</div></details>';
+    return h;
+  }
+  function scGuide() {
+    const L = scSteps();
+    if (L.indexOf(SC.gs) < 0) SC.gs = 'cosa';
+    const i = L.indexOf(SC.gs), st = SC.gs, part = SC.g === 'm' ? 'm' : SC.t;
+    let h = psModo() + (st === 'cosa' ? psTop(1, 0, '') : psTop(i + 1, L.length, SC_GNOM[part]));
+    h += st === 'ris' ? scRis() : scStep(st);
+    const ok = scOk(st);
+    h += psNav({ back: i > 0, next: ok[0], why: ok[1], nextTx: st === 'ris' ? 'Calcola un altro tubo' : 'Avanti' });
+    scPaint(h, st === 'ris');
+  }
   const scEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const SC_NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
   const scDef = () => SC.g === 'm' ? 'Pluviale · ' + scN(SC.m.L || 0, 1) + ' × ' + scN(SC.m.B || 0, 1) + ' m' : SC_NOM[SC.t] + ' · sistema ' + SC_SIS[SC.sis][0];
   // riapre un calcolo salvato (Progetto, Archivio)
   function scLoadRec(x) {
-    if (x.t === 'm') { SC.g = 'm'; SC.m = Object.assign({}, SM0, x.m || {}); SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave(); return; }
+    if (x.t === 'm') { SC.g = 'm'; SC.m = Object.assign({}, SM0, x.m || {}); if (!SC.m.pd) SC.m.pd = SC.m.H > 0 ? 'i' : 'p'; SC.gs = x.id ? 'ris' : 'cosa'; SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave(); return; }
     SC.g = 'r';
     const t = x.t === 'c' || x.t === 'o' ? x.t : 'd';
     SC.t = t; SC.sis = x.sis >= 0 && x.sis <= 3 ? x.sis : 0; SC.k = [0.5, 0.7, 1.0, 1.2].indexOf(x.k) >= 0 ? x.k : 0.5; SC.br = x.br === 'an' ? 'an' : 'sq';
     SC.i = x.i >= 0.5 && x.i <= 5 ? x.i : 2; SC.hd = x.hd === 0.7 ? 0.7 : 0.5;
     SC.n[t] = Object.assign({}, x.app || {}); SC.rep[t] = x.rep > 0 ? x.rep : 1; SC.qc[t] = x.qc > 0 ? x.qc : 0;
-    SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave();
+    SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; SC.gs = x.id ? 'ris' : 'cosa'; scSave();
   }
   window.scLoadRec = scLoadRec;
   function scOpen() {
@@ -358,6 +585,22 @@
     }
     if (b.id === 'scNew' && SC.g === 'm') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.m = Object.assign({}, SM0); SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
     if (b.id === 'scNew') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.n[SC.t] = {}; SC.rep[SC.t] = 1; SC.qc[SC.t] = 0; SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
+    if (d.psesp) { psSetEsp(d.psesp === '1'); scRender(); $('sca').scrollTop = 0; return; }
+    if (d.psgo) {
+      const L = scSteps(), i = Math.max(0, L.indexOf(SC.gs));
+      if (+d.psgo > 0) {
+        if (SC.gs === 'ris') { SC.gs = 'cosa'; SC.edit = null; SC.nm = ''; }
+        else { if (!scOk(SC.gs)[0]) return; SC.gs = L[Math.min(L.length - 1, i + 1)]; }
+      } else SC.gs = L[Math.max(0, i - 1)];
+      scSave(); scRender(); $('sca').scrollTop = 0; return;
+    }
+    if (d.scw) {
+      const g = d.scw === 'm' ? 'm' : 'r';
+      if (SC.g !== g || (g === 'r' && SC.t !== d.scw)) { SC.edit = null; SC.nm = ''; }
+      SC.g = g; if (g === 'r') SC.t = d.scw;
+      SC.gs = scSteps()[1]; scSave(); scRender(); $('sca').scrollTop = 0; return;
+    }
+    if (d.scpd) { SC.m.pd = d.scpd; if (d.scpd === 'p') { SC.m.H = 0; SC.m.ar = 'b'; } scSave(); scRender(); return; }
     if (d.scg) { if (SC.g !== d.scg) { SC.g = d.scg; SC.edit = null; SC.nm = ''; } scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.sma) { SC.m.ar = d.sma; scSave(); scRender(); return; }
     if (d.smr !== undefined) { SC.m.rv = SC.m.rv === +d.smr ? null : +d.smr; SC.m.rmm = 0; scSave(); scRender(); return; }
@@ -376,7 +619,16 @@
     if (d.scp) { SC.n[SC.t] = Object.assign({}, SC.n[d.scp]); scSave(); scRender(); return; }
     if (d.sn) { const c = SC.n[SC.t] || (SC.n[SC.t] = {}); c[d.sn] = Math.max(0, Math.min(99, (c[d.sn] || 0) + +d.sd)); if (!c[d.sn]) delete c[d.sn]; scSave(); scRender(); }
   });
-  $('scaBody').addEventListener('input', (e) => { if (e.target.id === 'scNm') { SC.nm = e.target.value; scSave(); } });
+  $('scaBody').addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (id === 'scNm') { SC.nm = e.target.value; scSave(); return; }
+    if (PS.esp || ['smL', 'smB', 'smH', 'smM'].indexOf(id) < 0) return;
+    const v = scNum(e.target.value), k = { smL: 'L', smB: 'B', smH: 'H', smM: 'rmm' }[id];
+    SC.m[k] = v && v > 0 ? v : 0;
+    if (id === 'smM' && SC.m.rmm) SC.m.rv = null;
+    scSave();
+    const ok = scOk(SC.gs); psNavSet($('scaBody'), ok[0], ok[1]);
+  });
   // «Salva come nuovo» e «Apri ›» nella riga del progetto
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#scPj [data-pe]'); if (!b) return;
@@ -396,5 +648,7 @@
     else if (id === 'smM') { SC.m.rmm = v && v > 0 ? Math.min(1000, v) : 0; if (SC.m.rmm) SC.m.rv = null; }
     else if (id === 'smI') SC.m.ic = v ? Math.max(0.5, Math.min(5, Math.round(v * 10) / 10)) : SC.m.ic;
     else return;
-    scSave(); scRender();
+    scSave();
+    // nel modo guidato non si ridisegna: il tocco su «Avanti» subito dopo aver scritto deve arrivare al tasto
+    if (PS.esp) scRender(); else { const ok = scOk(SC.gs); psNavSet($('scaBody'), ok[0], ok[1]); }
   });
