@@ -79,7 +79,11 @@
   }
   $('lyFr').addEventListener('click', (e) => { e.stopPropagation(); S.lyFr = !S.lyFr; saveSettings(); lyUpdate(); });
   $('lyAl').addEventListener('click', (e) => { e.stopPropagation(); S.lyAl = !S.lyAl; saveSettings(); lyUpdate(); });
-  $('lyCone').addEventListener('click', (e) => { e.stopPropagation(); S.coneOff = !S.coneOff; saveSettings(); lyUpdate(); });
+  $('lyCone').addEventListener('click', (e) => {
+    e.stopPropagation(); S.coneOff = !S.coneOff; saveSettings(); lyUpdate();
+    // v66: acceso il cono, un avviso breve (come gli altri) dice cosa mostra
+    if (!S.coneOff) { const t = 'Cono giallo: dove guarda la fotocamera. La fascia azzurra è l’incertezza della bussola.'; delete MH.seen[t]; mapHint(t); }
+  });
   setInterval(() => { if (tabNow() === 'mappa') lyUpdate(); }, 1500);
 
   // Classe di pericolosità nel punto: si cerca «P1…P4» o «AA» (aree di attenzione) nella risposta del servizio
