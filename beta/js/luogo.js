@@ -262,13 +262,7 @@
     el.innerHTML = h; el.dataset.h = h;
     el.querySelectorAll('details.cd').forEach((d, i) => { if (st[i] !== undefined) d.open = st[i]; });
   }
-  // tasto «i»: le schede «Come funziona» arrivano al passo 6
-  $('lsub').addEventListener('click', (e) => {
-    const b = e.target.closest('.iBtn');
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation(); haptic();
-    toast('Scheda «Come funziona»: in arrivo nelle prossime versioni.', 2500);
-  });
+  // tasto «i»: dal v76 le schede «Come funziona» sono in js/schede-i.js
 
   // interruttori: tipo di intervento (requisiti minimi) e scenario climatico
   const DMV = { k: 'riq' };

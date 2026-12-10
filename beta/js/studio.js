@@ -224,7 +224,6 @@
       if (k === 'note') { pjOpenHere(true); return; }
       if (k === 'pj') { pjOpen(a.dataset.id); return; }
     }
-    if (e.target.closest('#stProj .iBtn')) { haptic(); toast('Scheda «Come funziona»: in arrivo nelle prossime versioni.', 2500); }
   });
   $('stShare').addEventListener('click', () => $('luShare').click());
   $('stProf').addEventListener('click', () => toast('Profilo: in arrivo nelle prossime versioni.', 2500));
