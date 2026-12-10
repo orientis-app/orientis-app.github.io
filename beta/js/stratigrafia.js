@@ -77,6 +77,7 @@
     setText('sCap', ST.cap ? 'Massimo 6 strati per questo elemento. Togline uno prima di aggiungerne altri.' : '');
     $('sCap').hidden = !ST.cap;
     stGuide(U, lim, ok, s);
+    if (typeof stCosti === 'function') stCosti(s);
   }
 
   /* ---------- v52 (fase 3): sezione in scala, interattiva (dalla tavola «Stratigrafia») ----------
@@ -156,7 +157,7 @@
   function stSave() {
     const s = stState();
     const u = stF(s.U, 2);
-    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10) };
+    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10), co: ST.co ? { A: ST.co.A, posa: ST.co.posa } : null };
     const id = pjSaveItem('orientis.stratigrafie', rec, ST.edit);
     if (id) ST.edit = id;
   }
@@ -426,7 +427,7 @@
   Object.assign(ST, { gs: 'el', tpOk: false });
   const SG_EL = { Parete: ['Una parete esterna', 'Il muro che separa l’interno dall’esterno'], Solaio: ['Un solaio', 'Orizzontale: sopra il pavimento, sotto il soffitto'],
     Copertura: ['Il tetto', 'La copertura sopra l’ultimo piano, a falde o piana'], Controterra: ['Il pavimento contro terra', 'Il pavimento appoggiato sul terreno'] };
-  const SG_PARTI = ['sPj', 'sEl', 'sTipo', 'sDraw', 'sRes', 'sLayHead', 'sLay', 'sCap', 'sAdd', 'sB', 'sSave', 'sNote'];
+  const SG_PARTI = ['sPj', 'sEl', 'sTipo', 'sDraw', 'sRes', 'sLayHead', 'sLay', 'sCap', 'sAdd', 'sB', 'sCo', 'sSave', 'sNote'];
   function stSteps() {
     return ['el', 'tipo', 'strati'].concat(ST.el === 'Controterra' ? ['terra'] : [], ST.el === 'Parete' && ST.tipo === 'A' ? ['esp'] : [], ['ris']);
   }
@@ -445,7 +446,7 @@
     const L = stSteps();
     if (L.indexOf(ST.gs) < 0) ST.gs = 'el';
     const st = ST.gs, i = L.indexOf(st);
-    const vis = { strati: ['sDraw', 'sLayHead', 'sLay', 'sCap', 'sAdd'], terra: ['sB'], ris: ['sPj', 'sRes', 'sSave', 'sNote'].concat(ST.el === 'Parete' || ST.el === 'Copertura' ? ['sB'] : []) }[st] || [];
+    const vis = { strati: ['sDraw', 'sLayHead', 'sLay', 'sCap', 'sAdd'], terra: ['sB'], ris: ['sPj', 'sRes', 'sCo', 'sSave', 'sNote'].concat(ST.el === 'Parete' || ST.el === 'Copertura' ? ['sB'] : []) }[st] || [];
     SG_PARTI.forEach((id) => $(id).classList.toggle('gdOff', vis.indexOf(id) < 0));
     let h = psModo() + (st === 'el' ? psTop(1, 0, '') : psTop(i + 1, L.length, SG_EL[ST.el][0]));
     if (st === 'el') {

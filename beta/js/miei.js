@@ -80,7 +80,7 @@
       const x = lsGet('orientis.stratigrafie')[+o.dataset.open];
       if (!x || !ST.base[x.el]) return;
       ST.all = stAll();
-      ST.el = x.el; ST.tipo = x.tipo === 'A' ? 'A' : 'B'; ST.tpOk = true; ST.gs = 'ris';
+      ST.el = x.el; ST.tipo = x.tipo === 'A' ? 'A' : 'B'; ST.tpOk = true; ST.gs = 'ris'; if (ST.co) ST.co = { A: x.co && x.co.A || '', posa: x.co && x.co.posa || null, ov: {}, off: {}, sent: '' };
       ST.mat[x.el] = (x.ids || []).filter((id) => ST.all[id]); ST.th[x.el] = (x.th || []).slice(0, ST.mat[x.el].length); ST.sel[x.el] = 0;
       if (!ST.mat[x.el].length) { delete ST.mat[x.el]; delete ST.th[x.el]; }
       miClose(); $('gal').hidden = true; navGo('strat'); return;

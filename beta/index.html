@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Orientis">
 <meta name="theme-color" content="#000000">
 <title>Orientis – beta</title>
-<link rel="apple-touch-icon" href="icon-180.png?v=72">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=72">
-<link rel="manifest" href="manifest.webmanifest?v=72">
-<link rel="stylesheet" href="css/stile.css?v=72">
+<link rel="apple-touch-icon" href="icon-180.png?v=73">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=73">
+<link rel="manifest" href="manifest.webmanifest?v=73">
+<link rel="stylesheet" href="css/stile.css?v=73">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -60,7 +60,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v72 · Guida con spiegazioni «?», Fotovoltaico, Stratigrafia, Obbligo e Scarichi passo passo</span><span class="ver" id="verDim"></span></div>
+        <div class="hmVer"><span class="ver">Beta v73 · Costi della Stratigrafia; Guida con «?»; strumenti passo passo</span><span class="ver" id="verDim"></span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -515,6 +515,7 @@
     <p id="sCap" class="sCap" hidden></p>
     <button type="button" id="sAdd" class="sBtn">+ Aggiungi uno strato</button>
     <div id="sB"></div>
+    <div id="sCo"></div>
     <button type="button" id="sSave" class="sBtn pri">Salva nel progetto</button>
     <p class="sNota" id="sNote">Materiali: libreria TerMus della relazione di Grottaminarda (amianto escluso) e valori di prodotto. Quelli in ambra sono da riscontrare con la norma. Limiti: DM 28/10/2025, Appendici A e B, tabelle 1–3, zona E, verificati il 15/11/2026.</p>
     <div id="sGn"></div>
@@ -567,35 +568,37 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=72"></script>
-<script src="dati/norme.js?v=72"></script>
+<script src="dati/declinazione.js?v=73"></script>
+<script src="dati/norme.js?v=73"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=72"></script>
-<script src="js/rilievo.js?v=72"></script>
-<script src="js/dati-luogo.js?v=72"></script>
-<script src="js/sensori.js?v=72"></script>
-<script src="js/mappa.js?v=72"></script>
-<script src="js/orientamento.js?v=72"></script>
-<script src="js/disegno.js?v=72"></script>
-<script src="js/foto.js?v=72"></script>
-<script src="js/struttura.js?v=72"></script>
-<script src="js/vincoli-sito.js?v=72"></script>
-<script src="js/fotovoltaico.js?v=72"></script>
-<script src="dati/materiali.js?v=72"></script>
-<script src="js/studio.js?v=72"></script>
-<script src="js/passi.js?v=72"></script>
-<script src="js/stratigrafia.js?v=72"></script>
-<script src="dati/impianto.js?v=72"></script>
-<script src="js/miei.js?v=72"></script>
-<script src="dati/fv-esempi.js?v=72"></script>
-<script src="js/impianto.js?v=72"></script>
-<script src="js/avvio.js?v=72"></script>
-<script src="js/luogo.js?v=72"></script>
-<script src="js/guida.js?v=72"></script>
-<script src="js/archivio.js?v=72"></script>
-<script src="js/profilo.js?v=72"></script>
-<script src="js/progetti.js?v=72"></script>
-<script src="js/costi.js?v=72"></script>
-<script src="js/scarichi.js?v=72"></script>
+<script src="js/base.js?v=73"></script>
+<script src="js/rilievo.js?v=73"></script>
+<script src="js/dati-luogo.js?v=73"></script>
+<script src="js/sensori.js?v=73"></script>
+<script src="js/mappa.js?v=73"></script>
+<script src="js/orientamento.js?v=73"></script>
+<script src="js/disegno.js?v=73"></script>
+<script src="js/foto.js?v=73"></script>
+<script src="js/struttura.js?v=73"></script>
+<script src="js/vincoli-sito.js?v=73"></script>
+<script src="js/fotovoltaico.js?v=73"></script>
+<script src="dati/materiali.js?v=73"></script>
+<script src="js/studio.js?v=73"></script>
+<script src="js/passi.js?v=73"></script>
+<script src="js/stratigrafia.js?v=73"></script>
+<script src="dati/impianto.js?v=73"></script>
+<script src="js/miei.js?v=73"></script>
+<script src="dati/fv-esempi.js?v=73"></script>
+<script src="js/impianto.js?v=73"></script>
+<script src="js/avvio.js?v=73"></script>
+<script src="js/luogo.js?v=73"></script>
+<script src="js/guida.js?v=73"></script>
+<script src="js/archivio.js?v=73"></script>
+<script src="js/profilo.js?v=73"></script>
+<script src="js/progetti.js?v=73"></script>
+<script src="js/costi.js?v=73"></script>
+<script src="dati/legami-costi.js?v=73"></script>
+<script src="js/costi-strat.js?v=73"></script>
+<script src="js/scarichi.js?v=73"></script>
 </body>
 </html>

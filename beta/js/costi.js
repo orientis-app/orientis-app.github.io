@@ -56,6 +56,7 @@
       CS.D = D;
     } catch (e) { CS.err = 'Non riesco a caricare il prezzario: ' + (typeof describeError === 'function' ? describeError(e) : e.message) + '.'; }
     CS.busy = false; csRender();
+    if (typeof skAfter === 'function') skAfter();
   }
   const csV = (c) => CS.D && CS.D.byC[c] !== undefined ? CS.D.voci[CS.D.byC[c]] : null;
   // ore di manodopera per unità, per qualifica (solo le risorse RU in ore), dall'analisi della voce

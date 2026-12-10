@@ -2387,3 +2387,27 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 /* v72: «?» nella Guida all'intervento */
 .gdCosW { display: flex; flex-direction: column; gap: 8px; }
 .gdCosW .cdT { padding: 0 4px; }
+
+/* v73: «Quanto costa» nella Stratigrafia */
+#sCo { display: flex; flex-direction: column; gap: 8px; }
+#sCo:empty { display: none; }
+.skCard { gap: 10px; }
+.skPosa { display: flex; flex-direction: column; gap: 6px; }
+.skPosa > span { font-size: 13px; color: var(--tx2); }
+.skRw { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 0.5px solid var(--line); }
+.skRw.off .skTop b, .skRw.off .skTop em { color: var(--tx2); }
+.skTop { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 32px; }
+.skTop input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--s-acc); }
+.skTop b { flex: 1; min-width: 0; font-weight: 600; }
+.skTop em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.skDet { padding-left: 30px; font-size: 12.5px; line-height: 1.4; color: var(--tx2); }
+.skDet .amb { display: inline; margin: 0; font-style: normal; font-size: 12.5px; }
+.skRw select { margin-left: 30px; width: calc(100% - 30px); min-height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--fill); color: var(--tx); font: inherit; font-size: 14px; padding: 0 8px; }
+.skRw small.sNota { display: block; padding-left: 30px; font-size: 12px; line-height: 1.4; }
+.skTot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--line); font-size: 14px; }
+.skTot b { font-size: 20px; }
+.skA { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+.skA span { display: flex; align-items: center; gap: 6px; }
+.skA input { width: 96px; height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; padding: 0 10px; text-align: right; }
+#sCo .sBtn { width: 100%; }
+#sCo .sBtn:disabled { opacity: 0.45; }
