@@ -201,16 +201,54 @@
   }
   function findRender() {
     const q = fNorm($('findIn').value), L = $('findList');
-    if (!FIND.idx) { L.innerHTML = '<p>' + (FIND.state === 'err' ? 'Elenco dei Comuni non disponibile ora (serve la rete la prima volta).' : 'Carico l’elenco dei Comuni…') + '</p>'; return; }
-    if (q.length < 2) { L.innerHTML = '<p>Scrivi almeno due lettere del nome.</p>'; return; }
-    const a = [], b = [];
-    for (const r of FIND.idx) {
+    if (q.length < 2) { L.innerHTML = '<p>' + (!FIND.idx && FIND.state !== 'err' ? 'Carico l’elenco dei Comuni…' : 'Scrivi almeno due lettere: il nome di un Comune o un indirizzo.') + '</p>'; return; }
+    const a = [], b = [], noIdx = !FIND.idx;
+    for (const r of (FIND.idx || [])) {
       const n = r[6];
       if (n.startsWith(q)) a.push(r); else if (n.includes(' ' + q) || (q.length >= 3 && n.includes(q))) b.push(r);
     }
     const res = a.concat(b).slice(0, 12);
-    L.innerHTML = res.length ? res.map((r) => '<button type="button" role="option" data-i="' + r[2] + '">' + escHtml(r[0]) + '<span>' + r[1] + '</span></button>').join('')
-      : '<p>Nessun Comune con questo nome.</p>';
+    const raw = $('findIn').value.trim(), A = FIND.addr && FIND.addr.q === raw ? FIND.addr : null;
+    let h = res.length ? res.map((r) => '<button type="button" role="option" data-i="' + r[2] + '">' + escHtml(r[0]) + '<span>' + r[1] + '</span></button>').join('')
+      : (A ? '' : '<p>' + (noIdx ? (FIND.state === 'err' ? 'Elenco dei Comuni non disponibile ora (serve la rete la prima volta).' : 'Carico l’elenco dei Comuni…') : 'Nessun Comune con questo nome.') + '</p>');
+    if (raw.length >= 3) {
+      if (!A) h += '<button type="button" role="option" data-addr="1">Cerca indirizzo «' + escHtml(raw) + '»<span>serve la rete</span></button>';
+      else if (A.state === 'loading') h += '<p>Cerco l’indirizzo…</p>';
+      else if (A.state === 'err') h += '<p>Ricerca dell’indirizzo non riuscita ora (serve la rete). Riprova tra poco.</p><button type="button" role="option" data-addr="1">Riprova<span>indirizzo</span></button>';
+      else h += (A.res.length ? '<p>Indirizzi trovati</p>' + A.res.map((r, i) => '<button type="button" role="option" data-ai="' + i + '">' + escHtml(r.nm) + '<span>' + escHtml(r.sub) + '</span></button>').join('') : '<p>Nessun indirizzo trovato. Prova con via, numero e Comune.</p>');
+    }
+    L.innerHTML = h;
+  }
+  // v66: ricerca per indirizzo (Nominatim di OpenStreetMap), solo quando si preme invio o «Cerca indirizzo»: niente suggerimenti mentre si scrive
+  async function findAddr() {
+    const q = $('findIn').value.trim();
+    if (q.length < 3) return;
+    FIND.addr = { q, state: 'loading', res: [] };
+    findRender();
+    try {
+      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(q);
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+      const r = await fetch(u, { signal: ctl.signal, headers: { Accept: 'application/json' } }); clearTimeout(to);
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      FIND.addr.res = j.map((x) => {
+        const a = x.address || {}, via = a.road || a.pedestrian || a.footway || a.square || a.neighbourhood || '';
+        const loc = a.city || a.town || a.village || a.municipality || a.hamlet || '';
+        const nm = via ? via + (a.house_number ? ' ' + a.house_number : '') : (x.name || String(x.display_name || '').split(',')[0]);
+        const sub = [loc, a.county && a.county !== loc ? a.county : '', a.postcode || ''].filter(Boolean).join(' · ') || String(x.display_name || '').split(',').slice(1, 3).join(',').trim();
+        return { nm, sub, lat: +x.lat, lon: +x.lon };
+      }).filter((x) => isFinite(x.lat) && isFinite(x.lon));
+      FIND.addr.state = 'ok';
+    } catch (e) { FIND.addr.state = 'err'; }
+    if ($('findIn').value.trim() === q) findRender();
+  }
+  function findAddrGo(i) {
+    const r = FIND.addr && FIND.addr.res[i];
+    if (!r) return;
+    findOpen(false);
+    setFollow(false);
+    if (mapReady) map.flyTo({ center: [r.lon, r.lat], zoom: 17, duration: 700 });
+    ptSet(r.lat, r.lon, 'mappa', { name: r.nm + (r.sub ? ', ' + r.sub.split(' · ')[0] : ''), type: 'indirizzo' });
   }
   function findOpen(on) {
     $('findBox').hidden = !on;
@@ -240,9 +278,9 @@
   }
   $('findBtn').addEventListener('click', (e) => { e.stopPropagation(); findOpen($('findBox').hidden); });
   $('findX').addEventListener('click', (e) => { e.stopPropagation(); findOpen(false); });
-  $('findBox').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button[data-i]'); if (b) findGo(b.dataset.i); });
-  $('findIn').addEventListener('input', findRender);
-  $('findIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $('findList').querySelector('button[data-i]'); if (b) findGo(b.dataset.i); } if (e.key === 'Escape') findOpen(false); });
+  $('findBox').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button[data-i], button[data-addr], button[data-ai]'); if (!b) return; if (b.dataset.addr) findAddr(); else if (b.dataset.ai !== undefined) findAddrGo(+b.dataset.ai); else findGo(b.dataset.i); });
+  $('findIn').addEventListener('input', () => { FIND.addr = null; findRender(); });
+  $('findIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const raw = $('findIn').value; const b = $('findList').querySelector('button[data-i]'); if (b && !/[0-9,]/.test(raw)) findGo(b.dataset.i); else if (FIND.addr && FIND.addr.state === 'ok' && FIND.addr.res.length === 1) findAddrGo(0); else findAddr(); } if (e.key === 'Escape') findOpen(false); });
   window.__panoFind = (q) => { $('findIn').value = q; findRender(); };
   // v37: note della mappa (prescrizioni) dietro al tasto «i»
   function mapInfoHtml() {

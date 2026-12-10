@@ -10,7 +10,20 @@
    - orientis.computoBozza: il computo in corso, per non perderlo chiudendo l'app. */
 'use strict';
 
-  const CS = { tab: 'p', q: '', cap: null, sub: null, sel: null, righe: [], sq: 3, n: '', edit: null, D: null, busy: false, err: '', idx: null };
+  /* categorie: raggruppano i capitoli del prezzario per tipo di lavoro (nome, esempi, codici dei capitoli) */
+  const CS_GRP = [
+    ['Demolizioni e scavi', 'rimozioni, tagli, scavi, rinterri', ['R02', 'E01']],
+    ['Fondazioni e strutture', 'pali, calcestruzzo, solai, legno, consolidamenti', ['E02', 'E03', 'E04', 'E05', 'E06', 'R03']],
+    ['Murature e divisori', 'sottofondi, malte, murature, pareti a secco', ['E07', 'E08', 'E09', 'E22']],
+    ['Isolamenti, coperture e impermeabilizzazioni', 'cappotto, tetti, lattoneria, guaine', ['E10', 'E11', 'E12']],
+    ['Pavimenti, intonaci e finiture', 'pavimenti, rivestimenti, intonaci, tinte', ['E13', 'E14', 'E15', 'E16', 'E17', 'E21', 'E23']],
+    ['Infissi, opere metalliche e vetri', 'porte, finestre, ferro, vetrate', ['E18', 'E19', 'E20']],
+    ['Impianto idrico-sanitario', 'sanitari, acqua, scarichi', ['I01', 'I02', 'I03']],
+    ['Impianto elettrico e fotovoltaico', 'prese, luci, terra, citofoni, pannelli', ['L01', 'L03', 'L05', 'L07', 'L20']],
+    ['Riscaldamento e climatizzazione', 'radiatori, aria, condizionatori, scaldacqua', ['M07', 'M11', 'M12', 'C08']],
+    ['Sicurezza e opere provvisionali', 'recinzioni, ponteggi, DPI', ['P01', 'P02', 'P03', 'P04']]
+  ];
+  const CS = { tab: 'p', q: '', grp: null, cap: null, sub: null, sel: null, righe: [], sq: 3, n: '', edit: null, D: null, busy: false, err: '', idx: null };
   try {
     const b = JSON.parse(localStorage.getItem('orientis.computoBozza') || 'null');
     if (b && Array.isArray(b.righe)) { CS.righe = b.righe.filter((r) => r && r.c); CS.sq = b.sq > 0 ? b.sq : 3; CS.n = b.n || ''; CS.edit = b.edit || null; }
@@ -71,15 +84,23 @@
       return h;
     }
     const n = (pre) => D.voci.reduce((s, v) => s + (v[0].indexOf(pre + '.') === 0 ? 1 : 0), 0);
+    const nG = (g) => g[2].reduce((s, c) => s + n(c), 0);
+    if (CS.cap && CS.grp === null) { const gi = CS_GRP.findIndex((g) => g[2].indexOf(CS.cap) >= 0); CS.grp = gi >= 0 ? gi : null; }
+    if (CS.grp === null) {
+      h += '<h3>Categorie</h3><div class="lst">' + CS_GRP.map((g, i) => '<button type="button" data-cg="' + i + '"><b>' + csE(g[0]) + '</b><span>' + csE(g[1]) + ' · ' + nG(g) + ' voci</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+      return h;
+    }
+    const G0 = CS_GRP[CS.grp];
     if (!CS.cap) {
-      h += '<h3>Capitoli</h3><div class="lst">' + D.cap.map((c) => '<button type="button" data-cc="' + c[0] + '"><b>' + csE(csCap(c[1])) + '</b><span>' + c[0] + ' · ' + n(c[0]) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+      h += '<button type="button" class="csCrumb" data-cg="">‹ Tutte le categorie</button><h3>' + csE(G0[0]) + '</h3><div class="lst">' +
+        G0[2].map((k) => D.cap.find((c) => c[0] === k)).filter(Boolean).map((c) => '<button type="button" data-cc="' + c[0] + '"><b>' + csE(csCap(c[1])) + '</b><span>' + c[0] + ' · ' + n(c[0]) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
       return h;
     }
     const cap = D.cap.find((c) => c[0] === CS.cap);
-    h += '<button type="button" class="csCrumb" data-cc="">‹ Tutti i capitoli</button>';
     if (!CS.sub) {
       const subs = D.sub.filter((s) => s[0].indexOf(CS.cap + '.') === 0);
-      h += '<h3>' + csE(CS.cap + ' · ' + csCap(cap ? cap[1] : '')) + '</h3><div class="lst">' + subs.map((s) => '<button type="button" data-cs="' + s[0] + '"><b>' + csE(csCap(s[1])) + '</b><span>' + n(s[0]) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+      h += '<button type="button" class="csCrumb" data-cc="">‹ ' + csE(G0[0]) + '</button>' +
+        '<h3>' + csE(CS.cap + ' · ' + csCap(cap ? cap[1] : '')) + '</h3><div class="lst">' + subs.map((s) => '<button type="button" data-cs="' + s[0] + '"><b>' + csE(csCap(s[1])) + '</b><span>' + n(s[0]) + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>';
       return h;
     }
     const sub = D.sub.find((s) => s[0] === CS.sub);
@@ -208,6 +229,7 @@
     if (b.id !== 'csNew') CS.arm = false;
     if (d.ct) { CS.tab = d.ct; csRender(); $('cst').scrollTop = 0; return; }
     if (b.id === 'csRetry') { csLoad(); return; }
+    if (d.cg !== undefined) { CS.grp = d.cg === '' ? null : +d.cg; CS.cap = null; CS.sub = null; csRender(); $('cst').scrollTop = 0; return; }
     if (d.cc !== undefined) { CS.cap = d.cc || null; CS.sub = null; csRender(); $('cst').scrollTop = 0; return; }
     if (d.cs !== undefined) { CS.sub = d.cs || null; csRender(); $('cst').scrollTop = 0; return; }
     if (d.cv) { CS.sel = d.cv; CS.tab = 'a'; csRender(); $('cst').scrollTop = 0; return; }

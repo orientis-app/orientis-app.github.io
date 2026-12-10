@@ -2232,3 +2232,33 @@ body:has(#cst:not([hidden])) #tabs button[aria-selected="true"] { color: var(--s
 #cst .sKv span { min-width: 0; }
 #cst .pjName input { background: var(--fill); }
 #cst .sBtn.csArm { color: var(--hi-fg); }
+
+/* v66: schede in basso ancorate dall'alto, come la barra: bordo basso della scheda = cima della barra − 10 px.
+   Prima «bottom» meno lo spazio fantasma le spingeva sotto la barra (bottoni tagliati in Mappa e in Guarda). */
+body.tabs .panel:not(.open), body[data-tab="mappa"] #miniCard {
+  top: calc(var(--apph) - var(--tabh) - 10px); bottom: auto; transform: translateY(-100%);
+}
+body.tabs.shooting .panel:not(.open) { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: none; }
+#toast { top: calc(var(--apph) - var(--tabh) - 12px); bottom: auto; transform: translateY(-100%); }
+
+/* v66: avvisi flottanti (suggerimenti, avviso «Terreno nel mirino», messaggi brevi): scritta piccola, grigio scuro su bianco sporco */
+:root { --nota-bg: rgba(244, 242, 236, 0.94); --nota-tx: #3b3a37; }
+#tapHint:not([hidden]), body[data-tab="mappa"] #miniWrap.full #mapHint:not([hidden]) {
+  left: 50%; right: auto; width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); box-sizing: border-box;
+  padding: 5px 12px; border-radius: 13px; font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--nota-tx); text-shadow: none;
+  background: var(--nota-bg); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+#aimTer { display: inline-block; max-width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--nota-tx); background: var(--nota-bg); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1); }
+#aimTer:empty { display: none; }
+.panel.open #aimTer { color: var(--nota-tx); }
+#toast { font-size: 12.5px; color: var(--nota-tx); background: var(--nota-bg); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.14); }
+
+/* v66: quinta voce «Studio» nella barra: attiva mentre è aperta una pagina dello Studio (Luogo allora resta spenta) */
+#tabs { padding-left: 4px; padding-right: 4px; }
+#tabs button { min-width: 0; }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="punto"][aria-selected="true"] { color: var(--tx2); }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="studio"] { color: var(--s-acc); }
+
+/* v66: nella camera la scala dei gradi e il numero scendono di 12 px, fuori dalla fascia sfocata che iOS mette in alto */
+#tape { top: calc(16px + env(safe-area-inset-top, 0px)); }
+.top { padding-top: calc(50px + env(safe-area-inset-top, 0px)); }
