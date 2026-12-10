@@ -2,7 +2,7 @@
    ATTENZIONE: sono valori presi dalle schede tecniche pubbliche dei produttori (o da distributori che le riportano),
    solo come esempio e riferimento. I modelli cambiano versione e dati: prima del progetto vero controlla SEMPRE la scheda
    aggiornata del componente scelto. I marchi appartengono ai rispettivi proprietari; nessun legame con i produttori.
-   Raccolta: 9 dicembre 2026.
+   Raccolta: 9 dicembre 2026; moduli aggiunti il 10 dicembre 2026.
 
    Campi inverter: vmax = tensione massima in ingresso (V); vst = tensione di avvio (V); mppt = [min, max] finestra MPPT (V);
    pieno = [min, max] finestra a piena potenza, se la scheda la dà; imp = corrente massima per MPPT (A); isc = corrente di
@@ -46,7 +46,17 @@ const FV_ESEMPI = {
       fonte: 'https://www.sonnenladen.de/downloads/LNG-06-440-02/Hi-MO%206%20Explorer%20LR5-54HTH-440W%20-%20Datenblatt%20Englisch.pdf' },
     { id: 'jk-440', marca: 'Jinko Solar', m: 'JKM440N-54HL4R-V (Tiger Neo)', p: 440, voc: 39.38, vmp: 32.81, isc: 13.86, imp: 13.41, bv: -0.25, bp: -0.29, vsys: null, dim: [1762, 1134, 30], kg: 21,
       nota: 'Tensione massima di sistema non letta sulla scheda: il calcolo usa 1000 V per prudenza.',
-      fonte: 'https://www.ottofischer.ch/out/media/996641804_4020_Datenblatt.pdf' }
+      fonte: 'https://www.ottofischer.ch/out/media/996641804_4020_Datenblatt.pdf' },
+    { id: 'ja-410', marca: 'JA Solar', m: 'JAM54S30-410/MR', p: 410, voc: 37.32, vmp: 31.45, isc: 13.95, imp: 13.04, bv: -0.275, bp: -0.35, vsys: 1500, dim: [1722, 1134, 30], kg: 19.5,
+      fonte: 'https://lpgtech.ua/assets/uploads/files/03dd3-JA-Solar-JAM54S30-MR.pdf' },
+    { id: 'tr-455', marca: 'Trina Solar', m: 'Vertex S+ TSM-NEG9R.28 (455)', p: 455, voc: 53.4, vmp: 45.0, isc: 10.77, imp: 10.11, bv: -0.24, bp: -0.29, vsys: 1500, dim: [1762, 1134, 30], kg: 21.8,
+      fonte: 'https://www.mobler.cz/user/related_files/datasheet-vertexs-neg9r28-en-5.pdf' },
+    { id: 'ja-500', marca: 'JA Solar', m: 'JAM66S30-500/MR', p: 500, voc: 45.59, vmp: 38.35, isc: 13.93, imp: 13.04, bv: -0.275, bp: -0.35, vsys: 1000, dim: [2093, 1134, 30], kg: 26.3,
+      nota: 'La scheda dice «1000 V / 1500 V» senza indicare quale vale per questo modello: il calcolo usa 1000 V per prudenza.',
+      fonte: 'https://www.marco-energy.cz/wp-content/uploads/2024/03/JA-Solar-500MR-CZ.pdf' },
+    { id: 'jk-575', marca: 'Jinko Solar', m: 'JKM575N-72HL4-V (Tiger Neo)', p: 575, voc: 50.88, vmp: 42.22, isc: 14.39, imp: 13.62, bv: -0.25, bp: -0.30, vsys: 1000, dim: [2278, 1134, 35], kg: 28,
+      nota: 'La scheda dice «1000 / 1500 V DC» senza indicare quale vale per questo modello: il calcolo usa 1000 V per prudenza.',
+      fonte: 'https://files.keno-energy.com/dokumentacja/files/SYSTEMY%20FOTOWOLTAICZNE/MODULY%20FOTOWOLTAICZNE/Jinko/JKM565N-72HL4-V/Karta%20katalogowa%20EN.pdf' }
   ],
   // Regole di verifica delle stringhe, come nelle relazioni tecniche correnti (es. Comune di Rimini, relazione FV):
   // moduli tra −10 °C e 70 °C; rapporto potenza FV / inverter tra 70% e 120%.
