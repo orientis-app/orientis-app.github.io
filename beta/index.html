@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Orientis">
 <meta name="theme-color" content="#000000">
 <title>Orientis – beta</title>
-<link rel="apple-touch-icon" href="icon-180.png?v=67">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=67">
-<link rel="manifest" href="manifest.webmanifest?v=67">
-<link rel="stylesheet" href="css/stile.css?v=67">
+<link rel="apple-touch-icon" href="icon-180.png?v=68">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=68">
+<link rel="manifest" href="manifest.webmanifest?v=68">
+<link rel="stylesheet" href="css/stile.css?v=68">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -60,7 +60,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v67 · Indirizzi più robusti, scheda in Mappa, squadretta</span><span class="ver" id="verDim"></span></div>
+        <div class="hmVer"><span class="ver">Beta v68 · Scarichi interni (UNI EN 12056-2) in Studio</span><span class="ver" id="verDim"></span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -489,6 +489,16 @@
   </div>
 </section>
 
+<section id="sca" hidden aria-label="Scarichi">
+  <div class="stIn">
+    <button type="button" id="scaBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="scaBackTx">Studio</span></button>
+    <h1 class="stH">Scarichi<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
+    <p class="stS">Acque reflue interne: portate e diametri di diramazioni, colonne e collettori con la UNI EN 12056-2.</p>
+    <div id="scaBody" class="pgB"></div>
+    <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
+  </div>
+</section>
+
 <section id="strat" hidden aria-label="Stratigrafia">
   <div class="stIn">
     <button type="button" id="sBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="sBackTx">Studio</span></button>
@@ -555,33 +565,34 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=67"></script>
-<script src="dati/norme.js?v=67"></script>
+<script src="dati/declinazione.js?v=68"></script>
+<script src="dati/norme.js?v=68"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=67"></script>
-<script src="js/rilievo.js?v=67"></script>
-<script src="js/dati-luogo.js?v=67"></script>
-<script src="js/sensori.js?v=67"></script>
-<script src="js/mappa.js?v=67"></script>
-<script src="js/orientamento.js?v=67"></script>
-<script src="js/disegno.js?v=67"></script>
-<script src="js/foto.js?v=67"></script>
-<script src="js/struttura.js?v=67"></script>
-<script src="js/vincoli-sito.js?v=67"></script>
-<script src="js/fotovoltaico.js?v=67"></script>
-<script src="dati/materiali.js?v=67"></script>
-<script src="js/studio.js?v=67"></script>
-<script src="js/stratigrafia.js?v=67"></script>
-<script src="dati/impianto.js?v=67"></script>
-<script src="js/miei.js?v=67"></script>
-<script src="dati/fv-esempi.js?v=67"></script>
-<script src="js/impianto.js?v=67"></script>
-<script src="js/avvio.js?v=67"></script>
-<script src="js/luogo.js?v=67"></script>
-<script src="js/guida.js?v=67"></script>
-<script src="js/archivio.js?v=67"></script>
-<script src="js/profilo.js?v=67"></script>
-<script src="js/progetti.js?v=67"></script>
-<script src="js/costi.js?v=67"></script>
+<script src="js/base.js?v=68"></script>
+<script src="js/rilievo.js?v=68"></script>
+<script src="js/dati-luogo.js?v=68"></script>
+<script src="js/sensori.js?v=68"></script>
+<script src="js/mappa.js?v=68"></script>
+<script src="js/orientamento.js?v=68"></script>
+<script src="js/disegno.js?v=68"></script>
+<script src="js/foto.js?v=68"></script>
+<script src="js/struttura.js?v=68"></script>
+<script src="js/vincoli-sito.js?v=68"></script>
+<script src="js/fotovoltaico.js?v=68"></script>
+<script src="dati/materiali.js?v=68"></script>
+<script src="js/studio.js?v=68"></script>
+<script src="js/stratigrafia.js?v=68"></script>
+<script src="dati/impianto.js?v=68"></script>
+<script src="js/miei.js?v=68"></script>
+<script src="dati/fv-esempi.js?v=68"></script>
+<script src="js/impianto.js?v=68"></script>
+<script src="js/avvio.js?v=68"></script>
+<script src="js/luogo.js?v=68"></script>
+<script src="js/guida.js?v=68"></script>
+<script src="js/archivio.js?v=68"></script>
+<script src="js/profilo.js?v=68"></script>
+<script src="js/progetti.js?v=68"></script>
+<script src="js/costi.js?v=68"></script>
+<script src="js/scarichi.js?v=68"></script>
 </body>
 </html>

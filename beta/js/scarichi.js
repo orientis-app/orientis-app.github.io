@@ -1,0 +1,230 @@
+/* Orientis – v68: «Scarichi», acque reflue interne con la UNI EN 12056-2 (sistemi di scarico a gravità).
+   Diramazione (senza ventilazione), colonna (ventilazione primaria) e collettore.
+   Valori presi da fonti pubbliche che li riportano dalla norma e coincidono tra loro (vedi «Fonti» in fondo alla pagina):
+   da riscontrare una volta sulla norma originale. Predimensionamento: non sostituisce il progettista dell'impianto. */
+'use strict';
+
+  // unità di scarico DU in l/s per sistema [I, II, III, IV]; 'x' = non ammesso, '-' = nessun dato; [a, b] = secondo il tipo di WC
+  const SC_APP = [
+    ['lav', 'Lavabo, bidè', [0.5, 0.3, 0.3, 0.3]],
+    ['dsn', 'Doccia senza tappo', [0.6, 0.4, 0.4, 0.4]],
+    ['dct', 'Doccia con tappo', [0.8, 0.5, 1.3, 0.5]],
+    ['vas', 'Vasca da bagno', [0.8, 0.6, 1.3, 0.5]],
+    ['wc6', 'WC, cassetta 6 l', [2.0, 1.8, [1.2, 1.7], 2.0], 1],
+    ['wc7', 'WC, cassetta 7,5 l', [2.0, 1.8, [1.4, 1.8], 2.0], 1],
+    ['wc9', 'WC, cassetta 9 l', [2.5, 2.0, [1.6, 2.0], 2.5], 1],
+    ['wc4', 'WC, cassetta 4 l', ['x', 1.8, 'x', 'x'], 1],
+    ['lcu', 'Lavello da cucina', [0.8, 0.6, 1.3, 0.5]],
+    ['lst', 'Lavastoviglie domestica', [0.8, 0.6, 0.2, 0.5]],
+    ['lv6', 'Lavatrice fino a 6 kg', [0.8, 0.6, 0.6, 0.5]],
+    ['lv12', 'Lavatrice fino a 12 kg', [1.5, 1.2, 1.2, 1.0]],
+    ['orc', 'Orinatoio con cassetta', [0.8, 0.5, 0.4, 0.5]],
+    ['orv', 'Orinatoio con valvola di cacciata', [0.5, 0.3, '-', 0.3]],
+    ['orp', 'Orinatoio a parete, per persona', [0.2, 0.2, 0.2, 0.2]],
+    ['p50', 'Pozzetto a terra DN 50', [0.8, 0.9, '-', 0.6]],
+    ['p70', 'Pozzetto a terra DN 70', [1.5, 0.9, '-', 1.0]],
+    ['p100', 'Pozzetto a terra DN 100', [2.0, 1.2, '-', 1.3]]];
+  const SC_SIS = [['I', 'Diramazioni riempite al 50%. Pratica tedesca, svizzera e austriaca'], ['II', 'Diramazioni di piccolo diametro riempite al 70%. Pratica scandinava'],
+    ['III', 'Diramazioni a piena sezione. Pratica britannica'], ['IV', 'Colonne separate per acque nere (WC, orinatoi) e grigie (il resto). Pratica francese']];
+  const SC_K = [[0.5, 'Intermittente', 'Abitazioni, locande, uffici'], [0.7, 'Frequente', 'Ospedali, scuole, ristoranti, alberghi'],
+    [1.0, 'Molto frequente', 'Bagni e docce aperti al pubblico'], [1.2, 'Speciale', 'Laboratori']];
+  // diramazioni senza ventilazione: [Qmax l/s, DN, vincolo]; nowc = senza WC, wc2 = massimo due WC, wc1 = massimo un WC
+  const SC_DIR = {
+    0: { t: [[0.5, 40], [0.8, 50], [1.0, 60], [1.5, 70], [2.0, 80, 'nowc'], [2.25, 90, 'wc2'], [2.5, 100]],
+      lim: [['Lunghezza massima', '4,0 m'], ['Curve a 90° al massimo', '3 (senza la curva di raccordo)'], ['Dislivello massimo (tratti a 45° o più)', '1,0 m'], ['Pendenza minima', '1%']] },
+    1: { t: [[0.4, 30], [0.5, 40], [1.0, 50], [1.5, 60], [2.0, 70, 'nowc'], [2.25, 80, 'wc1'], [2.5, 90]],
+      lim: [['Lunghezza massima', '10,0 m'], ['Curve a 90° al massimo', '1 (senza la curva di raccordo)'], ['Dislivello massimo', 'da riscontrare sulla norma'], ['Pendenza minima', '1,5%']] } };
+  // colonna con ventilazione primaria, sistemi I-IV: [DN, Qmax braga a squadra, Qmax braga ad angolo]
+  const SC_COL = [[60, 0.5, 0.7], [70, 1.5, 2.0], [80, 2.0, 2.6], [90, 2.7, 3.5], [100, 4.0, 5.2], [125, 5.8, 7.6], [150, 9.5, 12.4], [200, 16.0, 21.0]];
+  // collettori (equazione di Colebrook-White, kb = 1 mm): per pendenza i in cm/m, coppie [Qmax l/s, v m/s] per DN 100, 125, 150, 200, 225, 250, 300
+  const SC_CDN = [100, 125, 150, 200, 225, 250, 300];
+  const SC_CO = {
+    0.5: [[0.5, 1.8, 0.5, 2.8, 0.5, 5.4, 0.6, 10.0, 0.8, 15.9, 0.8, 18.9, 0.9, 34.1, 1.0], [1.0, 2.5, 0.7, 4.1, 0.8, 7.7, 0.9, 14.2, 1.1, 22.5, 1.2, 26.9, 1.2, 48.3, 1.4],
+      [1.5, 3.1, 0.8, 5.0, 1.0, 9.4, 1.1, 17.4, 1.3, 27.6, 1.5, 32.9, 1.5, 59.2, 1.8], [2.0, 3.5, 1.0, 5.7, 1.1, 10.9, 1.3, 20.1, 1.5, 31.9, 1.7, 38.1, 1.8, 68.4, 2.0],
+      [2.5, 4.0, 1.1, 6.4, 1.2, 12.2, 1.5, 22.5, 1.7, 35.7, 1.9, 42.6, 2.0, 76.6, 2.3], [3.0, 4.4, 1.2, 7.1, 1.4, 13.3, 1.6, 24.7, 1.9, 38.9, 2.1, 46.7, 2.2, 83.9, 2.5],
+      [3.5, 4.7, 1.3, 7.6, 1.5, 14.4, 1.7, 26.6, 2.0, 42.3, 2.2, 50.4, 2.3, 90.7, 2.7], [4.0, 5.0, 1.4, 8.2, 1.6, 15.4, 1.8, 28.5, 2.1, 45.2, 2.4, 53.9, 2.5, 96.9, 2.9],
+      [4.5, 5.3, 1.5, 8.7, 1.7, 16.3, 2.0, 30.2, 2.3, 48.0, 2.5, 57.2, 2.7, 102.8, 3.1], [5.0, 5.6, 1.6, 9.1, 1.8, 17.2, 2.1, 31.9, 2.4, 50.6, 2.7, 60.3, 2.8, 108.4, 3.2]],
+    0.7: [[0.5, 2.9, 0.5, 4.8, 0.6, 9.0, 0.7, 16.7, 0.8, 26.5, 0.9, 31.6, 1.0, 56.8, 1.1], [1.0, 4.2, 0.8, 6.8, 0.9, 12.8, 1.0, 23.7, 1.2, 37.6, 1.3, 44.9, 1.4, 80.6, 1.6],
+      [1.5, 5.1, 1.0, 8.3, 1.1, 15.7, 1.3, 29.1, 1.5, 46.2, 1.6, 55.0, 1.7, 98.8, 2.0], [2.0, 5.9, 1.1, 9.6, 1.2, 18.2, 1.5, 33.6, 1.7, 53.3, 1.9, 63.6, 2.0, 114.2, 2.3],
+      [2.5, 6.7, 1.2, 10.8, 1.4, 20.3, 1.6, 37.6, 1.9, 59.7, 2.1, 71.1, 2.2, 127.7, 2.6], [3.0, 7.3, 1.3, 11.8, 1.5, 22.3, 1.8, 41.2, 2.1, 65.4, 2.3, 77.9, 2.4, 140.0, 2.8],
+      [3.5, 7.9, 1.5, 12.8, 1.6, 24.1, 1.9, 44.5, 2.2, 70.6, 2.5, 84.2, 2.6, 151.2, 3.0], [4.0, 8.4, 1.6, 13.7, 1.8, 25.8, 2.1, 47.6, 2.4, 75.5, 2.7, 90.0, 2.8, 161.7, 3.2],
+      [4.5, 8.9, 1.7, 14.5, 1.9, 27.3, 2.2, 50.5, 2.5, 80.1, 2.8, 95.5, 3.0, 171.5, 3.4], [5.0, 9.4, 1.7, 15.3, 2.0, 28.8, 2.3, 53.3, 2.7, 84.5, 3.0, 100.7, 3.1, 180.8, 3.6]] };
+  // diametro esterno commerciale in polietilene corrispondente al DN (stessa fonte, prospetto dei diametri)
+  const SC_OD = { 30: 32, 40: 40, 50: 50, 56: 56, 60: 63, 70: 75, 90: 90, 100: 110, 125: 125, 150: 160, 200: 200, 250: 250, 300: 315 };
+
+  const SC = { t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 } };
+  try { const s = JSON.parse(localStorage.getItem('orientis.scarichi') || 'null'); if (s && s.n) Object.assign(SC, s); } catch (e) {}
+  function scSave() { try { localStorage.setItem('orientis.scarichi', JSON.stringify(SC)); } catch (e) {} }
+  const scN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
+  const scDN = (dn) => 'DN ' + dn + (SC_OD[dn] ? ' · tubo Ø ' + SC_OD[dn] : '');
+  function scDU(a) { const v = a[2][SC.sis]; return Array.isArray(v) ? v[1] : v; }
+  // portata di progetto del tratto corrente
+  function scCalc() {
+    const t = SC.t, cnt = SC.n[t] || {}, rep = t === 'd' ? 1 : Math.max(1, SC.rep[t] || 1);
+    let sum = 0, max = 0, wc = 0, napp = 0;
+    SC_APP.forEach((a) => {
+      const c = cnt[a[0]] || 0, du = scDU(a);
+      if (!c || typeof du !== 'number') return;
+      sum += c * du; max = Math.max(max, du); napp += c; if (a[3]) wc += c;
+    });
+    sum *= rep; wc *= rep;
+    const qww = SC.k * Math.sqrt(sum), qc = t === 'd' ? 0 : Math.max(0, SC.qc[t] || 0), qt = qww + qc;
+    return { sum: sum, max: max, wc: wc, napp: napp, rep: rep, qww: qww, qc: qc, qt: qt, q: Math.max(qt, max) };
+  }
+  function scLin(i, hd) {
+    const T = SC_CO[hd];
+    if (i < T[0][0] || i > T[T.length - 1][0]) return null;
+    let j = 0; while (j < T.length - 2 && i > T[j + 1][0]) j++;
+    const a = T[j], b = T[j + 1], f = (i - a[0]) / (b[0] - a[0]);
+    return SC_CDN.map((dn, n) => ({ dn: dn, q: a[1 + 2 * n] + f * (b[1 + 2 * n] - a[1 + 2 * n]), v: a[2 + 2 * n] + f * (b[2 + 2 * n] - a[2 + 2 * n]) }));
+  }
+  function scApp() {
+    const t = SC.t, cnt = SC.n[t] || (SC.n[t] = {});
+    let h = '';
+    SC_APP.forEach((a) => {
+      const v = a[2][SC.sis];
+      if (v === 'x' || v === '-') { if (cnt[a[0]]) delete cnt[a[0]]; return; }
+      const c = cnt[a[0]] || 0, du = Array.isArray(v) ? scN(v[0], 1) + '–' + scN(v[1], 1) + ' (uso ' + scN(v[1], 1) + ')' : scN(v, 1);
+      h += '<div class="scRw' + (c ? ' on' : '') + '"><span><b>' + a[1] + '</b><small>DU ' + du + ' l/s</small></span><div class="scSt"><button type="button" data-sn="' + a[0] + '" data-sd="-1" aria-label="Uno in meno: ' + a[1] + '"' + (c ? '' : ' disabled') + '>−</button><b>' + c + '</b><button type="button" data-sn="' + a[0] + '" data-sd="1" aria-label="Uno in più: ' + a[1] + '">+</button></div></div>';
+    });
+    const prev = t === 'c' ? ['d', 'diramazione'] : t === 'o' ? ['c', 'colonna'] : null;
+    const empty = !Object.keys(cnt).some((k) => cnt[k] > 0);
+    if (prev && Object.keys(SC.n[prev[0]] || {}).some((k) => SC.n[prev[0]][k] > 0)) h += '<button type="button" class="sBtn" data-scp="' + prev[0] + '">' + (empty ? 'Copia gli apparecchi della ' + prev[1] : 'Sostituisci con gli apparecchi della ' + prev[1]) + '</button>';
+    return h;
+  }
+  function scRender() {
+    const T = [['d', 'Diramazione'], ['c', 'Colonna'], ['o', 'Collettore']];
+    const r = scCalc();
+    let h = '<div class="stCasi csSeg" role="group" aria-label="Tratto">' + T.map((x) => '<button type="button" data-sct="' + x[0] + '"' + (x[0] === SC.t ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
+    h += '<p class="sNota">' + (SC.t === 'd' ? 'Il tubo che raccoglie gli apparecchi di un locale e li porta alla colonna. Qui senza ventilazione propria.' :
+      SC.t === 'c' ? 'Il tubo verticale che raccoglie le diramazioni dei piani, con ventilazione primaria (prolungata fino al tetto).' : 'Il tubo orizzontale al piede delle colonne, verso la fognatura.') + '</p>';
+    // riassunto sempre in vista: si aggiorna a ogni tocco
+    const pk = r.napp ? scPick(r) : null, NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
+    h += '<div class="sCard scSum" aria-live="polite">' + (!pk ? '<p class="sNota">Conta gli apparecchi qui sotto: qui compare il diametro.</p>' :
+      '<div><span>' + NOM[SC.t] + '</span><b>' + (pk.dn ? scDN(pk.dn) : 'Da rivedere') + '</b></div><div><span>Portata di progetto</span><b>' + scN(r.q, 2) + ' l/s</b></div>' +
+      (pk.dn ? '' : '<p class="sNota">' + pk.no.charAt(0).toUpperCase() + pk.no.slice(1) + ': vedi «Diametro» più sotto.</p>')) + '</div>';
+    // impostazioni comuni
+    h += '<h3>Sistema e uso</h3><div class="sCard"><div class="stCasi scSis" role="group" aria-label="Sistema">' + SC_SIS.map((s, i) => '<button type="button" data-scs="' + i + '"' + (i === SC.sis ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Sistema ' + s[0] + '</button>').join('') + '</div>' +
+      '<p class="sNota">' + SC_SIS[SC.sis][1] + '. Gli esempi italiani consultati usano il sistema I.</p>' +
+      '<div class="scK">' + SC_K.map((k) => '<button type="button" data-sck="' + k[0] + '"' + (k[0] === SC.k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>K ' + scN(k[0], 1) + ' · ' + k[1] + '</b><span>' + k[2] + '</span></button>').join('') + '</div>' +
+      '<p class="sNota">K tiene conto che gli apparecchi non scaricano tutti insieme.</p></div>';
+    // apparecchi
+    h += '<h3>Apparecchi' + (SC.t === 'd' ? ' sulla diramazione' : SC.t === 'c' ? ' di un piano o di un alloggio' : ' di una colonna o di un alloggio') + '</h3><div class="sCard scApp">' + scApp() + '</div>';
+    if (SC.t !== 'd') {
+      h += '<div class="sCard"><p class="sNota">' + (SC.t === 'c' ? 'Quante volte si ripetono sulla colonna (piani o alloggi)' : 'Quante volte si ripetono sul collettore (colonne o alloggi)') + '</p>' +
+        '<div class="pgSup"><button type="button" data-scr="-1" aria-label="Uno in meno">−</button><span><input type="text" inputmode="numeric" id="scRep" value="' + r.rep + '" aria-label="Ripetizioni"> volte</span><button type="button" data-scr="1" aria-label="Uno in più">+</button></div>' +
+        '<label class="pjName"><span>Altre portate continue o pompate (l/s)</span><input id="scQc" type="text" inputmode="decimal" value="' + (SC.qc[SC.t] ? scN(SC.qc[SC.t], 2) : '') + '" placeholder="0" autocomplete="off"></label>' +
+        '<p class="sNota">Per esempio una pompa di sollevamento o uno scarico di condensa continuo. Si sommano alla portata degli apparecchi.</p></div>';
+    }
+    // portata
+    h += '<h3>Portata</h3><div class="sCard">';
+    if (!r.napp) h += '<p class="sNota">Aggiungi almeno un apparecchio.</p>';
+    else {
+      h += '<div class="sKv"><span>Somma delle unità di scarico ΣDU' + (r.rep > 1 ? ' (× ' + r.rep + ')' : '') + '</span><b>' + scN(r.sum, 1) + ' l/s</b></div>' +
+        '<div class="sKv"><span>Q<sub>ww</sub> = K × √ΣDU = ' + scN(SC.k, 1) + ' × √' + scN(r.sum, 1) + '</span><b>' + scN(r.qww, 2) + ' l/s</b></div>' +
+        (r.qc ? '<div class="sKv"><span>Più portate continue o pompate</span><b>' + scN(r.qc, 2) + ' l/s</b></div>' : '') +
+        '<div class="sKv"><span>Unità di scarico più grande</span><b>' + scN(r.max, 1) + ' l/s</b></div>' +
+        '<div class="pgBig"><span>Portata di progetto</span><b>' + scN(r.q, 2) + ' <small>l/s</small></b><span>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande: la formula darebbe di meno.' : 'Il tubo deve portare almeno questa portata.') + '</span></div>';
+    }
+    h += '</div>';
+    if (r.napp) h += SC.t === 'd' ? scDir(r) : SC.t === 'c' ? scCol(r) : scColl(r);
+    h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
+      '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale, ma da tre fonti pubbliche che la riportano e che coincidono tra loro: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); manuale tecnico del sistema HT3 (2012); Geberit per CIBSE, versione britannica BS EN 12056-2. Letti il 10/12/2026.</p>' +
+      '<p class="sNota"><b>Scelte dell’app.</b> Per i WC del sistema III la norma dà un intervallo secondo il tipo: qui si usa il valore più alto. Per i collettori i valori tra due pendenze della tabella sono interpolati.</p>' +
+      '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV, acque meteoriche.</p>' +
+      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
+    $('scaBody').innerHTML = h;
+    setText('scaBackTx', NAV_NOMI[navPrev('sca')]);
+  }
+  // diametro scelto per il tratto corrente: {dn, cap, v} oppure {no: motivo}
+  function scPick(r) {
+    if (SC.t === 'd') {
+      const D = SC_DIR[SC.sis]; if (!D) return { no: 'tabella non ancora in app per il sistema ' + SC_SIS[SC.sis][0] };
+      const row = D.t.find((x) => x[0] >= r.q - 1e-9 && !(x[2] === 'nowc' && r.wc > 0) && !(x[2] === 'wc2' && r.wc > 2) && !(x[2] === 'wc1' && r.wc > 1));
+      return row ? { dn: row[1], cap: row[0], row: row } : { no: 'oltre la tabella' };
+    }
+    if (SC.t === 'c') {
+      const ang = SC.br === 'an', min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
+      const row = SC_COL.find((x) => (ang ? x[2] : x[1]) >= r.q - 1e-9 && x[0] >= min);
+      return row ? { dn: row[0], cap: ang ? row[2] : row[1], min: min } : { no: 'oltre la tabella' };
+    }
+    const L = scLin(SC.i, SC.hd); if (!L) return { no: 'pendenza fuori tabella' };
+    const row = L.find((x) => x.q >= r.q - 1e-9);
+    return row ? { dn: row.dn, cap: row.q, v: row.v } : { no: 'oltre la tabella', L: L };
+  }
+  function scDir(r) {
+    const D = SC_DIR[SC.sis];
+    if (!D) return '<h3>Diametro</h3><div class="sCard"><p class="sNota">Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella delle diramazioni non è ancora in app.</p></div>';
+    const row = scPick(r).row;
+    let h = '<h3>Diametro</h3><div class="sCard">';
+    if (!row) h += '<p>Oltre la tabella delle diramazioni senza ventilazione (' + scN(D.t[D.t.length - 1][0], 2) + ' l/s al massimo' + (r.wc ? ', con i vincoli sui WC' : '') + ').</p><p class="sNota">Dividi gli apparecchi su più diramazioni o prevedi una diramazione ventilata (non ancora in app).</p>';
+    else {
+      h += '<div class="pgBig"><span>Diramazione senza ventilazione</span><b>' + scDN(row[1]) + '</b><span>Porta fino a ' + scN(row[0], 2) + ' l/s' + (row[2] === 'nowc' ? ' · solo senza WC' : row[2] === 'wc2' ? ' · al massimo due WC e cambi di direzione per 90° in tutto' : row[2] === 'wc1' ? ' · al massimo un WC' : '') + '</span></div>';
+      h += D.lim.map((l) => '<div class="sKv"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('');
+      if (r.wc && row[1] < 100) h += '<p class="sNota">Con un WC su una diramazione senza ventilazione sotto DN 100: nessun altro apparecchio può essere collegato entro 1 m sopra il raccordo a un sistema ventilato.</p>';
+      h += '<p class="sNota">Se la diramazione non rispetta questi limiti serve la ventilazione, con altre tabelle.</p>';
+    }
+    return h + '</div>';
+  }
+  function scCol(r) {
+    const ang = SC.br === 'an', min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
+    const pk = scPick(r), row = pk.dn ? SC_COL.find((x) => x[0] === pk.dn) : null;
+    let h = '<h3>Diametro</h3><div class="sCard"><div class="stCasi" role="group" aria-label="Braga">' +
+      [['sq', 'Braga a squadra (87,5°)'], ['an', 'Braga ad angolo (45°)']].map((b) => '<button type="button" data-scb="' + b[0] + '"' + (b[0] === SC.br ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + '</button>').join('') + '</div>' +
+      '<p class="sNota">È il pezzo che innesta le diramazioni nella colonna: quella ad angolo fa passare più acqua.</p>';
+    if (!row) h += '<p>Oltre la tabella delle colonne con ventilazione primaria (' + scN(ang ? 21 : 16, 1) + ' l/s con DN 200).</p><p class="sNota">Servono più colonne o la ventilazione secondaria (non ancora in app).</p>';
+    else {
+      h += '<div class="pgBig"><span>Colonna con ventilazione primaria</span><b>' + scDN(row[0]) + '</b><span>Porta fino a ' + scN(ang ? row[2] : row[1], 1) + ' l/s</span></div>';
+      if (min && row[0] === min && (ang ? row[2] : row[1]) - r.q > 0.3) h += '<p class="sNota">Con WC collegati la colonna non può essere più piccola di DN ' + min + (SC.sis === 1 ? ' (sistema II)' : ' (sistemi I, III e IV)') + ': per la sola portata basterebbe meno.</p>';
+    }
+    h += '<p class="sNota">Colonne più alte di 10 m con sola ventilazione primaria: al piede si forma una zona di sovrapressione alta fino a circa 5 m. Gli apparecchi dei piani bassi vanno scaricati a parte.</p>';
+    return h + '</div>';
+  }
+  function scColl(r) {
+    const L = scLin(SC.i, SC.hd);
+    let h = '<h3>Diametro</h3><div class="sCard"><p class="sNota">Pendenza del collettore</p>' +
+      '<div class="pgSup"><button type="button" data-sci="-0.5" aria-label="Pendenza minore">−</button><span><input type="text" inputmode="decimal" id="scI" value="' + scN(SC.i, 1) + '" aria-label="Pendenza in centimetri al metro"> cm/m</span><button type="button" data-sci="0.5" aria-label="Pendenza maggiore">+</button></div>' +
+      '<p class="sNota">1 cm/m = 1%. La tabella va da 0,5 a 5 cm/m.</p>' +
+      '<div class="stCasi" role="group" aria-label="Riempimento">' + [[0.5, 'Riempito al 50%'], [0.7, 'Riempito al 70%']].map((b) => '<button type="button" data-sch2="' + b[0] + '"' + (b[0] === SC.hd ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + '</button>').join('') + '</div>' +
+      '<p class="sNota">Quanto può essere pieno il tubo. Al 50% è più prudente; la fonte riporta entrambe le tabelle.</p>';
+    if (!L) h += '<p>Pendenza fuori dalla tabella: scegli tra 0,5 e 5 cm/m.</p>';
+    else {
+      const row = L.find((x) => x.dn === scPick(r).dn);
+      if (!row) h += '<p>Oltre la tabella (' + scN(L[L.length - 1].q, 1) + ' l/s con DN 300 a questa pendenza).</p>';
+      else h += '<div class="pgBig"><span>Collettore</span><b>' + scDN(row.dn) + '</b><span>Porta fino a ' + scN(row.q, 1) + ' l/s · velocità circa ' + scN(row.v, 1) + ' m/s</span></div>';
+      h += '<p class="sNota">La tabella parte da DN 100.</p>';
+    }
+    return h + '</div>';
+  }
+  function scOpen() {
+    navPush('sca');
+    studioHidePg(); $('studio').hidden = true;
+    $('sca').hidden = false; $('sca').scrollTop = 0;
+    scRender();
+  }
+  window.scOpen = scOpen;
+  function scNum(s) { s = String(s).trim().replace(',', '.'); const v = parseFloat(s); return isFinite(v) ? v : null; }
+
+  $('scaBack').addEventListener('click', () => { haptic(); navGo(navPrev('sca')); });
+  $('scaBody').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    haptic();
+    if (d.sct) { SC.t = d.sct; scSave(); scRender(); $('sca').scrollTop = 0; return; }
+    if (d.scs !== undefined) { SC.sis = +d.scs; scSave(); scRender(); return; }
+    if (d.sck) { SC.k = +d.sck; scSave(); scRender(); return; }
+    if (d.scb) { SC.br = d.scb; scSave(); scRender(); return; }
+    if (d.sch2) { SC.hd = +d.sch2; scSave(); scRender(); return; }
+    if (d.sci) { SC.i = Math.max(0.5, Math.min(5, Math.round((SC.i + +d.sci) * 10) / 10)); scSave(); scRender(); return; }
+    if (d.scr) { SC.rep[SC.t] = Math.max(1, Math.min(200, (SC.rep[SC.t] || 1) + +d.scr)); scSave(); scRender(); return; }
+    if (d.scp) { SC.n[SC.t] = Object.assign({}, SC.n[d.scp]); scSave(); scRender(); return; }
+    if (d.sn) { const c = SC.n[SC.t] || (SC.n[SC.t] = {}); c[d.sn] = Math.max(0, Math.min(99, (c[d.sn] || 0) + +d.sd)); if (!c[d.sn]) delete c[d.sn]; scSave(); scRender(); }
+  });
+  $('scaBody').addEventListener('change', (e) => {
+    const id = e.target.id, v = scNum(e.target.value);
+    if (id === 'scRep') SC.rep[SC.t] = v ? Math.max(1, Math.min(200, Math.round(v))) : 1;
+    else if (id === 'scQc') SC.qc[SC.t] = v && v > 0 ? Math.min(100, v) : 0;
+    else if (id === 'scI') SC.i = v ? Math.max(0.5, Math.min(5, Math.round(v * 10) / 10)) : SC.i;
+    else return;
+    scSave(); scRender();
+  });

@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi', sca: 'Scarichi' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -31,7 +31,7 @@
     for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
     return cur !== 'studio' ? 'studio' : 'punto';
   }
-  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst'];
+  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst', 'sca'];
   function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
   function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
@@ -56,6 +56,7 @@
     doc: 'M6 3 H15 L19 7 V21 H6 Z M9 12 H16 M9 16 H16',
     let: 'M7 3 H14 L18 7 V21 H7 Z M10 13 H15 M10 17 H15 M10 9 H12',
     tab: 'M4 5 H20 V19 H4 Z M4 10 H20 M10 5 V19',
+    sca: 'M8 3 V12 A5 5 0 0 0 13 17 H21 M14 3 V10 A1 1 0 0 0 15 11 H21',
     eur: 'M17 6.5 A7 7 0 1 0 17 17.5 M4 10.5 H13 M4 13.5 H13'
   };
   function stuIc(k) { return '<span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + STU_IC[k] + '"></path></svg></span>'; }
@@ -127,7 +128,8 @@
         ['fvi', 'fv', 'Fotovoltaico', 'Tetto, moduli, inverter, produzione e schema in una pagina', true],
         ['strat', 'strat', 'Stratigrafie e trasmittanza', 'U in tempo reale e limiti di legge', true],
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
-        ['imp', 'imp', 'Impianti', 'Predimensionamento idrico e riscaldamento', false],
+        ['sca', 'sca', 'Scarichi', 'Diramazioni, colonne e collettori · UNI EN 12056-2', true],
+        ['imp', 'imp', 'Impianti', 'Adduzione idrica e riscaldamento', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
         ['cst', 'eur', 'Costi', 'Prezzi, analisi, computo e uomini/giorno · Prezzario Campania 2026', true]];
@@ -174,6 +176,9 @@
     } else if (p === 'cst') {
       if (TAB.cur !== 'punto') setTab('punto');
       csOpen();
+    } else if (p === 'sca') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      scOpen();
     } else if (p === 'prj') {
       if (PJ.open) pjOpen(PJ.open); else pjOpenHere();
     } else if (p === 'studio') {
@@ -190,6 +195,7 @@
     if (k === 'prj') { pjOpenHere(); return; }
     if (k === 'guida') { gdOpen(); return; }
     if (k === 'cst') { csOpen(); return; }
+    if (k === 'sca') { scOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
     if (k === 'fv') { FV.edit = null; pgOpen('fvi'); setTimeout(() => { const t = $('fs-p'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); return; }
     if (k === 'vin' || k === 'sit' || k === 'ene') { studioClose(); luSubOpen(k); return; }
@@ -198,7 +204,7 @@
     const b = e.target.closest('[data-t]');
     if (!b) return;
     haptic();
-    if (['strat', 'rinn', 'fvi', 'fv', 'cst'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
+    if (['strat', 'rinn', 'fvi', 'fv', 'cst', 'sca'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
   $('studio').addEventListener('click', (e) => {
