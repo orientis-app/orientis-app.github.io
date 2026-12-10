@@ -179,6 +179,44 @@
       'In Campania anche recinzioni in legno o metallo e cancelli (L.R. 13/2022)'
     ];
 
+    /* v72: «?» sui termini tecnici. Spiegazioni di significato, senza valori di norma: i numeri restano nelle righe dei casi. */
+    const G = {
+      vol: ['Cos’è il volume lordo climatizzato?', 'È il volume dell’edificio contato fino alle superfici esterne che racchiudono gli spazi riscaldati o raffrescati. Si misura col muro compreso, non solo dentro le stanze.'],
+      amp: ['Cos’è un ampliamento?', 'È una parte nuova che si aggiunge a un edificio esistente: un volume in più, una sopraelevazione, oppure uno spazio che prima non era riscaldato e ora lo diventa (per esempio un sottotetto o un garage).'],
+      catas: ['Perché conta il catasto?', 'Il Ministero guarda se la parte nuova resta legata alle unità che già c’erano oppure forma un’unità a sé, con una sua scheda catastale. Nel primo caso è un ampliamento, nel secondo si tratta come edificio nuovo.'],
+      f3: ['Cos’è la categoria F/3?', 'È una categoria catastale “provvisoria”: indica un’unità in corso di costruzione. Un piano al rustico accatastato F/3 non è ancora un’abitazione finita e non è mai stato riscaldato.'],
+      impa: ['Impianto esistente o nuovo?', '“Si collega all’esistente” vuol dire che per la parte nuova non installi un generatore tuo (caldaia o pompa di calore) e usi quello che c’è. “Impianti nuovi” vuol dire che la parte nuova ha generatore e distribuzione propri.'],
+      disp: ['Cos’è la superficie disperdente?', 'Sono tutte le superfici dell’edificio che separano gli ambienti riscaldati dall’esterno, dal terreno o da ambienti non riscaldati: pareti, tetto, pavimento sul terreno o su cantina, finestre. La percentuale è la parte di queste superfici su cui lavori.'],
+      toc: ['Come conto la parte che tocco?', 'Conta la superficie di involucro che rifai o su cui aggiungi isolante o cambi i serramenti. Tinteggiature e intonaci non contano.'],
+      imp: ['Che differenza c’è tra impianto e involucro?', 'L’involucro è la “scatola” dell’edificio: pareti, tetto, pavimenti, finestre. L’impianto è ciò che produce e distribuisce caldo e freddo: caldaia, pompa di calore, tubi, radiatori.'],
+      rif: ['Cos’è l’edificio di riferimento?', 'È un edificio “virtuale” con la stessa forma, lo stesso orientamento e le stesse dimensioni del tuo, ma con i valori di isolamento e di impianto fissati dal decreto. Il tuo progetto non deve consumare più di lui.'],
+      appA: ['Cosa sono Appendice A e Appendice B?', 'Sono due allegati del DM 28/10/2025. L’Appendice A fornisce i valori dell’edificio di riferimento, a cui ti confronti nell’insieme. L’Appendice B fornisce invece dei limiti da rispettare componente per componente (per esempio una parete).'],
+      ht: ['Cos’è H’T?', 'È il coefficiente medio di scambio termico per trasmissione: dice quanto calore passa in totale attraverso l’involucro, diviso la sua superficie. Più è basso, meglio l’edificio trattiene il calore.'],
+      nzeb: ['Cos’è nZEB?', 'Vuol dire edificio a energia quasi zero: consuma pochissimo e copre buona parte del fabbisogno con fonti rinnovabili.'],
+      rin: ['Cosa sono gli obblighi sulle rinnovabili?', 'Una parte dell’energia per acqua calda, riscaldamento e raffrescamento deve venire da fonti rinnovabili (per esempio pompa di calore o fotovoltaico), insieme a una potenza elettrica minima in funzione dei metri quadri. Il calcolo lo trovi nello strumento «Obbligo rinnovabili».'],
+      liv: ['Cosa vuol dire “livello” di ristrutturazione?', 'Il decreto distingue le ristrutturazioni “importanti” secondo quanta superficie disperdente tocchi. Al primo livello i requisiti sono quelli dell’edificio nuovo, al secondo valgono i limiti per le sole parti toccate.'],
+      lette: ['Perché “due letture”?', 'Per le unità nuove ricavate in volumi esistenti le fonti non dicono la stessa cosa, e nessuna decide il caso F/3. L’app ti mostra entrambe e la scelta, motivata nella relazione tecnica, resta tua.'],
+      ord: ['Cos’è la manutenzione ordinaria?', 'Sono le riparazioni e i rinnovi delle finiture, e i lavori per mantenere in efficienza ciò che già c’è. Non toccano le strutture e non cambiano la distribuzione degli ambienti.'],
+      str: ['Cos’è la manutenzione straordinaria?', 'Sono lavori più importanti: sostituire o rinnovare parti dell’edificio, anche strutturali, oppure cambiare la distribuzione interna. Non cambiano volume né destinazione d’uso.'],
+      parti: ['Cosa sono le parti strutturali e i prospetti?', 'Le parti strutturali sono quelle che reggono l’edificio: muri portanti, pilastri, travi, solai. I prospetti sono le facciate viste da fuori: aperture, colori, materiali, sagoma.'],
+      cila: ['Cosa sono CILA e SCIA?', 'Sono pratiche presentate al Comune da un tecnico abilitato. La CILA (comunicazione) si usa per lavori leggeri e si presenta prima di iniziare. La SCIA (segnalazione) serve per lavori più importanti e i lavori possono partire alla presentazione. Il permesso di costruire richiede invece l’approvazione espressa del Comune.'],
+      ristr: ['Cos’è la ristrutturazione edilizia?', 'È un insieme di lavori che porta a un edificio in tutto o in parte diverso dal precedente. Può comprendere anche la demolizione e ricostruzione.'],
+      vol2: ['Cosa sono volumetria, sagoma e sedime?', 'La volumetria è il volume complessivo costruito. La sagoma è il contorno dell’edificio visto da fuori. Il sedime è l’impronta a terra, cioè il punto in cui poggia sul terreno.'],
+      zonaA: ['Cos’è la zona A e cosa vuol dire immobile tutelato?', 'La zona A è la parte storica del paese, individuata dal piano urbanistico. Un immobile tutelato è uno che ha un vincolo di tutela culturale o paesaggistica: per modificarlo servono autorizzazioni in più.'],
+      uso: ['Cos’è la destinazione d’uso?', 'È la funzione per cui l’immobile è autorizzato: abitazione, ufficio, negozio, magazzino e così via. Si parla di cambio rilevante quando passi da una categoria funzionale a un’altra.'],
+      nuovo: ['Cosa vuol dire fuori sagoma?', 'Un ampliamento è fuori sagoma quando esce dal contorno che l’edificio ha adesso: aggiunge volume invece di rimodellare quello che c’è.'],
+      sism: ['Cos’è la pratica sismica?', 'È l’autorizzazione o il deposito del progetto strutturale, richiesti quando i lavori toccano le strutture. Dipende dalla zona sismica del Comune.']
+    };
+    const GQ = {
+      q1: ['imp'], q_amp: ['vol', 'amp'], q_unit: ['catas', 'f3'], q_impa: ['impa'], q_sup: ['disp', 'toc'], q_imp: ['imp'],
+      d_q1: ['ord', 'str', 'parti', 'cila'], d_q2: ['ristr', 'vol2', 'zonaA']
+    };
+    const GR = {
+      r_nuova: ['rif', 'appA', 'ht', 'nzeb', 'rin'], r_amp: ['rif', 'appA', 'ht', 'amp', 'rin'], r_amp_ex: ['ht', 'amp', 'impa'], r_unita: ['lette', 'f3', 'catas', 'nzeb'],
+      r_1: ['liv', 'rif', 'ht', 'rin'], r_2: ['liv', 'appA', 'disp'], r_riq: ['appA', 'disp', 'imp'], r_imp: ['imp', 'appA'],
+      r_ord: ['ord'], r_cila: ['cila', 'str', 'parti'], r_scia: ['cila', 'parti', 'sism'], r_ristr: ['ristr', 'vol2', 'zonaA', 'sism'], r_ristr_pdc: ['ristr', 'vol2', 'zonaA', 'cila'], r_uso: ['uso', 'cila'], r_nuovo: ['nuovo', 'cila', 'sism']
+    };
+    const gdCos = (keys, titolo) => keys.length ? '<div class="gdCosW">' + (titolo ? '<div class="cdT">' + titolo + '</div>' : '') + keys.map((k) => psCos('gd_' + k, esc(G[k][0]), esc(G[k][1]))).join('') + '</div>' : '';
 
   const GD = { part: 'E', node: 'q1', hist: [], int: false, all: false, res: true, pick: false };
   const TGC = { ap: 'si', no: 'verifica', cond: 'media' };
@@ -212,6 +250,7 @@
       h += '<div class="cd gdQ"><div class="gdQt"><b>' + esc(q.q) + '</b><span>' + esc(q.why) + '</span></div><div class="gdOpts">' +
         q.opts.map((o) => '<button type="button" class="gdOpt" data-gt="' + o.to + '">' + ico(o.d) + '<span class="ibT"><b>' + esc(o.t) + '</b>' + (o.s ? '<span>' + esc(o.s) + '</span>' : '') + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>' +
         (GD.hist.length ? '<button type="button" class="gdLink" data-ga="back">‹ Indietro</button>' : '') + '</div>';
+      h += gdCos(GQ[node] || [], 'Se un termine non ti è chiaro');
       h += '<button type="button" class="gdBar" data-ga="pick1"><span>Preferisci scegliere direttamente il caso, senza domande?</span><b>Scegli il caso ›</b></button>';
     } else {
       const r = R[node], limits = GD.int && r.tog;
@@ -228,6 +267,7 @@
         '<button type="button" class="gdMore" data-ga="lib">Vedi la lista completa ›</button></div>';
       h += '<div class="btRow"><button type="button" class="btP" data-ga="use">Usa per il progetto</button><button type="button" class="btO" data-ga="restart">Rifai le domande</button></div>';
     }
+    if (isRes && !GD.pick) h += gdCos(GR[node] || [], 'Cosa vuol dire');
     h += '<div class="cd gdNote"><div class="cdT">Note</div>' + [
       ['Parte edilizia', 'Verificata il 13/11/2026 su D.P.R. 380/2001 (testo aggiornato alla L. 182/2025), glossario DM 2/3/2018 e L.R. Campania 13/2022.'],
       ['Parte energetica (DM 28/10/2025)', 'Verificata sul testo coordinato (BibLus, con allegati GU n. 283 del 5/12/2025).<br>In vigore dal 3 giugno 2026 (art. 11: 180 giorni dalla pubblicazione del 5/12/2025).<br>Non prevede norme transitorie per le pratiche già presentate: da verificare con le norme regionali della Campania o con una fonte di prassi.<br>Tabelle del capitolo 6 da ricontrollare.'],

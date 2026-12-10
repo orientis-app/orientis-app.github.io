@@ -2383,3 +2383,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .sGLive b small { font-size: 14px; font-weight: 500; color: var(--tx2); }
 .psCos .sBtn { width: 100%; margin-top: 4px; }
 #fvi .pgSup input { width: 72px; }
+
+/* v72: «?» nella Guida all'intervento */
+.gdCosW { display: flex; flex-direction: column; gap: 8px; }
+.gdCosW .cdT { padding: 0 4px; }
