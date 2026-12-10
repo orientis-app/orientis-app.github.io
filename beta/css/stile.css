@@ -829,7 +829,6 @@ button, input, select { font-family: inherit; }
   background: rgba(0, 0, 0, 0.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 #zoom .zp[aria-pressed="true"] { background: rgba(255, 255, 255, 0.85); color: #1d1d1f; font-weight: 700; }
-body.aligning #zoom { display: none; }
 /* mirino */
 .cross { width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.25); }
 .cross::after { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: #ffc928; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
