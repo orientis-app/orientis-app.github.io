@@ -1,7 +1,8 @@
 /* Orientis – v64: sezione «Costi» dello Studio.
    Tre parti: Prezzi (cerca e sfoglia), Analisi del prezzo (risorse × quantità, SG e utile), Computo sommario
    (importi, manodopera in € e ore, uomini/giorno, giorni con la squadra). Si salva nel Progetto del luogo.
-   Dati: dati/prezzi-campania-2026.json, estratto dal Prezzario Regione Campania 2026 (capitoli E01–E23, R02, R03, P03),
+   Dati: dati/prezzi-campania-2026.json, estratto dal Prezzario Regione Campania 2026 (E01–E23, R02, R03, P01–P04,
+   impianti I01–I03, L01, L03, L05, L07, L20, M07, M11, M12, C08),
    caricato solo quando si apre la pagina. Formato:
    voci: [codice, nome breve, descrizione, unità, prezzo, costo tecnico netto, manodopera netta, incidenza sicurezza %, [[indice risorsa, quantità]…]]
    ris:  [codice, descrizione, unità, prezzo netto]
@@ -14,7 +15,7 @@
     const b = JSON.parse(localStorage.getItem('orientis.computoBozza') || 'null');
     if (b && Array.isArray(b.righe)) { CS.righe = b.righe.filter((r) => r && r.c); CS.sq = b.sq > 0 ? b.sq : 3; CS.n = b.n || ''; CS.edit = b.edit || null; }
   } catch (e) {}
-  const CS_URL = 'dati/prezzi-campania-2026.json?v=64';
+  const CS_URL = 'dati/prezzi-campania-2026.json?v=65';
   const CS_K = 1.17 * 1.10;   // spese generali 17% e utile 10% sul costo tecnico (Avvertenze generali 2026)
   const csE = (x) => escHtml(String(x == null ? '' : x));
   // numeri all'italiana con il punto delle migliaia anche a 4 cifre (5.186,05)
@@ -102,8 +103,9 @@
     ['RU', 'MT', 'AT'].forEach((k) => {
       const g = G[k]; if (!g[1].length) return;
       const s = g[1].reduce((a, x) => a + x[2], 0);
-      h += '<h3>' + g[0] + ' · ' + csEu(s) + '</h3><div class="sCard">' + g[1].map((x) => '<div class="csR"><span>' + csE(x[0][1]) + '<small>' + csN(x[1], x[1] < 0.1 ? 4 : 3) + ' ' + csE(csU(x[0][2])) + ' × ' + csP(x[0][3]) + ' €</small></span><b>' + csEu(x[2]) + '</b></div>').join('') + '</div>';
+      h += '<h3>' + g[0] + ' · ' + csEu(s) + '</h3><div class="sCard">' + g[1].map((x) => '<div class="csR"><span>' + csE(x[0][1]) + '<small>' + (x[0][2] === '%' ? csN(x[0][3] * 100, 0) + '% di ' + csEu(x[1]) : csN(x[1], x[1] < 0.1 ? 4 : 3) + ' ' + csE(csU(x[0][2])) + ' × ' + csP(x[0][3]) + ' €') + '</small></span><b>' + csEu(x[2]) + '</b></div>').join('') + '</div>';
     });
+    if (!v[8].length) return h + '<div class="sCard"><p>Per questa voce il prezzario pubblica solo il prezzo, senza analisi: non ci sono ore di manodopera da contare negli uomini/giorno.</p></div>';
     const sg = ct * 0.17, ut = (ct + sg) * 0.10, pz = ct + sg + ut;
     h += '<h3>Dal costo al prezzo</h3><div class="sCard">' +
       '<div class="sKv"><span>Costo tecnico (somma)</span><b>' + csEu(ct) + '</b></div>' +
@@ -142,7 +144,7 @@
       const u = csU(v[3]), q = r.q > 0 ? r.q : 0;
       return '<div class="sCard csRow"><div class="csRowT"><button type="button" class="csVb" data-cv="' + csE(v[0]) + '"><b>' + csE(v[1] || v[2].slice(0, 90)) + '</b><span>' + csE(v[0]) + ' · ' + csEu(v[4]) + '/' + csE(u) + '</span></button></div>' +
         '<div class="csQty"><label><input type="text" inputmode="decimal" data-cq="' + i + '" value="' + (q ? csN(q, q % 1 ? 2 : 0) : '') + '" placeholder="0" aria-label="Quantità in ' + csE(u) + '"><span>' + csE(u) + '</span></label><b>' + csEu(v[4] * q) + '</b></div>' +
-        '<div class="csRowF"><span>' + (q ? csN(csOre(v).tot * q, 1) + ' h di manodopera' : 'Scrivi la quantità') + '</span><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div></div>';
+        '<div class="csRowF"><span>' + (!v[8].length ? 'Senza analisi: ore non contate' : q ? csN(csOre(v).tot * q, 1) + ' h di manodopera' : 'Scrivi la quantità') + '</span><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div></div>';
     }).join('');
     const t = csTot();
     h += '<h3>Totali</h3><div class="sCard">' +
@@ -168,11 +170,11 @@
     const T = [['p', 'Prezzi'], ['a', 'Analisi'], ['c', 'Computo' + (CS.righe.length ? ' · ' + CS.righe.length : '')]];
     let h = '<div class="stCasi csSeg" role="group" aria-label="Parte">' + T.map((x) => '<button type="button" data-ct="' + x[0] + '"' + (x[0] === CS.tab ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
     if (CS.err) h += '<div class="sCard"><p>' + csE(CS.err) + '</p><button type="button" class="btO stu" id="csRetry">Riprova</button></div>';
-    else if (!CS.D) h += '<p class="sNota">Carico il prezzario (circa 260 kB)…</p>';
+    else if (!CS.D) h += '<p class="sNota">Carico il prezzario (circa 400 kB)…</p>';
     else h += CS.tab === 'p' ? csPrezzi() : CS.tab === 'a' ? csAnalisi() : csComputo();
     h += '<h3>Fonte</h3><div class="sCard"><p class="sNota"><b>Prezzario Regione Campania 2026</b>, approvato con DGR n. 14 del 29/01/2026 (BURC n. 6 del 02/02/2026): valido fino al 31/12/2026, e fino al 30/06/2027 per i progetti approvati entro quella data. ' +
-      'In app: opere edili (capitoli E01–E23), demolizioni e ripristini (R02, R03), ponteggi (P03); ' + (CS.D ? csN(CS.D.voci.length, 0) + ' voci, tutte con analisi' : 'voci con analisi') + '. Dati scaricati il 10/12/2026.</p>' +
-      '<p class="sNota"><b>Prezzi.</b> Comprendono spese generali (17%) e utile d’impresa (10%), non l’IVA. I materiali sono «franco cantiere». La manodopera è quella del prezzario: media ponderata della Campania (DD Ministero del Lavoro n. 5 del 29/01/2025).</p>' +
+      'In app: opere edili (E01–E23), demolizioni e ripristini (R02, R03), opere provvisionali e sicurezza (P01–P04), impianti idrico-sanitari (I01–I03), elettrici civili, illuminazione, messa a terra, citofoni e fotovoltaico (L01, L03, L05, L07, L20), corpi scaldanti, riscaldamento e condizionatori (M07, M11, M12), bollitori (C08)' + (CS.D ? '; ' + csN(CS.D.voci.length, 0) + ' voci, ' + csN(CS.D.voci.filter((v) => v[8].length).length, 0) + ' con analisi' : '') + '. Dati scaricati il 10/12/2026.</p>' +
+      '<p class="sNota"><b>Prezzi.</b> Comprendono spese generali (17%) e utile d’impresa (10%), non l’IVA. I materiali sono «franco cantiere». La manodopera è quella del prezzario: per le opere edili media ponderata della Campania (DD Ministero del Lavoro n. 5 del 29/01/2025); per gli impianti le qualifiche metalmeccaniche indicate nelle analisi.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È il riferimento per le opere pubbliche in Campania; per i lavori privati è un’indicazione. Non sostituisce il computo metrico del progetto.</p></div>';
     const q = document.activeElement && document.activeElement.id === 'csQ' ? document.activeElement.selectionStart : null;
     $('cstBody').innerHTML = h;
