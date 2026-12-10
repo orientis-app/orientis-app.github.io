@@ -9,26 +9,77 @@
   function pgRows(list) {
     return '<div class="sCard">' + list.map((w) => '<div class="pgW"><em class="sTg ' + (w.st === 'ap' ? 'ok' : w.st === 'cond' ? 'no' : 'na') + '">' + escHtml(w.tag) + '</em><div><b>' + escHtml(w.v) + '</b><span>' + escHtml(w.n) + '</span></div></div>').join('') + '</div>';
   }
-  function obbRender() {
+  /* v70: passo passo (js/passi.js): che intervento → pubblico o no → superficie in pianta → cosa chiede la legge.
+     Nel modo guidato intervento e «pubblico» si scelgono sempre (nessuna risposta già data) e la superficie parte vuota. */
+  Object.assign(OB, { sup: 0, gs: 'caso', cOk: false, pOk: false });
+  function obCasoHtml(g) {
+    const D = ORI_FV;
+    return (g ? '<div class="gdOpts">' + D.CASI.map((o, i) => psOpt('data-caso="' + i + '"', escHtml(o.t), escHtml(o.s), OB.cOk && i === OB.caso)).join('') + '</div>'
+      : '<div class="pgSel">' + D.CASI.map((o, i) => '<button type="button" data-caso="' + i + '" class="' + (i === OB.caso ? 'on' : '') + '"><b>' + escHtml(o.t) + '</b><span>' + escHtml(o.s) + '</span></button>').join('') + '</div>') +
+      '<p class="sNota">Riqualificazione fino al 25% dell’involucro o sola sostituzione del generatore: l’Allegato III non si applica.</p>';
+  }
+  function obSupHtml() {
+    return '<div class="sCard"><div class="pgSup"><button type="button" data-sup="-10" aria-label="Meno 10 metri quadrati">−</button><span><input type="text" inputmode="numeric" id="obSup" value="' + (OB.sup || '') + '" placeholder="0" aria-label="Superficie in pianta"> m²</span><button type="button" data-sup="10" aria-label="Più 10 metri quadrati">+</button></div>' +
+      '<p class="sNota">È la superficie al livello del terreno: la proiezione a terra della sagoma. Cortili e pertinenze non si contano.</p></div>';
+  }
+  function obRisHtml() {
     const D = ORI_FV, c = D.CASI[OB.caso], plus = OB.pub ? 5 : 0;
     const P = c.k * OB.sup * (OB.pub ? 1.1 : 1);
-    let h = '<h3>Domanda 1 · Che intervento è?</h3><div class="pgSel">' + D.CASI.map((o, i) => '<button type="button" data-caso="' + i + '" class="' + (i === OB.caso ? 'on' : '') + '"><b>' + escHtml(o.t) + '</b><span>' + escHtml(o.s) + '</span></button>').join('') + '</div>' +
-      '<p class="sNota">Riqualificazione fino al 25% dell’involucro o sola sostituzione del generatore: l’Allegato III non si applica.</p>' +
-      '<h3>Domanda 2 · È un edificio pubblico?</h3><div class="sCard"><label class="pgTg"><span><b>Edificio pubblico</b><small>Quote più alte di 5 punti, potenza più alta del 10%</small></span><input type="checkbox" id="obPub"' + (OB.pub ? ' checked' : '') + '></label></div>' +
-      '<h3>Domanda 3 · Quanto misura l’edificio in pianta?</h3><div class="sCard"><div class="pgSup"><button type="button" data-sup="-10" aria-label="Meno 10 metri quadrati">−</button><span><input type="text" inputmode="numeric" id="obSup" value="' + OB.sup + '" aria-label="Superficie in pianta"> m²</span><button type="button" data-sup="10" aria-label="Più 10 metri quadrati">+</button></div>' +
-      '<p class="sNota">È la superficie al livello del terreno: la proiezione a terra della sagoma. Cortili e pertinenze non si contano.</p></div>' +
-      '<h3>Cosa chiede la legge · ' + escHtml(c.chip + (OB.pub ? ' · pubblico' : '')) + '</h3><div class="sCard"><p class="sNota">Quota dei consumi da coprire con fonti rinnovabili. Le due quote vanno rispettate insieme.</p>' +
+    return '<div class="sCard"><p class="sNota">Quota dei consumi da coprire con fonti rinnovabili. Le due quote vanno rispettate insieme.</p>' +
       '<div class="sKv"><span>Acqua calda sanitaria</span><b>' + (c.acs === null ? 'non prevista' : (c.acs + plus) + '%') + '</b></div><div class="sKv"><span>' + escHtml(c.totN) + '</span><b>' + (c.tot + plus) + '%</b></div>' +
-      '<div class="pgBig"><span>Potenza elettrica minima</span><b>' + fvN(P) + ' <small>kW</small></b><span>' + c.kT + ' × ' + OB.sup + ' m²' + (OB.pub ? ' × 1,1' : '') + ' = ' + fvN(P) + ' kW</span></div>' +
-      '<p class="sNota">Potenza = k × superficie in pianta. k vale 0,05 per gli edifici nuovi e 0,025 per quelli esistenti. Con il fotovoltaico sono circa ' + Math.ceil(P / 0.43 - 1e-9) + ' moduli da 430 W.</p></div>' +
-      '<h3>Perché l’impianto valga</h3>' + pgRows(D.posa2) + '<h3>Esoneri, deroghe e pratica</h3>' + pgRows(D.vie) +
-      '<h3>Note</h3><div class="sCard"><p class="sNota"><b>Fonte.</b> D.Lgs. 199/2021, Allegato III, come modificato dal D.Lgs. 9/1/2026 n. 5 (GU n. 15 del 20/1/2026), letto il 16/11/2026. I casi sono quelli del DM 26/6/2015 aggiornato dal DM 28/10/2025 (Allegato 1, par. 1.3 e 1.4).</p>' +
+      (OB.sup ? '<div class="pgBig"><span>Potenza elettrica minima</span><b>' + fvN(P) + ' <small>kW</small></b><span>' + c.kT + ' × ' + OB.sup + ' m²' + (OB.pub ? ' × 1,1' : '') + ' = ' + fvN(P) + ' kW</span></div>' +
+        '<p class="sNota">Potenza = k × superficie in pianta. k vale 0,05 per gli edifici nuovi e 0,025 per quelli esistenti. Con il fotovoltaico sono circa ' + Math.ceil(P / 0.43 - 1e-9) + ' moduli da 430 W.</p>'
+        : '<p class="sNota">Scrivi la superficie in pianta per avere la potenza minima.</p>') + '</div>';
+  }
+  function obNoteHtml() {
+    return '<p class="sNota"><b>Fonte.</b> D.Lgs. 199/2021, Allegato III, come modificato dal D.Lgs. 9/1/2026 n. 5 (GU n. 15 del 20/1/2026), letto il 16/11/2026. I casi sono quelli del DM 26/6/2015 aggiornato dal DM 28/10/2025 (Allegato 1, par. 1.3 e 1.4).</p>' +
       '<p class="sNota"><b>Data del 3 agosto 2026.</b> Viene da calcolo e da prassi: nel decreto non è scritta.</p>' +
       '<p class="sNota"><b>Formula.</b> Nella Gazzetta del 2026 la formula non è stampata. Il decreto 5/2026 non la modifica, quindi vale quella del 2021: «potenza = k × superficie» (Gazzetta n. 285 del 30/11/2021, pag. 77, letta in automatico e non a vista). I valori di k sono verificati sulla Gazzetta del 2026.</p>' +
       '<p class="sNota"><b>Potenza.</b> Il punto sulla potenza non distingue tra i casi: qui è applicato a tutti.</p>' +
       '<p class="sNota"><b>Non verificato.</b> Linee guida del CTI, norme regionali della Campania, requisiti tecnici degli impianti.</p>' +
-      '<p class="sNota"><b>Avvertenza.</b> Non sostituisce il parere del progettista.</p></div>';
-    $('obbBody').innerHTML = h;
+      '<p class="sNota"><b>Avvertenza.</b> Non sostituisce il parere del progettista.</p>';
+  }
+  const OB_STEPS = ['caso', 'pub', 'sup', 'ris'];
+  function obOk(st) {
+    if (st === 'caso') return [OB.cOk, 'Scegli che intervento è.'];
+    if (st === 'pub') return [OB.pOk, 'Rispondi sì o no.'];
+    if (st === 'sup') return [OB.sup > 0, 'Scrivi quanto misura l’edificio in pianta.'];
+    return [true, ''];
+  }
+  function obbRender() {
+    const D = ORI_FV, c = D.CASI[OB.caso];
+    let h;
+    if (PS.esp) {
+      h = psModo() + '<h3>Domanda 1 · Che intervento è?</h3>' + obCasoHtml(false) +
+        '<h3>Domanda 2 · È un edificio pubblico?</h3><div class="sCard"><label class="pgTg"><span><b>Edificio pubblico</b><small>Quote più alte di 5 punti, potenza più alta del 10%</small></span><input type="checkbox" id="obPub"' + (OB.pub ? ' checked' : '') + '></label></div>' +
+        '<h3>Domanda 3 · Quanto misura l’edificio in pianta?</h3>' + obSupHtml() +
+        '<h3>Cosa chiede la legge · ' + escHtml(c.chip + (OB.pub ? ' · pubblico' : '')) + '</h3>' + obRisHtml() +
+        '<h3>Perché l’impianto valga</h3>' + pgRows(D.posa2) + '<h3>Esoneri, deroghe e pratica</h3>' + pgRows(D.vie) +
+        '<h3>Note</h3><div class="sCard">' + obNoteHtml() + '</div>';
+      psPaint($('obbBody'), h);
+      return;
+    }
+    if (OB_STEPS.indexOf(OB.gs) < 0) OB.gs = 'caso';
+    const st = OB.gs, i = OB_STEPS.indexOf(st);
+    h = psModo() + psTop(i + 1, OB_STEPS.length, st === 'caso' ? '' : c.chip);
+    if (st === 'caso') {
+      h += psQ('Che intervento è?', 'La legge chiede le rinnovabili solo per alcuni interventi. Scegli il tuo.') + obCasoHtml(true) +
+        psCos('gd', 'Non so che caso è', 'La Guida all’intervento te lo dice con qualche domanda.<button type="button" class="sBtn" data-oga="1">Apri la Guida all’intervento ›</button>');
+    } else if (st === 'pub') {
+      h += psQ('È un edificio pubblico?', 'Per gli edifici pubblici la legge chiede di più.') +
+        '<div class="gdOpts">' + psOpt('data-obp="1"', 'Sì, è pubblico', 'Quote più alte di 5 punti e potenza più alta del 10%', OB.pOk && OB.pub) + psOpt('data-obp="0"', 'No, è privato', 'Valgono le quote normali', OB.pOk && !OB.pub) + '</div>';
+    } else if (st === 'sup') {
+      h += psQ('Quanto misura l’edificio in pianta?', 'Serve per la potenza minima dell’impianto. Scrivi i metri quadri, o usa + e −.') + obSupHtml() +
+        psCos('sp', 'Come la misuro?', 'Immagina di guardare l’edificio dall’alto: conta l’area della sua impronta a terra. Non contare cortili, giardini e pertinenze.');
+    } else {
+      h += psQ('Ecco cosa chiede la legge', escHtml(c.chip + (OB.pub ? ' · edificio pubblico' : '') + ' · ' + OB.sup + ' m² in pianta')) + obRisHtml() +
+        '<p class="psSub">Perché l’impianto valga</p>' + pgRows(D.posa2) + '<p class="psSub">Esoneri, deroghe e pratica</p>' + pgRows(D.vie) +
+        '<details class="psCos" data-k="fo"><summary>Da dove vengono i numeri</summary><div>' + obNoteHtml() + '</div></details>' +
+        '<button type="button" class="sBtn" data-ofv="1">Dimensiona l’impianto fotovoltaico ›</button>';
+    }
+    const o = obOk(st);
+    h += psNav({ back: i > 0, next: o[0], why: o[1], nextTx: st === 'ris' ? 'Rifai le domande' : 'Avanti' });
+    psPaint($('obbBody'), h);
   }
   /* ---------- v56 (fase 4b): Fotovoltaico, una pagina sola e guidata ----------
      Tetto → Moduli → Inverter e stringhe → Controlli → Produzione (PVGIS) → Schema unifilare → Posa e titolo.
@@ -220,12 +271,31 @@
   }
   ['obb', 'fvi'].forEach((p) => $(p + 'Back').addEventListener('click', () => { haptic(); navGo(navPrev(p)); }));
   $('obbBody').addEventListener('click', (e) => {
-    const c = e.target.closest('[data-caso]'); if (c) { OB.caso = +c.dataset.caso; obbRender(); return; }
-    const s = e.target.closest('[data-sup]'); if (s) { OB.sup = Math.max(20, Math.min(5000, OB.sup + +s.dataset.sup)); obbRender(); }
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.psesp) { haptic(); psSetEsp(d.psesp === '1'); obbRender(); $('obb').scrollTop = 0; return; }
+    if (d.psgo) {
+      haptic();
+      const i = OB_STEPS.indexOf(OB.gs);
+      if (+d.psgo > 0) { if (OB.gs === 'ris') { OB.gs = 'caso'; } else { if (!obOk(OB.gs)[0]) return; OB.gs = OB_STEPS[i + 1]; } }
+      else OB.gs = OB_STEPS[Math.max(0, i - 1)];
+      obbRender(); $('obb').scrollTop = 0; return;
+    }
+    if (d.caso !== undefined) { haptic(); OB.caso = +d.caso; OB.cOk = true; if (!PS.esp) { OB.gs = 'pub'; $('obb').scrollTop = 0; } obbRender(); return; }
+    if (d.obp !== undefined) { haptic(); OB.pub = d.obp === '1'; OB.pOk = true; OB.gs = 'sup'; obbRender(); $('obb').scrollTop = 0; return; }
+    if (d.sup) { haptic(); OB.sup = Math.max(20, Math.min(5000, (OB.sup || 0) + +d.sup)); obbRender(); return; }
+    if (d.oga) { haptic(); navGo('guida'); return; }
+    if (d.ofv) { haptic(); pgOpen('fvi'); }
+  });
+  const obSupRead = (v) => { v = parseFloat(String(v).replace(',', '.')); return isFinite(v) && v > 0 ? Math.max(20, Math.min(5000, Math.round(v))) : 0; };
+  $('obbBody').addEventListener('input', (e) => {
+    if (e.target.id !== 'obSup' || PS.esp) return;
+    OB.sup = obSupRead(e.target.value); const o = obOk(OB.gs); psNavSet($('obbBody'), o[0], o[1]);
   });
   $('obbBody').addEventListener('change', (e) => {
-    if (e.target.id === 'obPub') { OB.pub = e.target.checked; obbRender(); }
-    if (e.target.id === 'obSup') { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v)) OB.sup = Math.max(20, Math.min(5000, Math.round(v))); obbRender(); }
+    if (e.target.id === 'obPub') { OB.pub = e.target.checked; OB.pOk = true; obbRender(); }
+    // nel modo guidato non si ridisegna: il tocco su Avanti subito dopo aver scritto deve arrivare al tasto
+    if (e.target.id === 'obSup') { OB.sup = obSupRead(e.target.value); if (PS.esp) obbRender(); }
   });
   $('fviBody').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

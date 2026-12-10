@@ -117,7 +117,7 @@
   // riapre una stratigrafia salvata nell'editor, in modifica
   function pjLoadStrat(x) {
     if (!x || !ST.base[x.el]) return false;
-    ST.all = stAll(); ST.el = x.el; ST.tipo = x.tipo === 'A' ? 'A' : 'B';
+    ST.all = stAll(); ST.el = x.el; ST.tipo = x.tipo === 'A' ? 'A' : 'B'; ST.tpOk = true; ST.gs = 'ris';
     ST.mat[x.el] = (x.ids || []).filter((id) => ST.all[id]); ST.th[x.el] = (x.th || []).slice(0, ST.mat[x.el].length); ST.sel[x.el] = 0;
     if (!ST.mat[x.el].length) { delete ST.mat[x.el]; delete ST.th[x.el]; }
     ST.edit = x.id;
@@ -140,7 +140,7 @@
     const x = pjGet(PJ.open); if (!x) return;
     if (b.dataset.pc) { pjUpd(x.id, (y) => { y.caso = b.dataset.pc; }); if (typeof STU !== 'undefined') { STU.caso = b.dataset.pc; try { localStorage.setItem('orientis.studioCaso', STU.caso); } catch (er) {} } pjRender(); return; }
     if (b.dataset.pa === 'luogo') { $('prj').hidden = true; ptSet(x.lat, x.lon, 'mappa'); PT.showG = false; PU.view = 'pt'; renderPunto(); navPush('punto'); return; }
-    if (b.dataset.pa === 'strat') { ST.edit = null; navGo('strat'); return; }
+    if (b.dataset.pa === 'strat') { ST.edit = null; ST.gs = 'el'; ST.tpOk = false; navGo('strat'); return; }
     if (b.dataset.pa === 'fvi') { FV.edit = null; FV.bat = false; navGo('fvi'); return; }
     if (b.dataset.pa === 'sca') { SC.g = 'r'; scLoadRec({ t: SC.t, sis: SC.sis, k: SC.k, i: SC.i, hd: SC.hd, br: SC.br, app: {}, rep: 1, qc: 0, n: '', id: null }); navGo('sca'); return; }
     if (b.dataset.pa === 'cst') { if (CS.righe.length && !CS.edit) { toast('C’è un computo in corso non salvato: salvalo o svuotalo per iniziarne uno nuovo.', 3500); csOpen('c'); return; } csLoadRec({ righe: [], sq: 3, n: '', id: null }); csOpen('p'); return; }

@@ -76,6 +76,7 @@
     $('sAdd').hidden = false;
     setText('sCap', ST.cap ? 'Massimo 6 strati per questo elemento. Togline uno prima di aggiungerne altri.' : '');
     $('sCap').hidden = !ST.cap;
+    stGuide(U, lim, ok, s);
   }
 
   /* ---------- v52 (fase 3): sezione in scala, interattiva (dalla tavola «Stratigrafia») ----------
@@ -212,7 +213,7 @@
      Clima: medie 2014–2023 da Open-Meteo (archivio ERA5, con correzione di quota del servizio) per le coordinate del punto; si possono
      scrivere a mano i 12 valori. Interno: 20 °C (fino a 24 d'estate); pressione interna = esterna + sovrappressione di classe media
      (807 − 35,4·te Pa, minimo 0, ricavata dalla relazione TerMus di Dolcè, come nel canvas). Stima: da confrontare con la UNI 10349. */
-  const STB = { ct: { A: '240', P: '64', w: '30', lg: '2,0' }, esp: 'S', cl: null, clKey: '', clState: 'idle', clErr: '', man: null, useMan: false };
+  const STB = { ct: { A: '', P: '', w: '', lg: '2,0' }, esp: 'S', cl: null, clKey: '', clState: 'idle', clErr: '', man: null, useMan: false };
   const MESI_C = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   const MESI_L = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   const GGM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -409,7 +410,7 @@
   });
   $('sB').addEventListener('change', (e) => {
     const t = e.target;
-    if (t.dataset.ct) { STB.ct[t.dataset.ct] = t.value; stRender(); return; }
+    if (t.dataset.ct) { STB.ct[t.dataset.ct] = t.value; if (PS.esp || ST.gs !== 'terra') stRender(); return; }
     if (t.id === 'sMan') { STB.useMan = t.checked; stRender(); return; }
     if (t.dataset.mt !== undefined || t.dataset.mp !== undefined) {
       const v = parseFloat(String(t.value).replace(',', '.'));
@@ -417,4 +418,84 @@
       if (t.dataset.mt !== undefined) STB.man.te[+t.dataset.mt] = v; else STB.man.pe[+t.dataset.mp] = Math.round(v);
       if (STB.man.te.every((x) => isFinite(+x)) && STB.man.pe.every((x) => isFinite(+x) && +x > 0)) stRender();
     }
+  });
+
+  /* ---------- v70: Stratigrafia passo passo (js/passi.js) ----------
+     Una domanda per schermata: elemento → che lavoro → strati → (terreno, per il controterra) → (esposizione, per le pareti nuove) → risultato.
+     Le parti della pagina restano quelle del modo esperto: a ogni passo se ne mostrano solo alcune. Stessi calcoli. */
+  Object.assign(ST, { gs: 'el', tpOk: false });
+  const SG_EL = { Parete: ['Una parete esterna', 'Il muro che separa l’interno dall’esterno'], Solaio: ['Un solaio', 'Orizzontale: sopra il pavimento, sotto il soffitto'],
+    Copertura: ['Il tetto', 'La copertura sopra l’ultimo piano, a falde o piana'], Controterra: ['Il pavimento contro terra', 'Il pavimento appoggiato sul terreno'] };
+  const SG_PARTI = ['sPj', 'sEl', 'sTipo', 'sDraw', 'sRes', 'sLayHead', 'sLay', 'sCap', 'sAdd', 'sB', 'sSave', 'sNote'];
+  function stSteps() {
+    return ['el', 'tipo', 'strati'].concat(ST.el === 'Controterra' ? ['terra'] : [], ST.el === 'Parete' && ST.tipo === 'A' ? ['esp'] : [], ['ris']);
+  }
+  function stOk(st) {
+    if (st === 'tipo') return [ST.tpOk, 'Scegli che lavoro stai facendo.'];
+    if (st === 'terra') return [['A', 'P', 'w', 'lg'].every((k) => stNum(STB.ct[k]) > 0), 'Scrivi le quattro misure del pavimento.'];
+    return [true, ''];
+  }
+  function stGuide(U, lim, ok, s) {
+    const esp = PS.esp;
+    if (esp) {
+      SG_PARTI.forEach((id) => $(id).classList.remove('gdOff'));
+      psPaint($('sGq'), psModo()); $('sGn').innerHTML = ''; $('sGn').dataset.k = '';
+      return;
+    }
+    const L = stSteps();
+    if (L.indexOf(ST.gs) < 0) ST.gs = 'el';
+    const st = ST.gs, i = L.indexOf(st);
+    const vis = { strati: ['sDraw', 'sLayHead', 'sLay', 'sCap', 'sAdd'], terra: ['sB'], ris: ['sPj', 'sRes', 'sSave', 'sNote'].concat(ST.el === 'Parete' || ST.el === 'Copertura' ? ['sB'] : []) }[st] || [];
+    SG_PARTI.forEach((id) => $(id).classList.toggle('gdOff', vis.indexOf(id) < 0));
+    let h = psModo() + (st === 'el' ? psTop(1, 0, '') : psTop(i + 1, L.length, SG_EL[ST.el][0]));
+    if (st === 'el') {
+      h += psQ('Che cosa vuoi calcolare?', 'Scegli la parte dell’edificio. Ti dico quanto isola (la trasmittanza U) e se rispetta il limite di legge.') +
+        '<div class="gdOpts">' + Object.keys(SG_EL).map((k) => psOpt('data-gel="' + k + '"', SG_EL[k][0], SG_EL[k][1], k === ST.el)).join('') + '</div>';
+    } else if (st === 'tipo') {
+      h += psQ('Che lavoro stai facendo?', 'Il limite di legge cambia secondo il tipo di intervento.') +
+        '<div class="gdOpts">' + psOpt('data-gtp="A"', 'Costruisco nuovo, o ristrutturazione importante di 1° livello', 'Limiti dell’Appendice A del DM 28/10/2025', ST.tpOk && ST.tipo === 'A') +
+        psOpt('data-gtp="B"', 'Ristrutturazione di 2° livello, o riqualificazione', 'Limiti dell’Appendice B: rifaccio una parte dell’involucro', ST.tpOk && ST.tipo === 'B') + '</div>' +
+        psCos('tp', 'Non so quale scegliere', 'Il 1° livello è quando lavori su più della metà dell’involucro e rifai anche l’impianto di tutto l’edificio. Il 2° livello è quando lavori su più di un quarto dell’involucro. Sotto il quarto è una riqualificazione. Per avere la risposta con le domande, apri la Guida all’intervento.<button type="button" class="sBtn" data-gga="1">Apri la Guida all’intervento ›</button>');
+    } else if (st === 'strati') {
+      const ct = ST.el === 'Controterra';
+      h += psQ('Com’è fatto, strato per strato?', 'Ti propongo una stratigrafia di partenza: cambiala con la tua. Tocca uno strato nel disegno o nell’elenco per cambiare spessore o materiale. Puoi aggiungere o togliere strati.') +
+        '<div class="sGLive ' + (ct ? 'na' : ok ? 'ok' : 'no') + '"><span>' + (ct ? 'U della sola stratigrafia' : 'U adesso') + '</span><b>' + stF(ct ? s.U : U, 2) + ' <small>W/m²K</small></b><span>' + (ct ? 'Il terreno lo aggiungi al passo dopo' : 'limite ' + stF(lim, 2) + ' · ' + (ok ? 'rispettato' : 'da migliorare')) + '</span></div>' +
+        psCos('lam', 'Cosa vogliono dire λ e U?', 'λ (lambda) dice quanto un materiale lascia passare il calore: più è basso, più isola. U è il risultato di tutti gli strati insieme: più è bassa, meno calore esce. Il modo più semplice per abbassare U è aumentare lo strato di isolante.');
+    } else if (st === 'terra') {
+      h += psQ('Quanto è grande il pavimento?', 'Sotto il pavimento c’è il terreno, che isola un po’ anche lui. Per tenerne conto servono quattro misure: le scrivi qui sotto.') +
+        psCos('ter', 'Cosa sono queste misure?', 'Area: la superficie del pavimento contro terra. Perimetro esposto: la lunghezza dei muri che lo separano dall’esterno (non quelli verso un altro edificio). Spessore delle pareti esterne. λ del terreno: se non lo conosci lascia 2,0 (argilla o limo).');
+    } else if (st === 'esp') {
+      h += psQ('Verso dove guarda la parete?', 'D’estate serve una parete pesante o che rallenti il caldo. Le pareti verso nord sono escluse da questa verifica.') +
+        '<div class="gdOpts">' + psOpt('data-gesp="S"', 'Sud, est o ovest', 'Prende il sole: la verifica d’estate serve', STB.esp === 'S') + psOpt('data-gesp="N"', 'Nord-ovest, nord o nord-est', 'Esclusa dalla verifica d’estate', STB.esp === 'N') + '</div>';
+    } else {
+      h += psQ('Ecco il risultato', ST.el === 'Parete' || ST.el === 'Copertura' ? 'La trasmittanza U con il limite di legge, e sotto le verifiche d’estate e della condensa.' : 'La trasmittanza U con il limite di legge.');
+    }
+    psPaint($('sGq'), h);
+    const o = stOk(st), k = st + '|' + (i > 0) + '|' + L.length;
+    if ($('sGn').dataset.k === k) psNavSet($('sGn'), o[0], o[1]);
+    else { $('sGn').innerHTML = psNav({ back: i > 0, next: o[0], why: o[1], nextTx: st === 'ris' ? 'Calcola un altro elemento' : 'Avanti' }); $('sGn').dataset.k = k; }
+  }
+  function stGo(d) {
+    const L = stSteps(), i = Math.max(0, L.indexOf(ST.gs));
+    if (d > 0) {
+      if (ST.gs === 'ris') { ST.gs = 'el'; ST.edit = null; ST.tpOk = false; }
+      else { if (!stOk(ST.gs)[0]) return; ST.gs = L[Math.min(L.length - 1, i + 1)]; }
+    } else ST.gs = L[Math.max(0, i - 1)];
+    stRender(); $('strat').scrollTop = 0;
+  }
+  ['sGq', 'sGn'].forEach((id) => $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.psesp) { haptic(); psSetEsp(d.psesp === '1'); stRender(); $('strat').scrollTop = 0; return; }
+    if (d.psgo) { haptic(); stGo(+d.psgo); return; }
+    if (d.gel) { haptic(); ST.el = d.gel; ST.cap = false; ST.gs = 'tipo'; stRender(); $('strat').scrollTop = 0; return; }
+    if (d.gtp) { haptic(); ST.tipo = d.gtp; ST.tpOk = true; stRender(); return; }
+    if (d.gesp) { haptic(); STB.esp = d.gesp; stRender(); return; }
+    if (d.gga) { haptic(); navGo('guida'); }
+  }));
+  // controterra: scrivendo le misure Avanti si accende subito, senza ridisegnare
+  $('sB').addEventListener('input', (e) => {
+    const t = e.target; if (!t.dataset.ct || PS.esp) return;
+    STB.ct[t.dataset.ct] = t.value;
+    const o = stOk(ST.gs); psNavSet($('sGn'), o[0], o[1]);
   });

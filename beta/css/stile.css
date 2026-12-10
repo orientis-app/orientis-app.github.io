@@ -2367,3 +2367,18 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .psCos .scRw > span b { color: var(--tx); }
 .scDr { max-height: 140px; }
 .sCard .psOpt { background: var(--bg); }
+
+/* v70: Stratigrafia e Obbligo rinnovabili passo passo */
+.gdOff { display: none !important; }
+.psWrap { display: flex; flex-direction: column; gap: 12px; }
+.psWrap:empty { display: none; }
+#sGn { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; }
+#sGn .psNav { position: static; margin: 0; }
+#sGn:empty { display: none; }
+.sGLive { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--sf); box-shadow: inset 4px 0 0 var(--tx2); }
+.sGLive.ok { box-shadow: inset 4px 0 0 var(--e-acc); }
+.sGLive.no { box-shadow: inset 4px 0 0 #b86e00; }
+.sGLive span { font-size: 13px; color: var(--tx2); }
+.sGLive b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sGLive b small { font-size: 14px; font-weight: 500; color: var(--tx2); }
+.psCos .sBtn { width: 100%; margin-top: 4px; }
