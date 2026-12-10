@@ -52,8 +52,25 @@
   // diametro esterno commerciale in polietilene corrispondente al DN (stessa fonte, prospetto dei diametri)
   const SC_OD = { 30: 32, 40: 40, 50: 50, 56: 56, 60: 63, 70: 75, 90: 90, 100: 110, 125: 125, 150: 160, 200: 200, 250: 250, 300: 315 };
 
-  const SC = { t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false };
-  try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) Object.assign(SC, s); } catch (e) {}
+  /* ---------- acque meteoriche (UNI EN 12056-3) ---------- */
+  // intensità minime del prospetto 1, l/(s·m²)
+  const SM_R = [0.010, 0.015, 0.020, 0.025, 0.030, 0.040, 0.050, 0.060];
+  const SM_FR = [[1.0, 'Gronda esterna', 'Se trabocca, l’acqua cade fuori'], [1.5, 'Gronda esterna in punto delicato', 'Per esempio sopra l’ingresso di un edificio pubblico'],
+    [2.0, 'Gronda interna', 'Se trabocca o il pluviale si ostruisce, l’acqua entra'], [3.0, 'Gronda interna, protezione eccezionale', 'Ospedali, teatri, telecomunicazioni, opere d’arte, sostanze pericolose']];
+  // pluviali verticali: [diametro interno mm, capacità f 0,20, capacità f 0,33] (l/s); oltre 300 mm la formula di Wyly-Eaton
+  const SM_PL = [[50, 0.7, 1.7], [55, 0.9, 2.2], [60, 1.2, 2.7], [65, 1.5, 3.4], [70, 1.8, 4.1], [75, 2.2, 5.0], [80, 2.6, 5.9], [85, 3.0, 6.9], [90, 3.5, 8.1], [95, 4.0, 9.3], [100, 4.6, 10.7],
+    [110, 6.0, 13.8], [120, 7.6, 17.4], [130, 9.4, 21.6], [140, 11.4, 26.3], [150, 13.7, 31.6], [160, 16.3, 37.5], [170, 19.1, 44.1], [180, 22.3, 51.4], [190, 25.7, 59.3], [200, 29.5, 68.0],
+    [220, 38.1, 87.7], [240, 48.0, 110.6], [260, 59.4, 137.0], [280, 72.4, 166.9], [300, 87.1, 200.6]];
+  // gronde lunghe: coefficiente F_L per L/W (righe da 50 a 500 ogni 25) e pendenza 0-3, 4, 6, 8, 10 mm/m
+  const SM_GP = [0, 4, 6, 8, 10];
+  const SM_FL = [[1.00, 1.00, 1.00, 1.00, 1.00], [0.97, 1.02, 1.04, 1.07, 1.09], [0.93, 1.03, 1.08, 1.13, 1.18], [0.90, 1.05, 1.12, 1.20, 1.27], [0.86, 1.07, 1.17, 1.27, 1.37],
+    [0.83, 1.08, 1.21, 1.33, 1.46], [0.80, 1.10, 1.25, 1.40, 1.55], [0.78, 1.10, 1.25, 1.40, 1.55], [0.77, 1.10, 1.25, 1.40, 1.55], [0.75, 1.10, 1.25, 1.40, 1.55], [0.73, 1.10, 1.25, 1.40, 1.55],
+    [0.72, 1.10, 1.25, 1.40, 1.55], [0.70, 1.10, 1.25, 1.40, 1.55], [0.68, 1.10, 1.25, 1.40, 1.55], [0.67, 1.10, 1.25, 1.40, 1.55], [0.65, 1.10, 1.25, 1.40, 1.55], [0.63, 1.10, 1.25, 1.40, 1.55],
+    [0.62, 1.10, 1.25, 1.40, 1.55], [0.60, 1.10, 1.25, 1.40, 1.55]];
+  const SM0 = { L: 10, B: 5, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
+
+  const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false };
+  try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) { Object.assign(SC, s); SC.m = Object.assign({}, SM0, s.m || {}); } } catch (e) {}
   function scSave() { try { localStorage.setItem('orientis.scarichiBozza', JSON.stringify(SC)); } catch (e) {} }
   const scN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
   const scDN = (dn) => 'DN ' + dn + (SC_OD[dn] ? ' · tubo Ø ' + SC_OD[dn] : '');
@@ -92,10 +109,82 @@
     if (prev && Object.keys(SC.n[prev[0]] || {}).some((k) => SC.n[prev[0]][k] > 0)) h += '<button type="button" class="sBtn" data-scp="' + prev[0] + '">' + (empty ? 'Copia gli apparecchi della ' + prev[1] : 'Sostituisci con gli apparecchi della ' + prev[1]) + '</button>';
     return h;
   }
+  function smCalc() {
+    const M = SC.m, L = Math.max(0, M.L || 0), B = Math.max(0, M.B || 0), H = Math.max(0, M.H || 0);
+    const A0 = M.ar === 'v' ? L * (B + H / 2) : M.ar === 't' ? L * Math.sqrt(B * B + H * H) : L * B, A = A0 + 0.5 * Math.max(0, M.par || 0);
+    const r = M.rv !== null && SM_R[M.rv] ? SM_R[M.rv] * M.fr : M.rmm > 0 ? M.rmm / 3600 : null;
+    const o = { A0: A0, A: A, r: r, q: r !== null ? r * A : null };
+    if (!o.q) return o;
+    // pluviale
+    const col = M.f === 0.2 ? 1 : 2, row = SM_PL.find((x) => x[col] >= o.q - 1e-9);
+    o.pl = row ? row[0] : Math.ceil(Math.pow(o.q / (2.5e-4 * Math.pow(0.25, -0.167) * Math.pow(M.f, 1.667)), 1 / 2.667));
+    o.plCap = row ? row[col] : null;
+    // gronda semicircolare, scarico libero; se lunga si applica F_L
+    const qg = M.boc === 'c' ? o.q / 2 : o.q, lg = (M.boc === 'c' ? L / 2 : L) * 1000, gi = Math.max(0, SM_GP.indexOf(M.gp));
+    let fl = 1, ae = 0, d = 0, x = 0, ok = true;
+    for (let k = 0; k < 30; k++) {
+      ae = Math.pow(qg / (0.9 * 2.78e-5 * fl), 0.8); d = Math.sqrt(8 * ae / Math.PI); x = lg / (d / 2);
+      let nf;
+      if (x <= 50) nf = 1; else if (x > 500) { ok = false; nf = SM_FL[SM_FL.length - 1][gi]; } else { const j = Math.min(SM_FL.length - 2, Math.floor((x - 50) / 25)), t = (x - 50 - 25 * j) / 25; nf = SM_FL[j][gi] + t * (SM_FL[j + 1][gi] - SM_FL[j][gi]); }
+      if (Math.abs(nf - fl) < 1e-4) { fl = nf; break; }
+      fl = nf;
+    }
+    o.g = { q: qg, ae: ae, d: d, lw: x, fl: fl, ok: ok };
+    // connessione di scarico (riempimento 70%), non meno di DN 100 e del pluviale
+    const Lc = scLin(M.ic, 0.7);
+    o.cn = Lc ? Lc.find((y) => y.q >= o.q - 1e-9 && y.dn >= Math.max(100, o.pl)) || null : null;
+    return o;
+  }
+  const smIn = (id, v, lab, un) => '<label class="smIn"><span>' + lab + '</span><span><input id="' + id + '" type="text" inputmode="decimal" value="' + (v ? scN(v, 2).replace(/,?0+$/, '') : '') + '" placeholder="0" autocomplete="off"><em>' + un + '</em></span></label>';
+  function smHtml() {
+    const M = SC.m, o = smCalc();
+    let h = '<div class="sCard scSum" aria-live="polite">' + (!o.q ? '<p class="sNota">' + (!o.A ? 'Scrivi le misure della copertura' : 'Scegli l’intensità di pioggia') + ': qui compare il pluviale.</p>' :
+      '<div><span>Pluviale</span><b>Ø int. ' + o.pl + ' mm</b></div><div><span>Portata</span><b>' + scN(o.q, 2) + ' l/s</b></div>') + '</div>';
+    h += '<p class="sNota">Descrivi la parte di tetto che scarica in <b>un solo pluviale</b>. Per più pluviali, fai un calcolo per ciascuno.</p>';
+    // copertura
+    h += '<h3>Copertura</h3><div class="sCard"><div class="smGr">' + smIn('smL', M.L, 'Lunghezza lungo la gronda L<sub>R</sub>', 'm') + smIn('smB', M.B, 'Larghezza in pianta, gronda-colmo B<sub>R</sub>', 'm') +
+      smIn('smH', M.H, 'Altezza gronda-colmo H<sub>R</sub>', 'm') + smIn('smP', M.par, 'Parete che versa sul tetto', 'm²') + '</div>' +
+      '<p class="sNota">Tetto piano: altezza 0. Parete: la pioggia spinta dal vento su una parete che scarica in questa gronda; se ne conta metà.</p>' +
+      '<div class="scK">' + [['b', 'Senza vento', 'A = L · B'], ['v', 'Vento, pioggia a 26°', 'A = L · (B + H/2)'], ['t', 'Pioggia perpendicolare alla falda', 'A = L · T, con T la falda vera']].map((x) => '<button type="button" data-sma="' + x[0] + '"' + (x[0] === M.ar ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join('') + '</div>' +
+      '<div class="sKv"><span>Area effettiva A' + (M.par ? ' (con metà parete)' : '') + '</span><b>' + scN(o.A, 1) + ' m²</b></div></div>';
+    // pioggia
+    h += '<h3>Pioggia</h3><div class="sCard"><p class="sNota">Senza dati locali la norma fa scegliere un’intensità minima, da moltiplicare per il coefficiente di rischio. Una volta si usava 0,030 l/(s·m²); alcuni regolamenti locali chiedono 0,050 e oltre.</p>' +
+      '<div class="smR">' + SM_R.map((v, i) => '<button type="button" data-smr="' + i + '"' + (i === M.rv ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + scN(v, 3) + '</b><span>' + Math.round(v * 3600) + ' mm/h</span></button>').join('') + '</div>' +
+      '<p class="sNota">l/(s·m²), con l’equivalente in mm/h.</p>' +
+      (M.rv !== null ? '<div class="scK">' + SM_FR.map((x) => '<button type="button" data-smf="' + x[0] + '"' + (x[0] === M.fr ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>× ' + scN(x[0], 1) + ' · ' + x[1] + '</b><span>' + x[2] + '</span></button>').join('') + '</div>' : '') +
+      '<div class="smGr">' + smIn('smM', M.rmm, 'Oppure da relazione idrologica', 'mm/h') + '</div>' +
+      '<p class="sNota">' + (M.rmm > 0 && M.rv === null ? 'Con dati locali il rischio si mette scegliendo il tempo di ritorno: il coefficiente non si applica. Serve la pioggia di pochi minuti.' : 'Scrivendo un valore qui, sostituisce la scelta sopra.') + '</p>' +
+      (o.r !== null ? '<div class="sKv"><span>Intensità di progetto r</span><b>' + scN(o.r, 4) + ' l/(s·m²)</b></div>' : '') + '</div>';
+    if (o.q) {
+      h += '<h3>Portata</h3><div class="sCard"><div class="sKv"><span>Q = r × A × C = ' + scN(o.r, 4) + ' × ' + scN(o.A, 1) + ' × 1</span><b>' + scN(o.q, 2) + ' l/s</b></div>' +
+        '<p class="sNota">C vale 1, salvo regolamenti nazionali o locali diversi.</p></div>';
+      // pluviale
+      h += '<h3>Pluviale</h3><div class="sCard"><div class="stCasi" role="group" aria-label="Riempimento del pluviale">' + [[0.33, 'Riempito al 33%'], [0.2, 'Riempito al 20%']].map((x) => '<button type="button" data-smp="' + x[0] + '"' + (x[0] === M.f ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>' +
+        '<p class="sNota">Si usa il 33%, salvo regolamenti che chiedano un valore tra 20% e 33%.</p>' +
+        '<div class="pgBig"><span>Pluviale verticale</span><b>Ø int. ' + o.pl + ' <small>mm</small></b><span>' + (o.plCap ? 'Porta fino a ' + scN(o.plCap, 1) + ' l/s' : 'Oltre la tabella: diametro dalla formula di Wyly-Eaton') + '</span></div>' +
+        (o.pl > 200 ? '<p class="sNota"><b>Diametro molto grande:</b> conviene dividere il tetto su più pluviali e fare un calcolo per ciascuno.</p>' : '') +
+        '<p class="sNota">È il diametro <b>interno</b>. Un pluviale non circolare vale come uno tondo della stessa sezione. Se un tratto scende con meno di 10° sull’orizzontale, si calcola come un tubo orizzontale riempito al 70%.</p></div>';
+      // gronda
+      const g = o.g;
+      h += '<h3>Gronda semicircolare</h3><div class="sCard"><div class="stCasi" role="group" aria-label="Bocchettone">' + [['e', 'Bocchettone in fondo'], ['c', 'Bocchettone al centro']].map((x) => '<button type="button" data-smb="' + x[0] + '"' + (x[0] === M.boc ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>' +
+        '<p class="sNota">Pendenza della gronda verso il bocchettone</p><div class="smR smG">' + SM_GP.map((v) => '<button type="button" data-smg="' + v + '"' + (v === M.gp ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + (v ? v + ' mm/m' : '0–3 mm/m') + '</b></button>').join('') + '</div>' +
+        (g.ok ? '<div class="pgBig"><span>Diametro minimo</span><b>' + Math.ceil(g.d) + ' <small>mm</small></b><span>Sezione ' + Math.round(g.ae).toLocaleString('it-IT') + ' mm² · porta ' + scN(g.q, 2) + ' l/s' + (M.boc === 'c' ? ' per lato' : '') + (g.lw > 50 ? ' · gronda lunga, coefficiente F<sub>L</sub> ' + scN(g.fl, 2) : ' · gronda corta') + '</span></div>'
+          : '<p>Gronda troppo lunga per la tabella (lunghezza oltre 500 volte l’altezza dell’acqua): aggiungi un bocchettone.</p>') +
+        '<p class="sNota">Q<sub>L</sub> = 0,9 × 2,78·10⁻⁵ × A<sub>E</sub><sup>1,25</sup>, con scarico libero al bocchettone. L’altezza dell’acqua è il raggio. Gronde rettangolari o trapezoidali: non ancora in app.</p></div>';
+      // connessione
+      h += '<h3>Raccordo a terra</h3><div class="sCard"><p class="sNota">Pendenza del tubo orizzontale</p>' +
+        '<div class="pgSup"><button type="button" data-smi="-0.5" aria-label="Pendenza minore">−</button><span><input type="text" inputmode="decimal" id="smI" value="' + scN(M.ic, 1) + '" aria-label="Pendenza in centimetri al metro"> cm/m</span><button type="button" data-smi="0.5" aria-label="Pendenza maggiore">+</button></div>' +
+        (o.cn ? '<div class="pgBig"><span>Connessione di scarico</span><b>' + scDN(o.cn.dn) + '</b><span>Porta fino a ' + scN(o.cn.q, 1) + ' l/s riempita al 70%</span></div>' : '<p>Oltre la tabella a questa pendenza.</p>') +
+        '<p class="sNota">Non meno di DN 100 e non meno del pluviale. Se acque piovane e nere vanno nello stesso tubo, i pluviali vogliono il sifone. Un piccolo tetto o un balcone può scaricare nella colonna delle acque nere solo con sifone, colonna di almeno DN 100 e al massimo 1,0 l/s.</p></div>';
+    }
+    return h;
+  }
   function scRender() {
+    const G = '<div class="stCasi smSeg" role="group" aria-label="Acque">' + [['r', 'Acque reflue'], ['m', 'Acque meteoriche']].map((x) => '<button type="button" data-scg="' + x[0] + '"' + (x[0] === SC.g ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
+    if (SC.g === 'm') { smRender(G); return; }
     const T = [['d', 'Diramazione'], ['c', 'Colonna'], ['o', 'Collettore']];
     const r = scCalc();
-    let h = '<div class="stCasi csSeg" role="group" aria-label="Tratto">' + T.map((x) => '<button type="button" data-sct="' + x[0] + '"' + (x[0] === SC.t ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
+    let h = G + '<div class="stCasi csSeg" role="group" aria-label="Tratto">' + T.map((x) => '<button type="button" data-sct="' + x[0] + '"' + (x[0] === SC.t ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
     h += '<p class="sNota">' + (SC.t === 'd' ? 'Il tubo che raccoglie gli apparecchi di un locale e li porta alla colonna. Qui senza ventilazione propria.' :
       SC.t === 'c' ? 'Il tubo verticale che raccoglie le diramazioni dei piani, con ventilazione primaria (prolungata fino al tetto).' : 'Il tubo orizzontale al piede delle colonne, verso la fognatura.') + '</p>';
     // riassunto sempre in vista: si aggiorna a ogni tocco
@@ -128,19 +217,38 @@
     }
     h += '</div>';
     if (r.napp) h += SC.t === 'd' ? scDir(r) : SC.t === 'c' ? scCol(r) : scColl(r);
-    if (r.napp) h += '<h3>Salva</h3><div class="sCard"><div id="scPj" class="pjBar"></div><label class="pjName"><span>Nome del calcolo</span><input id="scNm" type="text" value="' + scEsc(SC.nm) + '" placeholder="' + scDef() + '" autocomplete="off"></label>' +
-      '<button type="button" class="sBtn pri" id="scSave">' + (SC.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
-      '<button type="button" class="sBtn' + (SC.arm ? ' csArm' : '') + '" id="scNew">' + (SC.arm ? 'Tocca di nuovo: svuoto il calcolo' + (SC.edit ? ' (quello salvato resta nel progetto)' : '') : 'Svuota e inizia un nuovo calcolo') + '</button></div>';
+    if (r.napp) h += scSaveHtml();
     h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale, ma da tre fonti pubbliche che la riportano e che coincidono tra loro: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); manuale tecnico del sistema HT3 (2012); Geberit per CIBSE, versione britannica BS EN 12056-2. Letti il 10/12/2026.</p>' +
       '<p class="sNota"><b>Scelte dell’app.</b> Per i WC del sistema III la norma dà un intervallo secondo il tipo: qui si usa il valore più alto. Per i collettori i valori tra due pendenze della tabella sono interpolati.</p>' +
       '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV, acque meteoriche.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
-    const fo = document.activeElement && document.activeElement.id === 'scNm' ? document.activeElement.selectionStart : null;
+    scPaint(h, r.napp);
+  }
+  function scSaveHtml() {
+    return '<h3>Salva</h3><div class="sCard"><div id="scPj" class="pjBar"></div><label class="pjName"><span>Nome del calcolo</span><input id="scNm" type="text" value="' + scEsc(SC.nm) + '" placeholder="' + scEsc(scDef()) + '" autocomplete="off"></label>' +
+      '<button type="button" class="sBtn pri" id="scSave">' + (SC.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
+      '<button type="button" class="sBtn' + (SC.arm ? ' csArm' : '') + '" id="scNew">' + (SC.arm ? 'Tocca di nuovo: svuoto il calcolo' + (SC.edit ? ' (quello salvato resta nel progetto)' : '') : 'Svuota e inizia un nuovo calcolo') + '</button></div>';
+  }
+  // scrive la pagina tenendo il fuoco nei campi di testo
+  function scPaint(h, canSave) {
+    const a = document.activeElement, fid = a && a.id && $('scaBody').contains(a) && a.type === 'text' ? a.id : null, fo = fid ? a.selectionStart : null;
     $('scaBody').innerHTML = h;
-    if (fo !== null) { const e = $('scNm'); if (e) { e.focus(); try { e.setSelectionRange(fo, fo); } catch (er) {} } }
-    if (r.napp && typeof pjEditBar === 'function') pjEditBar('scPj', 'orientis.scarichi', SC.edit);
+    if (fid) { const e = $(fid); if (e) { e.focus(); try { e.setSelectionRange(fo, fo); } catch (er) {} } }
+    if (canSave && typeof pjEditBar === 'function') pjEditBar('scPj', 'orientis.scarichi', SC.edit);
     setText('scaBackTx', NAV_NOMI[navPrev('sca')]);
+  }
+  function smRender(G) {
+    const o = smCalc();
+    let h = G + smHtml();
+    if (o.q) h += scSaveHtml();
+    h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-3:2001, sistemi per l’evacuazione delle acque meteoriche: portata Q = r·A·C, intensità minime e coefficienti di rischio (prospetti 1 e 2), area effettiva con il vento, gronde semicircolari e coefficiente F<sub>L</sub> per gronde lunghe (prospetto 6), pluviali (prospetto 8, Wyly-Eaton con scabrezza 0,25 mm), connessioni di scarico.</p>' +
+      '<p class="sNota"><b>Da dove vengono i valori.</b> Da due fonti pubbliche che riportano la norma e coincidono: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); Onduline, «Teoria e progettazione delle coperture discontinue», cap. 12 (2023). Letti il 10/12/2026. Le formule rifanno le tabelle dei pluviali e delle gronde a meno di qualche punto percentuale.</p>' +
+      '<p class="sNota"><b>Differenza tra le fonti.</b> Onduline elenca anche le intensità 0,035, 0,045 e 0,055: qui ci sono quelle comuni alle due fonti; per un altro valore scrivilo in mm/h.</p>' +
+      '<p class="sNota"><b>Da riscontrare</b> sulla norma originale. Non ancora in app: gronde rettangolari e trapezoidali (coefficienti di altezza e di forma), compluvi e parapetti, bocche di efflusso, coperture piane con bocchettoni, sistemi a depressione (sifonici).</p>' +
+      '<p class="sNota"><b>Pioggia del luogo.</b> La norma non dà un valore per l’Italia: rimanda ai dati locali. Per la pioggia di pochi minuti serve la relazione idrologica o i dati dell’Autorità di bacino.</p>' +
+      '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
+    scPaint(h, !!o.q);
   }
   // diametro scelto per il tratto corrente: {dn, cap, v} oppure {no: motivo}
   function scPick(r) {
@@ -204,9 +312,11 @@
   }
   const scEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const SC_NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
-  const scDef = () => SC_NOM[SC.t] + ' · sistema ' + SC_SIS[SC.sis][0];
+  const scDef = () => SC.g === 'm' ? 'Pluviale · ' + scN(SC.m.L || 0, 1) + ' × ' + scN(SC.m.B || 0, 1) + ' m' : SC_NOM[SC.t] + ' · sistema ' + SC_SIS[SC.sis][0];
   // riapre un calcolo salvato (Progetto, Archivio)
   function scLoadRec(x) {
+    if (x.t === 'm') { SC.g = 'm'; SC.m = Object.assign({}, SM0, x.m || {}); SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave(); return; }
+    SC.g = 'r';
     const t = x.t === 'c' || x.t === 'o' ? x.t : 'd';
     SC.t = t; SC.sis = x.sis >= 0 && x.sis <= 3 ? x.sis : 0; SC.k = [0.5, 0.7, 1.0, 1.2].indexOf(x.k) >= 0 ? x.k : 0.5; SC.br = x.br === 'an' ? 'an' : 'sq';
     SC.i = x.i >= 0.5 && x.i <= 5 ? x.i : 2; SC.hd = x.hd === 0.7 ? 0.7 : 0.5;
@@ -229,6 +339,14 @@
     const d = b.dataset;
     haptic();
     if (b.id !== 'scNew') SC.arm = false;
+    if (b.id === 'scSave' && SC.g === 'm') {
+      const o = smCalc(); if (!o.q) return;
+      const rec = { id: 's' + Date.now().toString(36), n: SC.nm.trim() || scDef(), t: 'm', m: Object.assign({}, SC.m), q: Math.round(o.q * 100) / 100, pl: o.pl, dn: o.cn ? o.cn.dn : null,
+        fonte: 'UNI EN 12056-3 (valori da fonti pubbliche, da riscontrare)', d: new Date().toISOString().slice(0, 10) };
+      const id = pjSaveItem('orientis.scarichi', rec, SC.edit);
+      if (id) { SC.edit = id; SC.nm = rec.n; scSave(); }
+      return;
+    }
     if (b.id === 'scSave') {
       const r = scCalc(); if (!r.napp) return;
       const pk = scPick(r);
@@ -238,7 +356,16 @@
       if (id) { SC.edit = id; SC.nm = rec.n; scSave(); }
       return;
     }
+    if (b.id === 'scNew' && SC.g === 'm') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.m = Object.assign({}, SM0); SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
     if (b.id === 'scNew') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.n[SC.t] = {}; SC.rep[SC.t] = 1; SC.qc[SC.t] = 0; SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
+    if (d.scg) { if (SC.g !== d.scg) { SC.g = d.scg; SC.edit = null; SC.nm = ''; } scSave(); scRender(); $('sca').scrollTop = 0; return; }
+    if (d.sma) { SC.m.ar = d.sma; scSave(); scRender(); return; }
+    if (d.smr !== undefined) { SC.m.rv = SC.m.rv === +d.smr ? null : +d.smr; SC.m.rmm = 0; scSave(); scRender(); return; }
+    if (d.smf) { SC.m.fr = +d.smf; scSave(); scRender(); return; }
+    if (d.smp) { SC.m.f = +d.smp; scSave(); scRender(); return; }
+    if (d.smb) { SC.m.boc = d.smb; scSave(); scRender(); return; }
+    if (d.smg !== undefined) { SC.m.gp = +d.smg; scSave(); scRender(); return; }
+    if (d.smi) { SC.m.ic = Math.max(0.5, Math.min(5, Math.round((SC.m.ic + +d.smi) * 10) / 10)); scSave(); scRender(); return; }
     if (d.sct) { SC.t = d.sct; SC.edit = null; SC.nm = ''; scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.scs !== undefined) { SC.sis = +d.scs; scSave(); scRender(); return; }
     if (d.sck) { SC.k = +d.sck; scSave(); scRender(); return; }
@@ -262,6 +389,12 @@
     if (id === 'scRep') SC.rep[SC.t] = v ? Math.max(1, Math.min(200, Math.round(v))) : 1;
     else if (id === 'scQc') SC.qc[SC.t] = v && v > 0 ? Math.min(100, v) : 0;
     else if (id === 'scI') SC.i = v ? Math.max(0.5, Math.min(5, Math.round(v * 10) / 10)) : SC.i;
+    else if (id === 'smL') SC.m.L = v && v > 0 ? Math.min(500, v) : 0;
+    else if (id === 'smB') SC.m.B = v && v > 0 ? Math.min(200, v) : 0;
+    else if (id === 'smH') SC.m.H = v && v > 0 ? Math.min(100, v) : 0;
+    else if (id === 'smP') SC.m.par = v && v > 0 ? Math.min(5000, v) : 0;
+    else if (id === 'smM') { SC.m.rmm = v && v > 0 ? Math.min(1000, v) : 0; if (SC.m.rmm) SC.m.rv = null; }
+    else if (id === 'smI') SC.m.ic = v ? Math.max(0.5, Math.min(5, Math.round(v * 10) / 10)) : SC.m.ic;
     else return;
     scSave(); scRender();
   });

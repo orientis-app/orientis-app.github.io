@@ -91,7 +91,7 @@
         (it.cm.length ? it.cm.map((y) => row('c', y, [y.tot != null ? csN(y.tot, 2) + ' €' : '', y.ore != null ? String(Math.round(y.ore / 8 * 10) / 10).replace('.', ',') + ' uomini/giorno' : '', (y.righe || []).length + ' voci', pjDate(y.d)].filter(Boolean).join(' · '))).join('') : '<div class="cdTx">Nessun computo in questo progetto.</div>') +
         '<button type="button" class="btO stu" data-pa="cst">+ Nuovo computo</button></div>' +
       '<div class="cd"><div class="cdHr"><span class="cdT">Scarichi · ' + it.sc.length + '</span></div>' +
-        (it.sc.length ? it.sc.map((y) => row('a', y, [y.dn ? 'DN ' + y.dn : '', y.q != null ? String(y.q).replace('.', ',') + ' l/s' : '', y.t === 'c' ? 'colonna' : y.t === 'o' ? 'collettore' : 'diramazione', pjDate(y.d)].filter(Boolean).join(' · '))).join('') : '<div class="cdTx">Nessun calcolo di scarichi in questo progetto.</div>') +
+        (it.sc.length ? it.sc.map((y) => row('a', y, [y.t === 'm' ? (y.pl ? 'pluviale Ø int. ' + y.pl + ' mm' : '') : y.dn ? 'DN ' + y.dn : '', y.q != null ? String(y.q).replace('.', ',') + ' l/s' : '', y.t === 'm' ? 'acque meteoriche' : y.t === 'c' ? 'colonna' : y.t === 'o' ? 'collettore' : 'diramazione', pjDate(y.d)].filter(Boolean).join(' · '))).join('') : '<div class="cdTx">Nessun calcolo di scarichi in questo progetto.</div>') +
         '<button type="button" class="btO stu" data-pa="sca">+ Nuovo calcolo</button></div>' +
       '<div class="cd"><div class="cdT">Note</div><textarea id="pjNote" rows="5" placeholder="Appunti sul progetto: si salvano da soli.">' + pjEsc(x.note) + '</textarea></div>' +
       '<button type="button" class="del pjDel' + (arm('pj') ? ' arm' : '') + '" data-pd="pj">' + (arm('pj') ? 'Tocca di nuovo: elimino il progetto (stratigrafie, impianti e computi restano salvati)' : 'Elimina il progetto') + '</button>' +
@@ -142,7 +142,7 @@
     if (b.dataset.pa === 'luogo') { $('prj').hidden = true; ptSet(x.lat, x.lon, 'mappa'); PT.showG = false; PU.view = 'pt'; renderPunto(); navPush('punto'); return; }
     if (b.dataset.pa === 'strat') { ST.edit = null; navGo('strat'); return; }
     if (b.dataset.pa === 'fvi') { FV.edit = null; FV.bat = false; navGo('fvi'); return; }
-    if (b.dataset.pa === 'sca') { scLoadRec({ t: SC.t, sis: SC.sis, k: SC.k, i: SC.i, hd: SC.hd, br: SC.br, app: {}, rep: 1, qc: 0, n: '', id: null }); navGo('sca'); return; }
+    if (b.dataset.pa === 'sca') { SC.g = 'r'; scLoadRec({ t: SC.t, sis: SC.sis, k: SC.k, i: SC.i, hd: SC.hd, br: SC.br, app: {}, rep: 1, qc: 0, n: '', id: null }); navGo('sca'); return; }
     if (b.dataset.pa === 'cst') { if (CS.righe.length && !CS.edit) { toast('C’è un computo in corso non salvato: salvalo o svuotalo per iniziarne uno nuovo.', 3500); csOpen('c'); return; } csLoadRec({ righe: [], sq: 3, n: '', id: null }); csOpen('p'); return; }
     if (b.dataset.po) {
       const p = b.dataset.po.split(':');

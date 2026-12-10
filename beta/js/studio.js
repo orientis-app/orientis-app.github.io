@@ -128,7 +128,7 @@
         ['fvi', 'fv', 'Fotovoltaico', 'Tetto, moduli, inverter, produzione e schema in una pagina', true],
         ['strat', 'strat', 'Stratigrafie e trasmittanza', 'U in tempo reale e limiti di legge', true],
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
-        ['sca', 'sca', 'Scarichi', 'Diramazioni, colonne e collettori · UNI EN 12056-2', true],
+        ['sca', 'sca', 'Scarichi', 'Tubi, pluviali e gronde · UNI EN 12056-2 e 12056-3', true],
         ['imp', 'imp', 'Impianti', 'Adduzione idrica e riscaldamento', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
