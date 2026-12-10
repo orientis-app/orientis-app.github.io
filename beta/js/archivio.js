@@ -42,7 +42,8 @@
       ['orientis.materiali', 'Materiali', 'Nessun materiale creato. In Stratigrafia scegli uno strato e tocca «Duplica e modifica».', (m) => ['λ ' + fm(m.lam, 10000) + ' W/mK · ρ ' + fm(m.r, 10) + ' · c ' + fm(m.c, 10) + ' · μ ' + (m.m >= 100000 ? 'barriera' : fm(m.m, 100))], false],
       ['orientis.stratigrafie', 'Stratigrafie', 'Nessuna stratigrafia salvata. In Stratigrafia tocca «Salva nel progetto».', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.tipo === 'B' ? 'Appendice B' : x.tipo === 'A' ? 'Appendice A' : '', (x.strati || []).join(', '), x.pj && pjGet(x.pj) ? 'progetto «' + pjGet(x.pj).n + '»' : ''].filter(Boolean).join(' · ')], true],
       ['orientis.impianti', 'Impianti', 'Nessun impianto salvato. Lo salverai dal Fotovoltaico.', (x) => [[x.d || '', x.kwp ? String(x.kwp).replace('.', ',') + ' kWp' : '', x.prod ? x.prod + ' kWh/anno' : ''].filter(Boolean).join(' · ')], false],
-      ['orientis.computi', 'Computi sommari', 'Nessun computo salvato. Lo salverai da Studio → Costi.', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.tot != null ? csN(x.tot, 2) + ' €' : '', x.ore != null ? String(Math.round(x.ore / 8 * 10) / 10).replace('.', ',') + ' uomini/giorno' : '', x.pj && pjGet(x.pj) ? 'progetto «' + pjGet(x.pj).n + '»' : ''].filter(Boolean).join(' · ')], true]];
+      ['orientis.computi', 'Computi sommari', 'Nessun computo salvato. Lo salverai da Studio → Costi.', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.tot != null ? csN(x.tot, 2) + ' €' : '', x.ore != null ? String(Math.round(x.ore / 8 * 10) / 10).replace('.', ',') + ' uomini/giorno' : '', x.pj && pjGet(x.pj) ? 'progetto «' + pjGet(x.pj).n + '»' : ''].filter(Boolean).join(' · ')], true, true],
+      ['orientis.scarichi', 'Scarichi', 'Nessun calcolo salvato. Lo salverai da Studio → Scarichi.', (x) => [[x.d ? String(x.d).split('-').reverse().join('/') : '', x.dn ? 'DN ' + x.dn : '', x.q != null ? String(x.q).replace('.', ',') + ' l/s' : '', x.pj && pjGet(x.pj) ? 'progetto «' + pjGet(x.pj).n + '»' : ''].filter(Boolean).join(' · ')], true]];
     return sez.map((s, si) => {
       const a = lsGet(s[0]);
       return '<div class="cd"><div class="cdHr"><span class="cdT">' + s[1] + ' · ' + a.length + '</span><em class="arTag s">Studio</em></div>' +
@@ -73,7 +74,7 @@
     } else if (f === 'Progetti') {
       const q = AR.q.trim().toLowerCase();
       const PP = pjAll().filter((x) => !q || (x.n + ' ' + (x.com ? x.com.n : '') + ' ' + (x.note || '')).toLowerCase().includes(q)).sort((x, y) => String(y.u).localeCompare(String(x.u)));
-      h = PP.length ? '<div class="luSecs">' + PP.map((x) => { const it = pjItems(x.id); return '<button type="button" class="pgRow" data-pj="' + x.id + '"><span class="pgT"><b>' + esc(x.n) + '</b><span>' + esc([x.com ? x.com.n : '', it.st.length + ' strat.', it.im.length + ' imp.', it.cm.length ? it.cm.length + ' comp.' : '', 'modificato ' + ago(x.u)].filter(Boolean).join(' · ')) + '</span></span><em class="arTag s">Studio</em><i aria-hidden="true">›</i></button>'; }).join('') + '</div>'
+      h = PP.length ? '<div class="luSecs">' + PP.map((x) => { const it = pjItems(x.id); return '<button type="button" class="pgRow" data-pj="' + x.id + '"><span class="pgT"><b>' + esc(x.n) + '</b><span>' + esc([x.com ? x.com.n : '', it.st.length + ' strat.', it.im.length + ' imp.', it.cm.length ? it.cm.length + ' comp.' : '', it.sc.length ? it.sc.length + ' scar.' : '', 'modificato ' + ago(x.u)].filter(Boolean).join(' · ')) + '</span></span><em class="arTag s">Studio</em><i aria-hidden="true">›</i></button>'; }).join('') + '</div>'
         : empty(AR.q.trim() ? none : 'Nessun progetto. Si crea da solo quando salvi una stratigrafia o un impianto, oppure dallo Studio con «Aggiungi note».');
       const loose = lsGet('orientis.stratigrafie').filter((x) => !x.pj).length + lsGet('orientis.impianti').filter((x) => !x.pj).length;
       if (loose) h += '<p class="ftN arLeg">' + loose + (loose === 1 ? ' elemento salvato prima dei progetti è' : ' elementi salvati prima dei progetti sono') + ' in «Miei».</p>';
@@ -108,12 +109,13 @@
     if (b.dataset.mo !== undefined) {
       const m = b.dataset.mo.split(':');
       if (m[0] === '3') { const y = lsGet('orientis.computi')[+m[1]]; if (!y) return; csLoadRec(y); navGo('cst'); return; }
+      if (m[0] === '4') { const y = lsGet('orientis.scarichi')[+m[1]]; if (!y) return; scLoadRec(y); navGo('sca'); return; }
       if (!pjLoadStrat(lsGet('orientis.stratigrafie')[+m[1]])) return;
       navGo('strat'); return;
     }
     if (b.dataset.md) {
       if (AR.arm !== b.dataset.md) { AR.arm = b.dataset.md; archRender(); return; }
-      const p = b.dataset.md.split(':'), key = ['orientis.materiali', 'orientis.stratigrafie', 'orientis.impianti', 'orientis.computi'][+p[0]], a = lsGet(key);
+      const p = b.dataset.md.split(':'), key = ['orientis.materiali', 'orientis.stratigrafie', 'orientis.impianti', 'orientis.computi', 'orientis.scarichi'][+p[0]], a = lsGet(key);
       a.splice(+p[1], 1); lsSet(key, a); AR.arm = null;
       if (key === 'orientis.materiali' && typeof stAll === 'function') ST.all = stAll();
       archRender(); return;

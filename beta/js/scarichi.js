@@ -52,9 +52,9 @@
   // diametro esterno commerciale in polietilene corrispondente al DN (stessa fonte, prospetto dei diametri)
   const SC_OD = { 30: 32, 40: 40, 50: 50, 56: 56, 60: 63, 70: 75, 90: 90, 100: 110, 125: 125, 150: 160, 200: 200, 250: 250, 300: 315 };
 
-  const SC = { t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 } };
-  try { const s = JSON.parse(localStorage.getItem('orientis.scarichi') || 'null'); if (s && s.n) Object.assign(SC, s); } catch (e) {}
-  function scSave() { try { localStorage.setItem('orientis.scarichi', JSON.stringify(SC)); } catch (e) {} }
+  const SC = { t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false };
+  try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) Object.assign(SC, s); } catch (e) {}
+  function scSave() { try { localStorage.setItem('orientis.scarichiBozza', JSON.stringify(SC)); } catch (e) {} }
   const scN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
   const scDN = (dn) => 'DN ' + dn + (SC_OD[dn] ? ' · tubo Ø ' + SC_OD[dn] : '');
   function scDU(a) { const v = a[2][SC.sis]; return Array.isArray(v) ? v[1] : v; }
@@ -128,12 +128,18 @@
     }
     h += '</div>';
     if (r.napp) h += SC.t === 'd' ? scDir(r) : SC.t === 'c' ? scCol(r) : scColl(r);
+    if (r.napp) h += '<h3>Salva</h3><div class="sCard"><div id="scPj" class="pjBar"></div><label class="pjName"><span>Nome del calcolo</span><input id="scNm" type="text" value="' + scEsc(SC.nm) + '" placeholder="' + scDef() + '" autocomplete="off"></label>' +
+      '<button type="button" class="sBtn pri" id="scSave">' + (SC.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
+      '<button type="button" class="sBtn' + (SC.arm ? ' csArm' : '') + '" id="scNew">' + (SC.arm ? 'Tocca di nuovo: svuoto il calcolo' + (SC.edit ? ' (quello salvato resta nel progetto)' : '') : 'Svuota e inizia un nuovo calcolo') + '</button></div>';
     h += '<h3>Fonti</h3><div class="sCard"><p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale, ma da tre fonti pubbliche che la riportano e che coincidono tra loro: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); manuale tecnico del sistema HT3 (2012); Geberit per CIBSE, versione britannica BS EN 12056-2. Letti il 10/12/2026.</p>' +
       '<p class="sNota"><b>Scelte dell’app.</b> Per i WC del sistema III la norma dà un intervallo secondo il tipo: qui si usa il valore più alto. Per i collettori i valori tra due pendenze della tabella sono interpolati.</p>' +
       '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV, acque meteoriche.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p></div>';
+    const fo = document.activeElement && document.activeElement.id === 'scNm' ? document.activeElement.selectionStart : null;
     $('scaBody').innerHTML = h;
+    if (fo !== null) { const e = $('scNm'); if (e) { e.focus(); try { e.setSelectionRange(fo, fo); } catch (er) {} } }
+    if (r.napp && typeof pjEditBar === 'function') pjEditBar('scPj', 'orientis.scarichi', SC.edit);
     setText('scaBackTx', NAV_NOMI[navPrev('sca')]);
   }
   // diametro scelto per il tratto corrente: {dn, cap, v} oppure {no: motivo}
@@ -196,6 +202,18 @@
     }
     return h + '</div>';
   }
+  const scEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const SC_NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
+  const scDef = () => SC_NOM[SC.t] + ' · sistema ' + SC_SIS[SC.sis][0];
+  // riapre un calcolo salvato (Progetto, Archivio)
+  function scLoadRec(x) {
+    const t = x.t === 'c' || x.t === 'o' ? x.t : 'd';
+    SC.t = t; SC.sis = x.sis >= 0 && x.sis <= 3 ? x.sis : 0; SC.k = [0.5, 0.7, 1.0, 1.2].indexOf(x.k) >= 0 ? x.k : 0.5; SC.br = x.br === 'an' ? 'an' : 'sq';
+    SC.i = x.i >= 0.5 && x.i <= 5 ? x.i : 2; SC.hd = x.hd === 0.7 ? 0.7 : 0.5;
+    SC.n[t] = Object.assign({}, x.app || {}); SC.rep[t] = x.rep > 0 ? x.rep : 1; SC.qc[t] = x.qc > 0 ? x.qc : 0;
+    SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave();
+  }
+  window.scLoadRec = scLoadRec;
   function scOpen() {
     navPush('sca');
     studioHidePg(); $('studio').hidden = true;
@@ -210,7 +228,18 @@
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     haptic();
-    if (d.sct) { SC.t = d.sct; scSave(); scRender(); $('sca').scrollTop = 0; return; }
+    if (b.id !== 'scNew') SC.arm = false;
+    if (b.id === 'scSave') {
+      const r = scCalc(); if (!r.napp) return;
+      const pk = scPick(r);
+      const rec = { id: 's' + Date.now().toString(36), n: SC.nm.trim() || scDef(), t: SC.t, sis: SC.sis, k: SC.k, br: SC.br, i: SC.i, hd: SC.hd, app: Object.assign({}, SC.n[SC.t]), rep: r.rep, qc: r.qc,
+        q: Math.round(r.q * 100) / 100, dn: pk.dn || null, fonte: 'UNI EN 12056-2 (valori da fonti pubbliche, da riscontrare)', d: new Date().toISOString().slice(0, 10) };
+      const id = pjSaveItem('orientis.scarichi', rec, SC.edit);
+      if (id) { SC.edit = id; SC.nm = rec.n; scSave(); }
+      return;
+    }
+    if (b.id === 'scNew') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.n[SC.t] = {}; SC.rep[SC.t] = 1; SC.qc[SC.t] = 0; SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
+    if (d.sct) { SC.t = d.sct; SC.edit = null; SC.nm = ''; scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.scs !== undefined) { SC.sis = +d.scs; scSave(); scRender(); return; }
     if (d.sck) { SC.k = +d.sck; scSave(); scRender(); return; }
     if (d.scb) { SC.br = d.scb; scSave(); scRender(); return; }
@@ -219,6 +248,14 @@
     if (d.scr) { SC.rep[SC.t] = Math.max(1, Math.min(200, (SC.rep[SC.t] || 1) + +d.scr)); scSave(); scRender(); return; }
     if (d.scp) { SC.n[SC.t] = Object.assign({}, SC.n[d.scp]); scSave(); scRender(); return; }
     if (d.sn) { const c = SC.n[SC.t] || (SC.n[SC.t] = {}); c[d.sn] = Math.max(0, Math.min(99, (c[d.sn] || 0) + +d.sd)); if (!c[d.sn]) delete c[d.sn]; scSave(); scRender(); }
+  });
+  $('scaBody').addEventListener('input', (e) => { if (e.target.id === 'scNm') { SC.nm = e.target.value; scSave(); } });
+  // «Salva come nuovo» e «Apri ›» nella riga del progetto
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#scPj [data-pe]'); if (!b) return;
+    haptic();
+    if (b.dataset.pe === 'open') { pjOpen(b.dataset.id); return; }
+    SC.edit = null; scSave(); scRender();
   });
   $('scaBody').addEventListener('change', (e) => {
     const id = e.target.id, v = scNum(e.target.value);

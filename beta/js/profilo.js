@@ -71,7 +71,7 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'orientis-copia-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('Copia scaricata: profilo, punti, stratigrafie, materiali e impianti. Le foto restano nella galleria.', 5000);
+    toast('Copia scaricata: profilo, punti, stratigrafie, materiali, impianti, computi e scarichi. Le foto restano nella galleria.', 5000);
   }
   $('prof').addEventListener('click', (e) => {
     const t = e.target.closest('[data-th]');
