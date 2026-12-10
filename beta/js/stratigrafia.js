@@ -214,7 +214,7 @@
      Clima: medie 2014–2023 da Open-Meteo (archivio ERA5, con correzione di quota del servizio) per le coordinate del punto; si possono
      scrivere a mano i 12 valori. Interno: 20 °C (fino a 24 d'estate); pressione interna = esterna + sovrappressione di classe media
      (807 − 35,4·te Pa, minimo 0, ricavata dalla relazione TerMus di Dolcè, come nel canvas). Stima: da confrontare con la UNI 10349. */
-  const STB = { ct: { A: '', P: '', w: '', lg: '2,0' }, esp: 'S', cl: null, clKey: '', clState: 'idle', clErr: '', man: null, useMan: false };
+  const STB = { ct: { A: '', P: '', w: '', lg: '2,0' }, esp: 'S', cl: null, clKey: '', clState: 'idle', clErr: '', man: null, useMan: false, ims: null, imsKey: '', imsState: 'idle' };
   const MESI_C = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   const MESI_L = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   const GGM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -226,9 +226,34 @@
     const q = g !== null ? g : (!p && S.alt !== null && (S.altAcc === null || S.altAcc <= 25) ? Math.round(S.alt) : null);
     return { lat: lat, lon: lon, q: q, nm: lat === null ? '' : (p ? comOf(p) : comuneText()) };
   }
+  /* v75: Im,s = irradianza media mensile sul piano orizzontale nel mese di massima insolazione (DM 28/10/2025, All. 1, par. 3.3, c. 4).
+     Stima da PVGIS 5.3 (SARAH3, 2005–2023, orizzonte dal rilievo) con un piano a 0°: H(i)_m del mese più alto, in kWh/m², × 1000 / (giorni × 24 h).
+     Per Ariano Irpino (41,153 N · 15,089 E): luglio 227,2 kWh/m² → 305 W/m². Da riscontrare sulla UNI 10349-1. */
+  async function stImsLoad(pl) {
+    const key = pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2);
+    if (key === STB.imsKey && STB.imsState !== 'err') return;
+    if (key === STB.imsKey && Date.now() - (STB.imsT || 0) < 60000) return;
+    STB.imsKey = key; STB.imsT = Date.now();
+    try { const c = JSON.parse(localStorage.getItem('orientis.ims.' + key) || 'null'); if (c && c.v) { STB.ims = c; STB.imsState = 'ok'; return; } } catch (e) {}
+    if (typeof CAT_BASE === 'undefined') { STB.imsState = 'err'; return; }
+    STB.ims = null; STB.imsState = 'loading';
+    try {
+      const q = new URLSearchParams({ lat: pl.lat.toFixed(4), lon: pl.lon.toFixed(4), peakpower: '1', loss: '14', angle: '0', aspect: '0' });
+      const r = await fetch(CAT_BASE + '/pvgis?' + q.toString());
+      const j = await r.json();
+      const M = j && j.outputs && j.outputs.monthly && j.outputs.monthly.fixed;
+      if (!r.ok || !M || M.length !== 12) throw new Error('risposta non valida');
+      let best = null;
+      M.forEach((x) => { const w = x['H(i)_m'] * 1000 / (GGM[x.month - 1] * 24); if (!best || w > best.v) best = { v: Math.round(w), m: x.month - 1, h: x['H(i)_m'] }; });
+      STB.ims = best; STB.imsState = 'ok';
+      try { localStorage.setItem('orientis.ims.' + key, JSON.stringify(best)); } catch (e) {}
+    } catch (e) { STB.imsState = 'err'; }
+    if (!$('strat').hidden) stRender();
+  }
   async function stClimaLoad() {
     const pl = stPlace();
     if (pl.lat === null) { STB.clState = 'nogps'; return; }
+    stImsLoad(pl);
     const key = pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2) + (pl.q !== null ? ',' + Math.round(pl.q / 10) * 10 : '');
     if (key === STB.clKey && (STB.clState === 'ok' || STB.clState === 'loading' || (STB.clState === 'err' && Date.now() - (STB.clT || 0) < 60000))) return;
     STB.clT = Date.now();
@@ -301,9 +326,10 @@
       const Ms = L.filter((x) => x.pat !== 'plaster').reduce((a, x) => a + x.r * x.t / 100, 0);
       const ok = el === 'Parete' ? (Ms > 230 || Y < 0.10) : Y < 0.18;
       const nord = el === 'Parete' && STB.esp === 'N';
-      const req = ST.tipo === 'A' && !nord;
+      const bassa = STB.ims && STB.ims.v < 290;
+      const req = ST.tipo === 'A' && !nord && !bassa;
       out.ine = { Ms: Ms, Y: Y, fa: Y / s.U, lag: lag, ok: ok, req: req,
-        mot: ST.tipo !== 'A' ? 'Non richiesta: per le ristrutturazioni di 2° livello e le riqualificazioni il DM non chiede questa verifica. I valori restano come informazione.' : nord ? 'Non richiesta: le pareti esposte a nord-ovest, nord e nord-est sono escluse. I valori restano come informazione.' : '' };
+        mot: ST.tipo !== 'A' ? 'Non richiesta: per le ristrutturazioni di 2° livello e le riqualificazioni il DM non chiede questa verifica. I valori restano come informazione.' : nord ? 'Non richiesta: le pareti esposte a nord-ovest, nord e nord-est sono escluse. I valori restano come informazione.' : bassa ? 'Non richiesta: qui l’irradianza Im,s del mese più soleggiato è sotto 290 W/m². I valori restano come informazione.' : '' };
     }
     // condensa
     const CL = stClima();
@@ -374,9 +400,9 @@
       h += '<h3>Inerzia · estate</h3><div class="sCard"><div class="sHd"><b>Massa e trasmittanza periodica</b>' + (I.req ? '<em class="sTg ' + (I.ok ? 'ok' : 'no') + '">' + (I.ok ? 'Rispettata' : 'Da migliorare') + '</em>' : '<em class="sTg na">Non richiesta</em>') + '</div>' +
         (el === 'Parete' && ST.tipo === 'A' ? '<div class="sEsp">' + [['S', 'Sud, est o ovest'], ['N', 'Nord-ovest, nord, nord-est']].map((e) => '<button type="button" data-esp="' + e[0] + '" class="' + (STB.esp === e[0] ? 'on' : '') + '">' + e[1] + '</button>').join('') + '</div>' : '') +
         '<div class="sKv"><span>Massa superficiale (senza intonaci)</span><b>' + Math.round(I.Ms) + ' kg/m²</b></div><div class="sKv"><span>Trasmittanza periodica YIE</span><b>' + F(I.Y, 3) + ' W/m²K</b></div>' +
-        '<div class="sKv"><span>Fattore di attenuazione</span><b>' + F(I.fa, 2) + '</b></div><div class="sKv"><span>Sfasamento</span><b>' + F(I.lag, 1) + ' h</b></div>' +
+        stImsRow() + '<div class="sKv"><span>Fattore di attenuazione</span><b>' + F(I.fa, 2) + '</b></div><div class="sKv"><span>Sfasamento</span><b>' + F(I.lag, 1) + ' h</b></div>' +
         (I.mot ? '<p>' + I.mot + '</p>' : '') +
-        '<p class="sNota">' + (el === 'Parete' ? 'Pareti: massa oltre 230 kg/m² oppure YIE sotto 0,10 W/m²K.' : 'Coperture e strutture inclinate: YIE sotto 0,18 W/m²K.') + ' Vale per nuove costruzioni e 1° livello, tranne zona F, edifici E.6 ed E.8 e dove l’irradianza Im,s del mese più soleggiato è sotto 290 W/m² (Im,s del luogo da verificare sulla UNI 10349). DM 28/10/2025, All. 1, par. 3.3, c. 4. Calcolo UNI EN ISO 13786.</p></div>';
+        '<p class="sNota">' + (el === 'Parete' ? 'Pareti: massa oltre 230 kg/m² oppure YIE sotto 0,10 W/m²K.' : 'Coperture e strutture inclinate: YIE sotto 0,18 W/m²K.') + ' Vale per nuove costruzioni e 1° livello, tranne zona F, edifici E.6 ed E.8 e dove l’irradianza Im,s del mese più soleggiato è sotto 290 W/m². Im,s stimata con PVGIS 5.3 (dati satellitari 2005–2023, piano orizzontale): da riscontrare sulla UNI 10349-1. DM 28/10/2025, All. 1, par. 3.3, c. 4. Calcolo UNI EN ISO 13786.</p></div>';
     }
     if (el === 'Parete' || el === 'Copertura') {
       h += '<h3>Condensa tra gli strati · Glaser</h3><div class="sCard">';
@@ -391,6 +417,11 @@
     if (el === 'Solaio') h += '<p class="sNota">Solaio tra ambienti climatizzati: inerzia e condensa interstiziale non servono.</p>';
     $('sB').innerHTML = h;
     return B;
+  }
+  function stImsRow() {
+    const I = STB.ims;
+    const v = STB.imsState === 'ok' && I ? '≈ ' + I.v + ' W/m² (' + MESI_L[I.m] + ')' : STB.imsState === 'loading' ? 'la sto leggendo…' : STB.imsState === 'err' ? 'non letta (serve la rete)' : 'serve la posizione';
+    return '<div class="sKv"><span>Irradianza Im,s, mese più soleggiato</span><b>' + v + '</b></div>';
   }
   function stClimaHtml() {
     const c = STB.cl, src = STB.useMan && STB.man ? STB.man : c;
