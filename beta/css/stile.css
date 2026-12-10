@@ -2382,3 +2382,4 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .sGLive b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sGLive b small { font-size: 14px; font-weight: 500; color: var(--tx2); }
 .psCos .sBtn { width: 100%; margin-top: 4px; }
+#fvi .pgSup input { width: 72px; }
