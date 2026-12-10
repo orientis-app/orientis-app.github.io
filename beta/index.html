@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Orientis">
 <meta name="theme-color" content="#000000">
 <title>Orientis – beta</title>
-<link rel="apple-touch-icon" href="icon-180.png?v=66">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=66">
-<link rel="manifest" href="manifest.webmanifest?v=66">
-<link rel="stylesheet" href="css/stile.css?v=66">
+<link rel="apple-touch-icon" href="icon-180.png?v=67">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=67">
+<link rel="manifest" href="manifest.webmanifest?v=67">
+<link rel="stylesheet" href="css/stile.css?v=67">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -52,7 +52,7 @@
           <div class="hmTiles"><button type="button" class="hmTile" data-go="guarda"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 H7 L9 5.5 H15 L17 8 H21 V19 H3 Z M12 10 A3.3 3.3 0 1 0 12 16.6 A3.3 3.3 0 1 0 12 10"></path></svg>Guarda</button><button type="button" class="hmTile" data-go="mappa"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20"></path></svg>Mappa</button><button type="button" class="hmTile" data-go="punto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 7.2 A2.3 2.3 0 1 0 12 11.8 A2.3 2.3 0 1 0 12 7.2"></path></svg>Luogo</button></div>
         </div>
         <div class="hmCard s">
-          <button type="button" class="hmTop" data-go="studio"><span class="hmIc"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27 M10.5 20 C14 22 18 22 21.5 20"></path></svg></span><span class="hmT"><small>Studio</small><b>design the place</b></span><em class="tg pr">presto</em></button>
+          <button type="button" class="hmTop" data-go="studio"><span class="hmIc"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27 V6 L27 27 Z"></path><path d="M12 27 V22.5 M17.5 27 V24.5 M6 17 H10.5 M6 11.5 H8.5"></path></svg></span><span class="hmT"><small>Studio</small><b>design the place</b></span><em class="tg pr">presto</em></button>
           <div class="hmTiles"><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7 H9 L11 9 H21 V19 H3 Z"></path></svg>Progetti</button><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 H18 V21 H6 Z M9 6.5 H15 M9 11 H9.5 M12 11 H12.5 M15 11 H15.5 M9 14.5 H9.5 M12 14.5 H12.5 M15 14.5 H15.5 M9 18 H15.5"></path></svg>Calcoli</button><button type="button" class="hmTile" data-go="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 H14 L18 7 V21 H7 Z M14 3 V7 H18 M10 12 H15 M10 15.5 H15"></path></svg>Documenti</button></div>
         </div>
         <button type="button" class="hmRow" id="hmLast" data-go="last" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--e-acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 7.1 A2.4 2.4 0 1 0 12 11.9 A2.4 2.4 0 1 0 12 7.1"></path></svg><span class="hmRt"><small>Ultimo luogo</small><b id="hmLastTx"></b></span><i aria-hidden="true">›</i></button>
@@ -60,7 +60,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmB" data-go="archivio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H21 V19 H3 Z M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg>Archivio</button><button type="button" class="hmB" data-go="profilo"><span class="hmAv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span>Profilo</button></div>
-        <div class="hmVer"><span class="ver">Beta v66 · Studio nella barra, categorie dei costi, indirizzi in mappa</span><span class="ver" id="verDim"></span></div>
+        <div class="hmVer"><span class="ver">Beta v67 · Indirizzi più robusti, scheda in Mappa, squadretta</span><span class="ver" id="verDim"></span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -334,7 +334,7 @@
 <section id="punto" hidden aria-label="Luogo">
   <div class="puIn luIn">
     <div class="luHd"><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="luHdB"><button type="button" class="luRnd" id="luShare" aria-label="Condividi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 V3 M7 8 L12 3 L17 8 M5 13 V20 H19 V13"></path></svg></button><button type="button" class="luAv" id="luProf" aria-label="Profilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></button></span></div>
-    <div class="sw2" id="luSw" role="group" aria-label="Modalità"><button type="button" data-m="e" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
+    <div class="sw2" id="luSw" role="group" aria-label="Modalità"><button type="button" data-m="e" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27 V6 L27 27 Z"></path><path d="M12 27 V22.5 M17.5 27 V24.5 M6 17 H10.5 M6 11.5 H8.5"></path></svg>Studio</button></div>
     <div class="luTit">
       <h1><span id="puTitle">Luogo</span><svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
       <p id="puSub"></p>
@@ -413,7 +413,7 @@
     <button type="button" id="stBack" hidden aria-label="Indietro"><span id="stBackTx">Luogo</span></button>
     <div class="luHd"><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="luHdB"><button type="button" class="luRnd" id="stShare" aria-label="Condividi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 V3 M7 8 L12 3 L17 8 M5 13 V20 H19 V13"></path></svg></button><button type="button" class="luAv" id="stProf" aria-label="Profilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></button></span></div>
     <div class="sw2l" id="stSwW">
-      <div class="sw2" id="stSw" role="group" aria-label="Modalità"><button type="button" data-m="e" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="6.5" r="2.5"></circle><path d="M14.8 8.8 L8 27 M17.2 8.8 L24 27"></path></svg>Studio</button></div>
+      <div class="sw2" id="stSw" role="group" aria-label="Modalità"><button type="button" data-m="e" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"></circle><path d="M20.5 11.5 L18 18 L11.5 20.5 L14 14 Z"></path></svg>Esplora</button><button type="button" data-m="s" class="on" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27 V6 L27 27 Z"></path><path d="M12 27 V22.5 M17.5 27 V24.5 M6 17 H10.5 M6 11.5 H8.5"></path></svg>Studio</button></div>
       <i class="sw2a" aria-hidden="true"></i>
       <div class="sw2b" id="stSch" role="group" aria-label="Scheda dello Studio"><button type="button" data-sch="p" class="on" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L3 11 H6 V20 H18 V11 H21 Z"></path></svg>Progetto</button><button type="button" data-sch="d" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 H14 L18 7 V21 H7 Z M10 13 H15 M10 17 H15 M10 9 H12"></path></svg>Documenti</button></div>
     </div>
@@ -555,33 +555,33 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=66"></script>
-<script src="dati/norme.js?v=66"></script>
+<script src="dati/declinazione.js?v=67"></script>
+<script src="dati/norme.js?v=67"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=66"></script>
-<script src="js/rilievo.js?v=66"></script>
-<script src="js/dati-luogo.js?v=66"></script>
-<script src="js/sensori.js?v=66"></script>
-<script src="js/mappa.js?v=66"></script>
-<script src="js/orientamento.js?v=66"></script>
-<script src="js/disegno.js?v=66"></script>
-<script src="js/foto.js?v=66"></script>
-<script src="js/struttura.js?v=66"></script>
-<script src="js/vincoli-sito.js?v=66"></script>
-<script src="js/fotovoltaico.js?v=66"></script>
-<script src="dati/materiali.js?v=66"></script>
-<script src="js/studio.js?v=66"></script>
-<script src="js/stratigrafia.js?v=66"></script>
-<script src="dati/impianto.js?v=66"></script>
-<script src="js/miei.js?v=66"></script>
-<script src="dati/fv-esempi.js?v=66"></script>
-<script src="js/impianto.js?v=66"></script>
-<script src="js/avvio.js?v=66"></script>
-<script src="js/luogo.js?v=66"></script>
-<script src="js/guida.js?v=66"></script>
-<script src="js/archivio.js?v=66"></script>
-<script src="js/profilo.js?v=66"></script>
-<script src="js/progetti.js?v=66"></script>
-<script src="js/costi.js?v=66"></script>
+<script src="js/base.js?v=67"></script>
+<script src="js/rilievo.js?v=67"></script>
+<script src="js/dati-luogo.js?v=67"></script>
+<script src="js/sensori.js?v=67"></script>
+<script src="js/mappa.js?v=67"></script>
+<script src="js/orientamento.js?v=67"></script>
+<script src="js/disegno.js?v=67"></script>
+<script src="js/foto.js?v=67"></script>
+<script src="js/struttura.js?v=67"></script>
+<script src="js/vincoli-sito.js?v=67"></script>
+<script src="js/fotovoltaico.js?v=67"></script>
+<script src="dati/materiali.js?v=67"></script>
+<script src="js/studio.js?v=67"></script>
+<script src="js/stratigrafia.js?v=67"></script>
+<script src="dati/impianto.js?v=67"></script>
+<script src="js/miei.js?v=67"></script>
+<script src="dati/fv-esempi.js?v=67"></script>
+<script src="js/impianto.js?v=67"></script>
+<script src="js/avvio.js?v=67"></script>
+<script src="js/luogo.js?v=67"></script>
+<script src="js/guida.js?v=67"></script>
+<script src="js/archivio.js?v=67"></script>
+<script src="js/profilo.js?v=67"></script>
+<script src="js/progetti.js?v=67"></script>
+<script src="js/costi.js?v=67"></script>
 </body>
 </html>

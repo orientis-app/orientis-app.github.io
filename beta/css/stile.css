@@ -2261,3 +2261,6 @@ body:has(:is(#studio, #strat, #obb, #fvi, #cst, #prj, #guida, #sPick, #sEd):not(
 /* v66: nella camera la scala dei gradi e il numero scendono di 12 px, fuori dalla fascia sfocata che iOS mette in alto */
 #tape { top: calc(16px + env(safe-area-inset-top, 0px)); }
 .top { padding-top: calc(50px + env(safe-area-inset-top, 0px)); }
+
+/* v67: la scheda del luogo in Mappa si ancora alla barra come le altre (bordo basso = cima della barra − 10 px) */
+body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; bottom: auto; top: calc(var(--apph) - var(--tabh) - 10px); transform: translateY(-100%); }

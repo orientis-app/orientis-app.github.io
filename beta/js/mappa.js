@@ -221,26 +221,51 @@
   }
   // v66: ricerca per indirizzo (Nominatim di OpenStreetMap), solo quando si preme invio o «Cerca indirizzo»: niente suggerimenti mentre si scrive
   async function findAddr() {
-    const q = $('findIn').value.trim();
+    const q = $('findIn').value.trim().replace(/\s+/g, ' ');
     if (q.length < 3) return;
-    FIND.addr = { q, state: 'loading', res: [] };
+    FIND.addr = { q: $('findIn').value.trim(), state: 'loading', res: [] };
     findRender();
-    try {
-      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(q);
-      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
-      const r = await fetch(u, { signal: ctl.signal, headers: { Accept: 'application/json' } }); clearTimeout(to);
-      if (!r.ok) throw new Error('http ' + r.status);
-      const j = await r.json();
-      FIND.addr.res = j.map((x) => {
-        const a = x.address || {}, via = a.road || a.pedestrian || a.footway || a.square || a.neighbourhood || '';
-        const loc = a.city || a.town || a.village || a.municipality || a.hamlet || '';
-        const nm = via ? via + (a.house_number ? ' ' + a.house_number : '') : (x.name || String(x.display_name || '').split(',')[0]);
-        const sub = [loc, a.county && a.county !== loc ? a.county : '', a.postcode || ''].filter(Boolean).join(' · ') || String(x.display_name || '').split(',').slice(1, 3).join(',').trim();
-        return { nm, sub, lat: +x.lat, lon: +x.lon };
-      }).filter((x) => isFinite(x.lat) && isFinite(x.lon));
-      FIND.addr.state = 'ok';
-    } catch (e) { FIND.addr.state = 'err'; }
-    if ($('findIn').value.trim() === q) findRender();
+    // varianti della richiesta: com'è scritta, «via numero, Comune», poi senza numero civico (se in OSM manca, si trova almeno la via)
+    const m = q.match(/^(.*?[^\d\s,])[\s,]+(\d{1,4}\s?[A-Za-z]?)(?:[\s,]+(.+))?$/);
+    const V = [{ t: q, n: false }];
+    if (m) {
+      const st = m[1].trim(), nu = m[2].replace(/\s+/g, ''), ci = (m[3] || '').trim();
+      V.push({ t: st + ' ' + nu + (ci ? ', ' + ci : ''), n: false }, { t: st + (ci ? ', ' + ci : ''), n: true });
+    } else if (q.indexOf(',') < 0) {
+      const w = q.split(' ');
+      if (w.length >= 3) V.push({ t: w.slice(0, 2).join(' ') + ', ' + w.slice(2).join(' '), n: false });
+    }
+    const seen = {}, vv = V.filter((x) => !seen[x.t] && (seen[x.t] = 1));
+    const near = mapReady ? map.getCenter() : null;
+    const vb = near ? '&viewbox=' + [near.lng - 0.6, near.lat + 0.45, near.lng + 0.6, near.lat - 0.45].join(',') : '';
+    const mk = (nm, via, num, loc, cnt, cap, lat, lon, noNum) => {
+      const name = via ? via + (num ? ' ' + num : '') : nm;
+      const sub = [loc, cnt && cnt !== loc ? cnt : '', cap || ''].filter(Boolean).join(' · ');
+      return { nm: name, sub: (noNum ? 'numero civico non trovato: posizione della via' + (sub ? ' · ' + sub : '') : sub), lat: +lat, lon: +lon };
+    };
+    const get = async (u) => { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000); try { const r = await fetch(u, { signal: ctl.signal, headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(to); } };
+    let ok = 0, res = [];
+    for (let i = 0; i < vv.length && !res.length; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1100));   // regolamento di Nominatim: al massimo una richiesta al secondo
+      try {
+        const j = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it' + vb + '&q=' + encodeURIComponent(vv[i].t));
+        ok++;
+        res = j.map((x) => { const a = x.address || {}; return mk(x.name || String(x.display_name || '').split(',')[0], a.road || a.pedestrian || a.footway || a.square || a.neighbourhood || '', a.house_number, a.city || a.town || a.village || a.municipality || a.hamlet || '', a.county, a.postcode, x.lat, x.lon, vv[i].n); });
+      } catch (e) {}
+    }
+    // seconda fonte, anch'essa su dati OpenStreetMap ma più tollerante sull'ordine delle parole (Photon)
+    for (let i = 0; i < vv.length && !res.length; i++) {
+      try {
+        const bias = near ? '&lat=' + near.lat.toFixed(4) + '&lon=' + near.lng.toFixed(4) : '';
+        const j = await get('https://photon.komoot.io/api/?limit=6&lang=it' + bias + '&q=' + encodeURIComponent(vv[i].t));
+        ok++;
+        res = (j.features || []).filter((f) => !f.properties || !f.properties.countrycode || f.properties.countrycode === 'IT').map((f) => { const a = f.properties || {}, c = f.geometry.coordinates; return mk(a.name || '', a.street || (a.type === 'street' ? a.name : ''), a.housenumber, a.city || a.town || a.village || a.district || '', a.county, a.postcode, c[1], c[0], vv[i].n); });
+      } catch (e) {}
+    }
+    res = res.filter((x) => isFinite(x.lat) && isFinite(x.lon));
+    FIND.addr.res = res.slice(0, 6);
+    FIND.addr.state = ok ? 'ok' : 'err';
+    if ($('findIn').value.trim() === FIND.addr.q) findRender();
   }
   function findAddrGo(i) {
     const r = FIND.addr && FIND.addr.res[i];
