@@ -2487,3 +2487,4 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .stCasiR button.on { border-color: var(--s-acc); background: var(--s-tint); color: var(--tx); }
 .stCasiR button.on::before { border-color: var(--s-acc); background: radial-gradient(circle, var(--s-acc) 0 4px, transparent 4.5px); }
 .arGo { align-self: flex-start; margin-top: 4px; }
+.gdNext { width: 100%; margin-top: 12px; } .gdNext:disabled { background: var(--fill); color: var(--tx2); }

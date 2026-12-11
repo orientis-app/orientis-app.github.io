@@ -520,7 +520,7 @@
     const d = b.dataset;
     if (d.psesp) { haptic(); psSetEsp(d.psesp === '1'); stRender(); $('strat').scrollTop = 0; return; }
     if (d.psgo) { haptic(); stGo(+d.psgo); return; }
-    if (d.gel) { haptic(); ST.el = d.gel; ST.cap = false; ST.gs = 'tipo'; stRender(); $('strat').scrollTop = 0; return; }
+    if (d.gel) { haptic(); ST.el = d.gel; ST.cap = false; stRender(); return; }   // v80: si va avanti con «Avanti»
     if (d.gtp) { haptic(); ST.tipo = d.gtp; ST.tpOk = true; stRender(); return; }
     if (d.gesp) { haptic(); STB.esp = d.gesp; stRender(); return; }
     if (d.gga) { haptic(); navGo('guida'); }

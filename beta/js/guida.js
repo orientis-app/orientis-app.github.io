@@ -240,15 +240,16 @@
     let h = '<div class="sg3" style="--n:2" role="group">' + [['E', 'Energetico'], ['D', 'Edilizio']].map((x) => '<button type="button" data-gp="' + x[0] + '"' + (x[0] === P ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><span>' + x[1] + '</span></button>').join('') + '</div>';
     if (GD.pick) {
       h += '<div class="cd"><div class="cdT">Scegli il caso · ' + (P === 'E' ? 'energetico' : 'edilizio') + '</div><div class="gdOpts">' +
-        RLIST[P].map((k) => '<button type="button" class="gdOpt" data-gr="' + k + '"><span class="ibT"><b>' + esc(R[k].label) + '</b><span>' + esc(R[k].chips.join(' · ')) + '</span></span><i aria-hidden="true">›</i></button>').join('') +
-        '</div><button type="button" class="gdLink" data-ga="pick0">‹ Torna alle domande</button></div>';
+        RLIST[P].map((k) => '<button type="button" class="gdOpt psOpt' + (GD.sel === k ? ' on' : '') + '" data-gr="' + k + '" aria-pressed="' + (GD.sel === k) + '"><span class="ibT"><b>' + esc(R[k].label) + '</b><span>' + esc(R[k].chips.join(' · ')) + '</span></span><i aria-hidden="true">' + (GD.sel === k ? '✓' : '›') + '</i></button>').join('') +
+        '</div><button type="button" class="btP gdNext" data-ga="next"' + (GD.sel ? '' : ' disabled') + '>Mostra il caso ›</button><button type="button" class="gdLink" data-ga="pick0">‹ Torna alle domande</button></div>';
     } else if (!isRes) {
       const q = Q[node];
       const totQ = P === 'E' ? ((GD.hist.includes('q_amp') || node === 'q_amp') ? 4 : 3) : 2;
       const cur = Math.min(GD.hist.length + 1, totQ);
       h += '<div class="gdDots">' + Array.from({ length: totQ }, (_, i) => '<i class="' + (i === cur - 1 ? 'c' : i < cur ? 'd' : '') + '"></i>').join('') + '<span>Domanda ' + cur + ' · ' + (P === 'E' ? 'energetico' : 'edilizio') + '</span></div>';
       h += '<div class="cd gdQ"><div class="gdQt"><b>' + esc(q.q) + '</b><span>' + esc(q.why) + '</span></div><div class="gdOpts">' +
-        q.opts.map((o) => '<button type="button" class="gdOpt" data-gt="' + o.to + '">' + ico(o.d) + '<span class="ibT"><b>' + esc(o.t) + '</b>' + (o.s ? '<span>' + esc(o.s) + '</span>' : '') + '</span><i aria-hidden="true">›</i></button>').join('') + '</div>' +
+        q.opts.map((o) => '<button type="button" class="gdOpt psOpt' + (GD.sel === o.to ? ' on' : '') + '" data-gt="' + o.to + '" aria-pressed="' + (GD.sel === o.to) + '">' + ico(o.d) + '<span class="ibT"><b>' + esc(o.t) + '</b>' + (o.s ? '<span>' + esc(o.s) + '</span>' : '') + '</span><i aria-hidden="true">' + (GD.sel === o.to ? '✓' : '›') + '</i></button>').join('') + '</div>' +
+        '<button type="button" class="btP gdNext" data-ga="next"' + (GD.sel ? '' : ' disabled') + '>Avanti ›</button>' +
         (GD.hist.length ? '<button type="button" class="gdLink" data-ga="back">‹ Indietro</button>' : '') + '</div>';
       h += gdCos(GQ[node] || [], 'Se un termine non ti è chiaro');
       h += '<button type="button" class="gdBar" data-ga="pick1"><span>Preferisci scegliere direttamente il caso, senza domande?</span><b>Scegli il caso ›</b></button>';
@@ -277,8 +278,8 @@
     $('gdBody').innerHTML = h;
 
   }
-  function go(to) { GD.hist.push(GD.node); GD.node = to; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; }
-  function restart(part) { GD.part = part || GD.part; GD.node = GD.part === 'E' ? 'q1' : 'd_q1'; GD.hist = []; GD.int = false; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; }
+  function go(to) { GD.sel = null; GD.hist.push(GD.node); GD.node = to; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; }
+  function restart(part) { GD.sel = null; GD.part = part || GD.part; GD.node = GD.part === 'E' ? 'q1' : 'd_q1'; GD.hist = []; GD.int = false; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; }
   function gdOpen() {
     navPush('guida');
     studioHidePg();
@@ -294,13 +295,14 @@
     if (!b) return;
     haptic(); GD.touched = true;
     if (b.dataset.gp) { restart(b.dataset.gp); return; }
-    if (b.dataset.gt) { go(b.dataset.gt); return; }
-    if (b.dataset.gr) { GD.hist = []; GD.node = b.dataset.gr; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; return; }
+    if (b.dataset.gt) { GD.sel = b.dataset.gt; gdRender(); return; }   // v80: si sceglie, poi «Avanti»
+    if (b.dataset.gr) { GD.sel = b.dataset.gr; gdRender(); return; }
     if (b.dataset.gu !== undefined) { GD.res = b.dataset.gu === '1'; gdRender(); return; }
     const a = b.dataset.ga;
-    if (a === 'back') { GD.node = GD.hist.pop() || (GD.part === 'E' ? 'q1' : 'd_q1'); GD.all = false; gdRender(); return; }
-    if (a === 'pick1') { GD.pick = true; gdRender(); $('guida').scrollTop = 0; return; }
-    if (a === 'pick0') { GD.pick = false; gdRender(); return; }
+    if (a === 'next') { const t = GD.sel; if (!t) return; if (GD.pick) { GD.sel = null; GD.hist = []; GD.node = t; GD.all = false; GD.pick = false; gdRender(); $('guida').scrollTop = 0; } else go(t); return; }
+    if (a === 'back') { GD.sel = null; GD.node = GD.hist.pop() || (GD.part === 'E' ? 'q1' : 'd_q1'); GD.all = false; gdRender(); return; }
+    if (a === 'pick1') { GD.sel = null; GD.pick = true; gdRender(); $('guida').scrollTop = 0; return; }
+    if (a === 'pick0') { GD.sel = null; GD.pick = false; gdRender(); return; }
     if (a === 'int') { GD.int = !GD.int; gdRender(); return; }
     if (a === 'all') { GD.all = !GD.all; gdRender(); return; }
     if (a === 'restart') { restart(); return; }

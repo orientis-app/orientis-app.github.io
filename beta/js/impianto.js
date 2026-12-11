@@ -392,8 +392,8 @@
       else OB.gs = OB_STEPS[Math.max(0, i - 1)];
       obbRender(); $('obb').scrollTop = 0; return;
     }
-    if (d.caso !== undefined) { haptic(); OB.caso = +d.caso; OB.cOk = true; if (!PS.esp) { OB.gs = 'pub'; $('obb').scrollTop = 0; } obbRender(); return; }
-    if (d.obp !== undefined) { haptic(); OB.pub = d.obp === '1'; OB.pOk = true; OB.gs = 'sup'; obbRender(); $('obb').scrollTop = 0; return; }
+    if (d.caso !== undefined) { haptic(); OB.caso = +d.caso; OB.cOk = true; obbRender(); return; }   // v80: la scelta resta sul passo; si va avanti con «Avanti»
+    if (d.obp !== undefined) { haptic(); OB.pub = d.obp === '1'; OB.pOk = true; obbRender(); return; }
     if (d.sup) { haptic(); OB.sup = Math.max(20, Math.min(5000, (OB.sup || 0) + +d.sup)); obbRender(); return; }
     if (d.oga) { haptic(); navGo('guida'); return; }
     if (d.ofv) { haptic(); pgOpen('fvi'); }
