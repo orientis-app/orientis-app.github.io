@@ -1,0 +1,3 @@
+Oswald (sottoinsieme delle lettere di «esplora» e «studio») e Barlow Semi Condensed (sottoinsieme latino).
+Entrambi i caratteri sono distribuiti con la SIL Open Font License 1.1 (https://openfontlicense.org), che ne consente l'uso e l'incorporamento in un'app, anche in forma di sottoinsieme.
+Oswald: Vernon Adams, Kalapi Gajjar, Cyreal. Barlow Semi Condensed: Jeremy Tribby.
