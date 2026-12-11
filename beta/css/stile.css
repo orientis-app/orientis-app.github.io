@@ -2442,22 +2442,23 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .hmIn { position: relative; height: 100%; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 520px; margin: 0 auto;
   padding: max(70px, calc(16px + env(safe-area-inset-top, 0px))) 20px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
 .hmHd { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--hm-tx); }
-.hmLogo .lgS { height: 62px; width: 201px; display: block; }
+.hmLogo .lgS { height: calc(62px * var(--k, 1)); width: calc(201px * var(--k, 1)); display: block; }
 .hmSub { font-size: 14px; letter-spacing: 0.01em; color: var(--hm-sub); }
 .hmFill { flex: 1; min-height: 24px; }
 .hmCards { display: flex; flex-direction: column; gap: 14px; }
-.hmCard { --acc: var(--hm-e); --ln: var(--hm-eln); display: flex; flex-direction: column; padding: 20px 20px 16px; border-radius: 24px; border: 1.5px solid var(--acc); background: var(--hm-glass); }
+@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.84; } .hmIn { padding-top: max(44px, calc(10px + env(safe-area-inset-top, 0px))); } .hmCards { gap: 12px; } .hmFill { min-height: 14px; } }
+.hmCard { --acc: var(--hm-e); --ln: var(--hm-eln); display: flex; flex-direction: column; padding: calc(20px * var(--k, 1)) calc(20px * var(--k, 1)) calc(16px * var(--k, 1)); border-radius: 24px; border: 1.5px solid var(--acc); background: var(--hm-glass); }
 .hmCard.s { --acc: var(--hm-s); --ln: var(--hm-sln); }
-.hmTop { display: grid; grid-template-columns: 44px 1fr; column-gap: 16px; align-items: center; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
-.hmTop > svg { width: 44px; height: 44px; color: var(--acc); }
+.hmTop { display: grid; grid-template-columns: calc(44px * var(--k, 1)) 1fr; column-gap: calc(16px * var(--k, 1)); align-items: center; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.hmTop > svg { width: calc(44px * var(--k, 1)); height: calc(44px * var(--k, 1)); color: var(--acc); }
 .hmT { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.hmW { font-family: "Oswald Orientis", Oswald, "Arial Narrow", sans-serif; font-weight: 500; font-size: 42px; line-height: 0.9; letter-spacing: -0.054em; color: var(--hm-tx); white-space: nowrap; }
+.hmW { font-family: "Oswald Orientis", Oswald, "Arial Narrow", sans-serif; font-weight: 500; font-size: calc(42px * var(--k, 1)); line-height: 0.9; letter-spacing: -0.054em; color: var(--hm-tx); white-space: nowrap; }
 .hmW svg { display: inline-block; width: 0.197em; height: 0.098em; margin-left: 0.084em; }
-.hmT small { font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif; font-weight: 400; font-size: 11px; line-height: 1; text-transform: uppercase; letter-spacing: 0.30px; margin-right: -0.30px; color: var(--acc); white-space: nowrap; }
-.hmCard.s .hmT small { letter-spacing: 0.28px; margin-right: -0.28px; }
-.hmHow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 16px 0 0 60px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--ln); background: none; font: inherit; text-align: left; color: inherit; }
-.hmHow b { font-size: 15px; font-weight: 600; color: var(--acc); }
-.hmHow span { font-size: 13px; line-height: 1.45; color: var(--hm-tx2); }
+.hmT small { font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif; font-weight: 400; font-size: calc(11px * var(--k, 1)); line-height: 1; text-transform: uppercase; letter-spacing: calc(0.30px * var(--k, 1)); margin-right: calc(-0.30px * var(--k, 1)); color: var(--acc); white-space: nowrap; }
+.hmCard.s .hmT small { letter-spacing: calc(0.28px * var(--k, 1)); margin-right: calc(-0.28px * var(--k, 1)); }
+.hmHow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: calc(16px * var(--k, 1)) 0 0 calc(60px * var(--k, 1)); padding: calc(12px * var(--k, 1)) 0 0; border: 0; border-top: 1px solid var(--ln); background: none; font: inherit; text-align: left; color: inherit; }
+.hmHow b { font-size: calc(15px * var(--k, 1)); font-weight: 600; color: var(--acc); }
+.hmHow span { font-size: calc(13px * var(--k, 1)); line-height: 1.45; color: var(--hm-tx2); }
 .hmBot { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
 .hmCirc { width: 52px; height: 52px; box-sizing: border-box; padding: 0; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.30); color: #fff; display: flex; align-items: center; justify-content: center; }
 .hmCirc > svg { width: 24px; height: 24px; }
