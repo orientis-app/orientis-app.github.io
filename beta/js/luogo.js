@@ -27,31 +27,7 @@
   };
 
   /* ---------- Home ---------- */
-  /* v77: blocco «Riprendi» della Home: ultimo luogo, ultimo progetto e pagine di Studio usate di recente.
-     Si vede solo se c'è almeno una di queste cose. */
-  const HM_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
-  function hmRow(go, cls, d, small, big) {
-    return '<button type="button" class="hmRow ' + cls + '" data-go="' + go + '">' + HM_SVG + d + '"></path></svg><span class="hmRt"><small>' + small + '</small><b>' + escHtml(big) + '</b></span><i aria-hidden="true">›</i></button>';
-  }
-  function hmLast() {
-    let h = '';
-    const L = HIST[0];
-    if (L) {
-      const name = L.nm || (L.com ? L.com.n + (L.com.p ? ' (' + L.com.p + ')' : '') : fmtCoord(L.lat, L.lon));
-      h += hmRow('last', 'e', 'M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 7.1 A2.4 2.4 0 1 0 12 11.9 A2.4 2.4 0 1 0 12 7.1', 'Ultimo luogo', name + (L.cat ? ' · fg. ' + L.cat.f + ' part. ' + L.cat.p : ''));
-    }
-    if (typeof pjAll === 'function') {
-      const a = pjAll(), act = pjActive();
-      const x = a.find((y) => y.id === act) || a.slice().sort((y, z) => String(z.u).localeCompare(String(y.u)))[0];
-      if (x) h += hmRow('pj:' + x.id, 's', 'M3 7 H9 L11 9 H21 V19 H3 Z', 'Ultimo progetto', x.n || 'Progetto');
-    }
-    $('hmResL').innerHTML = h;
-    const rec = typeof NAV !== 'undefined' ? NAV.rec.filter((r) => STU_PG.indexOf(r.p) >= 0 && r.p !== 'prj').slice(0, 2) : [];
-    $('hmRec').hidden = !rec.length;
-    $('hmRec').innerHTML = rec.length ? '<span>Di recente</span>' + rec.map((r) => '<button type="button" data-go="pg:' + r.p + '">' + NAV_NOMI[r.p] + '</button>').join('') : '';
-    $('hmRes').hidden = !h && !rec.length;
-  }
-  document.addEventListener('DOMContentLoaded', hmLast);
+  /* v78: la Home non ha più il blocco «Riprendi» (era della v77) */
   // Ogni scelta della Home avvia l'app (i permessi si chiedono dopo un tocco) e poi apre la sezione scelta
   document.querySelector('#start .hmIn').addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]');

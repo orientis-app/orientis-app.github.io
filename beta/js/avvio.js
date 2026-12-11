@@ -139,6 +139,7 @@
     const tr = $('obTrack');
     const goPage = (n) => tr.scrollTo({ left: n * tr.clientWidth, behavior: 'smooth' });
     $('obHow').addEventListener('click', () => tuOpen('Esplora'));   // v48: Tutorial al posto delle vecchie pagine
+    $('obHowS').addEventListener('click', () => tuOpen('Studio'));   // v78: «Come funziona» anche dentro la pastiglia Studio
     tr.querySelectorAll('.obBack').forEach((b, i) => b.addEventListener('click', () => goPage(i)));
     tr.querySelectorAll('.obSkip').forEach((b) => b.addEventListener('click', () => goPage(0)));
     tr.querySelectorAll('.obGo').forEach((b) => b.addEventListener('click', () => { goPage(0); startApp(); }));
