@@ -352,7 +352,7 @@
     const M = SC.m, part = SC.g === 'm' ? 'm' : SC.t;
     let h = '';
     if (st === 'cosa') {
-      h += psQ('Che cosa vuoi calcolare?', 'Tocca il tubo che ti serve. Ti farò qualche domanda e alla fine ti dico il diametro.');
+      h += psQ('Che cosa vuoi calcolare?', 'Scegli il tubo che ti serve e tocca «Avanti». Ti farò qualche domanda e alla fine ti dico il diametro.');
       h += '<div class="sCard psDraw">' + scDraw(part) + '<p class="sNota">' + SC_DRN[part] + '</p></div>';
       h += '<div class="gdOpts">' + [['d', 'Il tubo di un bagno o di una cucina', 'Porta l’acqua degli apparecchi di un locale fino alla colonna. Si chiama diramazione.'],
         ['c', 'La colonna che scende tra i piani', 'Il tubo verticale che raccoglie i tubi di tutti i piani. Si chiama colonna di scarico.'],
@@ -598,7 +598,7 @@
       const g = d.scw === 'm' ? 'm' : 'r';
       if (SC.g !== g || (g === 'r' && SC.t !== d.scw)) { SC.edit = null; SC.nm = ''; }
       SC.g = g; if (g === 'r') SC.t = d.scw;
-      SC.gs = scSteps()[1]; scSave(); scRender(); $('sca').scrollTop = 0; return;
+      scSave(); scRender(); return;   // v80: la scelta resta sul passo; si va avanti col tasto «Avanti»
     }
     if (d.scpd) { SC.m.pd = d.scpd; if (d.scpd === 'p') { SC.m.H = 0; SC.m.ar = 'b'; } scSave(); scRender(); return; }
     if (d.scg) { if (SC.g !== d.scg) { SC.g = d.scg; SC.edit = null; SC.nm = ''; } scSave(); scRender(); $('sca').scrollTop = 0; return; }
