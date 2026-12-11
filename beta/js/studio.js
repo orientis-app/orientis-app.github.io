@@ -101,8 +101,18 @@
     const q = g !== null ? g : (!p && S.alt !== null && (S.altAcc === null || S.altAcc <= 25) ? Math.round(S.alt) : null);
     // intestazione: la stessa del Luogo
     renderPunto();
-    setText('stTitle', $('puTitle').textContent);
-    setText('stSub', $('puSub').textContent);
+    // v79: senza posizione non si mostra «Qui, in attesa del GPS» (è roba di Esplora): il luogo dell'ultimo progetto, o niente
+    const tt = $('stTitle').closest('.luTit');
+    if (lat === null) {
+      const a = typeof pjAll === 'function' ? pjAll() : [], act = typeof pjActive === 'function' ? pjActive() : null;
+      const x = a.find((y) => y.id === act) || a[0] || null;
+      if (tt) tt.style.display = x ? '' : 'none';
+      if (x) { setText('stTitle', x.n || 'Progetto'); setText('stSub', x.com && x.com.n ? x.com.n : ''); }
+    } else {
+      if (tt) tt.style.display = '';
+      setText('stTitle', $('puTitle').textContent);
+      setText('stSub', $('puSub').textContent);
+    }
     const ch = (['luCat', 'luCo'].filter((id) => !$(id).hidden).map((id) => '<span class="chp">' + escHtml($(id).textContent) + '</span>').join('')) +
       (lat !== null ? '<button type="button" class="chp a" data-st="copy">Copia</button>' : '');
     if ($('stChips').dataset.h !== ch) { $('stChips').innerHTML = ch; $('stChips').dataset.h = ch; }
@@ -116,11 +126,21 @@
       const CASI = [['lotto', 'Lotto'], ['nuova', 'Nuova costruzione'], ['ristr', 'Ristrutturazione'], ['fv', 'Fotovoltaico']];
       const rows = stuRows(sit, vin);
       const gc = typeof gdCaso === 'function' ? gdCaso() : null;
-      h = '<div class="cd stPj"><div class="cdHr"><span class="cdT">Progetto</span><button type="button" class="iBtn" aria-label="Come funziona: progetto">i</button></div>' +
+      // v79: ultimo progetto in cima alla scheda (la scorciatoia «Riprendi» non è più in Home)
+      let lastPj = '';
+      if (typeof pjAll === 'function') {
+        const a = pjAll(), act = pjActive();
+        const x = a.find((y) => y.id === act) || a.slice().sort((y, z) => String(z.u).localeCompare(String(y.u)))[0];
+        if (x) {
+          const dt = x.u ? new Date(x.u).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '';
+          lastPj = '<button type="button" class="stLast" data-st="pj" data-id="' + x.id + '"><span class="stLastIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7 H9 L11 9 H21 V19 H3 Z"></path></svg></span><span class="ibT"><b>' + escHtml(x.n || 'Progetto') + '</b><span>Ultimo progetto' + (dt ? ' · ' + dt : '') + '</span></span><i aria-hidden="true">›</i></button>';
+        }
+      }
+      h = '<div class="cd stPj"><div class="cdHr"><span class="cdT">Progetto</span><button type="button" class="iBtn" aria-label="Come funziona: progetto">i</button></div>' + lastPj +
         '<div class="stQ"><b>Che intervento stai valutando?</b><span>Rispondi a poche domande: ti dico che caso è e cosa serve.</span></div>' +
         '<button type="button" class="stBig" data-st="guida"><span class="stBigIc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9 A3 3 0 1 1 12 12 V14 M12 17.5 V17.6 M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3"></path></svg></span><span class="stBigT"><b>Guida all’intervento</b><span>' + (gc ? 'Il tuo caso: ' + escHtml(gc) : 'Energetico ed edilizio, passo per passo') + '</span></span><i aria-hidden="true">›</i></button>' +
-        '<div class="cdT">Oppure scegli il caso</div>' +
-        '<div class="stCasi">' + CASI.map((c) => '<button type="button" data-caso="' + c[0] + '"' + (c[0] === STU.caso ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>').join('') + '</div>' +
+        '<div class="stSk">Oppure salta la guida e scegli il caso</div>' +
+        '<div class="stCasi stCasiR">' + CASI.map((c) => '<button type="button" data-caso="' + c[0] + '"' + (c[0] === STU.caso ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>').join('') + '</div>' +
         '<div class="lst stRows">' + rows.map((x) => '<button type="button" class="stRw"' + (x[3] ? ' data-go="' + x[3] + '"' : ' disabled') + '><em class="tg ' + x[0] + '">' + TG[x[0]] + '</em><span class="ibT"><b>' + escHtml(x[1]) + '</b><span>' + escHtml(x[2]) + '</span></span>' + (x[3] ? '<i aria-hidden="true">›</i>' : '') + '</button>').join('') + '</div>' +
         '<div class="btRow"><button type="button" class="btP" data-st="pdf">Resoconto PDF</button><button type="button" class="btO" data-st="note">Aggiungi note ›</button></div>' +
         '<div class="ftN">Promemoria con fonte e data di verifica: non sostituiscono il parere dell’ente competente.</div></div>';

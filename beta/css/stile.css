@@ -2469,3 +2469,21 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 
 .hmCirc .hmAv.av b { font-size: 13px; }
 .hmCirc .hmAv.av svg { width: 20px; height: 20px; }
+
+/* ===== v79 – bordo colorato sul blocco principale di una pagina piena (verde Esplora, petrolio Studio) ===== */
+#punto .luTit { padding: 18px 18px 16px; border-radius: 22px; border: 1.5px solid var(--e-acc); background: var(--e-tint); background: color-mix(in srgb, var(--e-acc) 7%, transparent); }
+.stPj { border: 1.5px solid var(--s-acc); background: var(--s-tint); background: color-mix(in srgb, var(--s-acc) 6%, var(--sf)); }
+.stLast { display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--tx); font: inherit; text-align: left; }
+.stLast .ibT { flex: 1; min-width: 0; }
+.stLast .ibT b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stLast .ibT span { display: block; font-size: 13px; color: var(--tx2); }
+.stLast > i { font-style: normal; font-size: 20px; color: var(--tx2); }
+.stLastIc { width: 36px; height: 36px; flex: none; border-radius: 11px; background: var(--s-tint); color: var(--s-acc); display: flex; align-items: center; justify-content: center; }
+.stSk { font-size: 13px; color: var(--tx2); padding: 2px 2px 0; }
+.stCasiR { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; }
+.stCasiR button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: none; color: var(--tx); font: inherit; font-size: 15px; font-weight: 600; text-align: left; }
+.stCasiR button::before { content: ""; width: 20px; height: 20px; flex: none; box-sizing: border-box; border: 2px solid var(--tx2); border-radius: 999px; }
+.stCasiR button::after { content: "›"; margin-left: auto; font-size: 18px; font-weight: 400; color: var(--tx2); }
+.stCasiR button.on { border-color: var(--s-acc); background: var(--s-tint); color: var(--tx); }
+.stCasiR button.on::before { border-color: var(--s-acc); background: radial-gradient(circle, var(--s-acc) 0 4px, transparent 4.5px); }
+.arGo { align-self: flex-start; margin-top: 4px; }

@@ -36,6 +36,7 @@
   }
   const TH = (r) => '<button type="button" class="arTh" data-ph="' + r.id + '"' + (r.thumb ? ' style="background-image:url(' + thumbUrl(r) + ')"' : '') + ' aria-label="Apri la foto"></button>';
   const empty = (t) => '<p class="arNo">' + t + '</p>';
+  const emptyGo = (t) => empty(t) + '<button type="button" class="btP arGo" data-ar="guarda">Apri Guarda</button>';
   function mieiHtml() {
     const fm = (v, d) => String(Math.round(v * d) / d).replace('.', ',');
     const sez = [
@@ -62,8 +63,8 @@
       h = P.length ? P.map((x, i) => '<div class="cd arPl"><button type="button" class="arPh" data-pl="' + i + '"><span class="ibT"><b>' + esc(x.name) + '</b><span>' + esc(x.sub) + '</span></span><i aria-hidden="true">›</i></button>' +
         (x.ph.length ? '<div class="arG4">' + x.ph.slice(0, 4).map(TH).join('') + '</div>' : '') +
         '<div class="arTags">' + (x.ph.length ? '<em class="arTag e">' + x.ph.length + ' foto</em>' : '') + (x.pts.length ? '<em class="arTag e">' + x.pts.length + (x.pts.length === 1 ? ' punto' : ' punti') + '</em>' : '') + '</div></div>').join('')
-        : empty(AR.q.trim() ? none : 'L’archivio è vuoto. Le foto scattate in Guarda e i punti aperti nel Luogo compaiono qui, divisi per Comune.');
-      h += '<p class="ftN arLeg">Verde: cose di Esplora (foto, luoghi). Petrolio: cose di Studio (progetti, documenti). Nel filtro «Miei» trovi quello che hai creato tu.</p>';
+        : (AR.q.trim() ? empty(none) : emptyGo('L’archivio è vuoto: qui compaiono le foto e i luoghi che apri.'));
+      if (P.length) h += '<p class="ftN arLeg">Verde: cose di Esplora (foto, luoghi). Petrolio: cose di Studio (progetti, documenti). Nel filtro «Miei» trovi quello che hai creato tu.</p>';
     } else if (f === 'Foto') {
       const F = P.filter((x) => x.ph.length);
       h = F.length ? F.map((x) => '<div class="cd arPl"><div class="cdHr"><b class="arN">' + esc(x.name) + '</b><em class="arTag e">' + x.ph.length + ' foto</em></div><div class="arG3">' + x.ph.map(TH).join('') + '</div></div>').join('')
@@ -120,6 +121,7 @@
       if (key === 'orientis.materiali' && typeof stAll === 'function') ST.all = stAll();
       archRender(); return;
     }
+    if (b.dataset.ar === 'guarda') { setTab('guarda'); return; }
     if (b.dataset.ar === 'prof') prOpen(); else if (b.dataset.ar) daOpen();
   });
   window.archOpen = archOpen;
