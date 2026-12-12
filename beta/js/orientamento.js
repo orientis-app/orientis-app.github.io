@@ -141,7 +141,7 @@
   }
 
   function alStart() {
-    if (S.heading === null || S.lat === null || (!items.length && !ridgeReady())) { toast('Servono sensori, GPS e luoghi caricati.', 3500); return; }
+    if (S.heading === null || S.lat === null || (!items.length && !ridgeReady())) { toast('Servono sensori (entra in Guarda), GPS e luoghi caricati.', 3500); return; }
     alSnapshot();
     document.body.classList.add('aligning');
     $('alignBar').hidden = false;

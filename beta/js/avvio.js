@@ -59,7 +59,7 @@
   }
   $('pauseNote').addEventListener('click', resumeCam);
   setInterval(() => {
-    if ($('hud').hidden) return;
+    if ($('hud').hidden || !sensOn) return;
     // v24: pannello aperto per più di 15 secondi → fotocamera spenta; si riaccende chiudendo il pannello
     const nowS = Date.now();
     if (camHidden() && !shooting) {
@@ -145,13 +145,19 @@
     tr.querySelectorAll('.obGo').forEach((b) => b.addEventListener('click', () => { goPage(0); startApp(); }));
   })();
   $('go').addEventListener('click', () => startApp());
-  async function startApp(go) {   // v47: go = sezione scelta nella Home
-    const btn = $('go');
-    if (btn.disabled) return;
-    const msg = $('msg');
-    btn.disabled = true;
-    msg.textContent = '';
-
+  /* v84: sensori di movimento e fotocamera posteriore si chiedono solo entrando in Guarda (serve un tocco: l'ingresso da un pulsante va bene) */
+  let sensOn = false, sensBusy = false, sensErr = '';
+  function sensErrText(err) {
+    return (err && err.name === 'NotAllowedError')
+      ? 'Permesso negato. Concedi fotocamera e sensori, poi riprova.'
+      : (err && (err.name === 'NotFoundError' || err.name === 'OverconstrainedError'))
+      ? 'Questo dispositivo non ha una fotocamera utilizzabile: Orientis funziona su telefono (o tablet) con fotocamera posteriore e bussola.'
+      : (err && err.message) || 'Qualcosa è andato storto.';
+  }
+  async function sensStart(fromStart) {
+    if (sensOn) return true;
+    if (sensBusy) return false;
+    sensBusy = true; sensErr = '';
     try {
       // 1. Sensori di movimento: la richiesta deve partire subito dopo il tocco
       if (typeof DeviceOrientationEvent !== 'undefined' &&
@@ -174,6 +180,34 @@
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') { setTimeout(checkCamera, 300); }
       });
+      sensOn = true;
+      // v17: dispositivi senza bussola o senza fotocamera posteriore (es. PC): messaggio chiaro invece di una schermata ferma
+      setTimeout(() => {
+        const noComp = S.heading === null;
+        const backCam = CAM.names.some((n) => n && n !== 'senza nome' && !/front|anterior|frontal|facetime|desk|scrivania|selfie|webcam|integrat|built-in/i.test(n));
+        const noBack = CAM.names.length > 0 && CAM.names.every((n) => n && n !== 'senza nome') && !backCam;
+        if (noComp || noBack) devNote(noComp, noBack);
+      }, 3500);
+      return true;
+    } catch (err) {
+      sensErr = sensErrText(err);
+      if (!fromStart) toast(sensErr.replace(' e premi di nuovo Avvia', ' e tocca di nuovo Guarda'), 6000);
+      return false;
+    } finally { sensBusy = false; }
+  }
+  async function startApp(go) {   // v47: go = sezione scelta nella Home
+    const btn = $('go');
+    if (btn.disabled) return;
+    const msg = $('msg');
+    btn.disabled = true;
+    msg.textContent = '';
+
+    try {
+      // v84: sensori di movimento e fotocamera si chiedono solo se si parte da Guarda; altrimenti all'ingresso in Guarda (sensStart)
+      if ((go === undefined ? START_TAB : go) === 'guarda') {
+        const ok = await sensStart(true);
+        if (!ok) throw new Error(sensErr || 'Qualcosa è andato storto.');
+      }
 
       // 3. Posizione
       if (navigator.geolocation) {
@@ -196,24 +230,13 @@
       document.body.classList.add('tabs');
       if (go && typeof hmAfterStart === 'function') hmAfterStart(go); else setTab(START_TAB);
       // v31: la fotocamera serviva solo per il permesso: se non si parte da Guarda si spegne subito (si riaccende entrando in Guarda)
-      setTimeout(() => { if (tabNow() !== 'guarda' && !camPaused) pauseCam(true); }, 800);
+      setTimeout(() => { if (sensOn && tabNow() !== 'guarda' && !camPaused) pauseCam(true); }, 800);
       if (F.sun) sunToggle(true);
       if (fovWasReset) { saveSettings(); setTimeout(() => toast('Campo visivo riportato ai valori di partenza (era stato tarato sull\'immagine piccola).', 6000), 1500); }
       if (pitchWasReset !== null) toast('Inclinazione azzerata (era ' + fmtDeg(Math.round(pitchWasReset * 10) / 10) + '): ora viene solo dai sensori del telefono.', 7000);
       requestAnimationFrame(tick);
-      // v17: dispositivi senza bussola o senza fotocamera posteriore (es. PC): messaggio chiaro invece di una schermata ferma
-      setTimeout(() => {
-        const noComp = S.heading === null;
-        const backCam = CAM.names.some((n) => n && n !== 'senza nome' && !/front|anterior|frontal|facetime|desk|scrivania|selfie|webcam|integrat|built-in/i.test(n));
-        const noBack = CAM.names.length > 0 && CAM.names.every((n) => n && n !== 'senza nome') && !backCam;
-        if (noComp || noBack) devNote(noComp, noBack);
-      }, 3500);
     } catch (err) {
-      msg.textContent = (err && err.name === 'NotAllowedError')
-        ? 'Permesso negato. Concedi fotocamera e sensori, poi riprova.'
-        : (err && (err.name === 'NotFoundError' || err.name === 'OverconstrainedError'))
-        ? 'Questo dispositivo non ha una fotocamera utilizzabile: Orientis funziona su telefono (o tablet) con fotocamera posteriore e bussola.'
-        : (err && err.message) || 'Qualcosa è andato storto.';
+      msg.textContent = sensErrText(err);
       btn.disabled = false;
     }
   }

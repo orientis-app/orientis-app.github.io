@@ -441,10 +441,10 @@
     if (t === 'mappa') mapEnter();
     if (t === 'archivio') archOpen();
     if (t === 'punto') { PU.view = PT.cur ? 'pt' : 'qui'; renderPunto(); }
-    if (t === 'guarda') { if (camPaused && pausedBySheet) resumeCam(); showTapHint(); }
+    if (t === 'guarda') { if (!sensOn) sensStart(false); else if (camPaused && pausedBySheet) resumeCam(); showTapHint(); }
     navPush(t);
   }
-  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { haptic(); if (b.dataset.tab === 'studio') navGo('studio'); else setTab(b.dataset.tab); }));
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { haptic(); if (b.dataset.tab === 'studio') navGo('studio'); else { if (b.dataset.tab === 'guarda' && !sensOn) sensStart(false); setTab(b.dataset.tab); } }));
   window.__panoTab = (t) => (t ? setTab(t) : TAB.cur);
   window.__panoCam = () => ({ paused: camPaused, bySheet: pausedBySheet });
   window.__panoPt = () => PT.cur;

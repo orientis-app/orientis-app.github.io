@@ -40,7 +40,7 @@
   $('pvAsp').addEventListener('input', pvAspText);
   // misura dal vivo: inclinazione (telefono appoggiato sulla falda) o orientamento (bussola, telefono come in Guarda)
   function pvLiveStart(kind) {
-    if (kind === 'tilt' && S.oriB === null) { toast('Servono i sensori di movimento: avvia l’app dalla schermata Guarda.', 4000); return; }
+    if (kind === 'tilt' && S.oriB === null) { toast('Servono i sensori di movimento: entra in Guarda e concedi il permesso.', 4000); return; }
     if (kind === 'asp' && S.heading === null) { toast('Serve la bussola: avvia l’app dalla schermata Guarda.', 4000); return; }
     PV.live = kind;
     $('pvLive').hidden = false;
