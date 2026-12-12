@@ -34,6 +34,18 @@
       lim: [['Lunghezza massima', '4,0 m'], ['Curve a 90° al massimo', '3 (senza la curva di raccordo)'], ['Dislivello massimo (tratti a 45° o più)', '1,0 m'], ['Pendenza minima', '1%']] },
     1: { t: [[0.4, 30], [0.5, 40], [1.0, 50], [1.5, 60], [2.0, 70, 'nowc'], [2.25, 80, 'wc1'], [2.5, 90]],
       lim: [['Lunghezza massima', '10,0 m'], ['Curve a 90° al massimo', '1 (senza la curva di raccordo)'], ['Dislivello massimo', 'da riscontrare sulla norma'], ['Pendenza minima', '1,5%']] } };
+  /* v85: diramazioni ventilate: [Qmax l/s, DN, vincolo, DN della ventilazione]. Sistema I: manuali HT3 (2012, tab. 7-8, diametri esterni) e SML (tab. 4-5), portate uguali.
+     Sistema II: solo il manuale SML. Da riscontrare sulla norma (prospetti 6 e 7). */
+  const SC_DIRV = {
+    0: { t: [[0.75, 50, null, 40], [1.5, 60, null, 40], [2.25, 70, null, 50], [3.0, 80, 'nowc', 50], [3.4, 90, 'wc2', 60], [3.75, 100, null, 60]],
+      lim: [['Lunghezza massima', '10,0 m'], ['Curve a 90°', 'nessun limite'], ['Dislivello massimo (tratti a 45° o più)', '3,0 m'], ['Pendenza minima', '0,5%']] },
+    1: { t: [[0.6, 30, null, 30], [0.75, 40, null, 30], [1.5, 50, null, 30], [2.25, 60, null, 30], [3.0, 70, null, 40], [3.4, 80, 'nowc', 40], [3.75, 90, null, 50]],
+      lim: [['Lunghezza massima', 'nessun limite'], ['Curve a 90°', 'nessun limite'], ['Dislivello massimo (tratti a 45° o più)', '3,0 m'], ['Pendenza minima', '0,5%']] } };
+  // colonna con ventilazione secondaria, sistemi I-II: [DN colonna, DN colonna di ventilazione, Qmax braga a squadra, Qmax braga ad angolo]
+  // DN 70, 80, 200: SML; DN 60 e 90: solo HT3; DN 100, 125, 150: le due fonti differiscono, qui il valore più basso
+  const SC_COLS = [[60, 50, 0.7, 0.9], [70, 50, 2.0, 2.6], [80, 50, 2.6, 3.4], [90, 50, 3.5, 4.6], [100, 50, 5.2, 7.3], [125, 70, 7.6, 10.0], [150, 80, 12.4, 18.3], [200, 100, 21.0, 27.3]];
+  const scVent = (t) => !!(SC.vt && SC.vt[t]);
+  const scNote = (f) => (f === 'nowc' ? ' · solo senza WC' : f === 'wc2' ? ' · al massimo due WC e cambi di direzione per 90° in tutto' : f === 'wc1' ? ' · al massimo un WC' : '');
   // colonna con ventilazione primaria, sistemi I-IV: [DN, Qmax braga a squadra, Qmax braga ad angolo]
   const SC_COL = [[60, 0.5, 0.7], [70, 1.5, 2.0], [80, 2.0, 2.6], [90, 2.7, 3.5], [100, 4.0, 5.2], [125, 5.8, 7.6], [150, 9.5, 12.4], [200, 16.0, 21.0]];
   // collettori (equazione di Colebrook-White, kb = 1 mm): per pendenza i in cm/m, coppie [Qmax l/s, v m/s] per DN 100, 125, 150, 200, 225, 250, 300
@@ -94,8 +106,8 @@
   }
   const SM0 = { L: 0, B: 0, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, vp: null, vu: null, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
 
-  const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false, gs: 'cosa' };
-  try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) { Object.assign(SC, s); SC.m = Object.assign({}, SM0, s.m || {}); } } catch (e) {}
+  const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, vt: { d: 0, c: 0 }, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false, gs: 'cosa' };
+  try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) { Object.assign(SC, s); SC.m = Object.assign({}, SM0, s.m || {}); SC.vt = Object.assign({ d: 0, c: 0 }, s.vt || {}); } } catch (e) {}
   function scSave() { try { localStorage.setItem('orientis.scarichiBozza', JSON.stringify(SC)); } catch (e) {} }
   const scN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
   const scDN = (dn) => 'DN ' + dn + (SC_OD[dn] ? ' · tubo Ø ' + SC_OD[dn] : '');
@@ -228,8 +240,8 @@
     const T = [['d', 'Diramazione'], ['c', 'Colonna'], ['o', 'Collettore']];
     const r = scCalc();
     let h = G + '<div class="stCasi csSeg" role="group" aria-label="Tratto">' + T.map((x) => '<button type="button" data-sct="' + x[0] + '"' + (x[0] === SC.t ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
-    h += '<p class="sNota">' + (SC.t === 'd' ? 'Il tubo che raccoglie gli apparecchi di un locale e li porta alla colonna. Qui senza ventilazione propria.' :
-      SC.t === 'c' ? 'Il tubo verticale che raccoglie le diramazioni dei piani, con ventilazione primaria (prolungata fino al tetto).' : 'Il tubo orizzontale al piede delle colonne, verso la fognatura.') + '</p>';
+    h += '<p class="sNota">' + (SC.t === 'd' ? 'Il tubo che raccoglie gli apparecchi di un locale e li porta alla colonna.' :
+      SC.t === 'c' ? 'Il tubo verticale che raccoglie le diramazioni dei piani.' : 'Il tubo orizzontale al piede delle colonne, verso la fognatura.') + '</p>';
     // riassunto sempre in vista: si aggiorna a ogni tocco
     const pk = r.napp ? scPick(r) : null, NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
     h += '<div class="sCard scSum" aria-live="polite">' + (!pk ? '<p class="sNota">Conta gli apparecchi qui sotto: qui compare il diametro.</p>' :
@@ -266,10 +278,11 @@
     scPaint(h, r.napp);
   }
   function scFonti() {
-    return '<p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione, delle colonne con ventilazione primaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
+    return '<p class="sNota"><b>Norma.</b> UNI EN 12056-2:2001, sistemi di scarico funzionanti a gravità all’interno degli edifici. Prospetti delle unità di scarico, del coefficiente K, delle diramazioni senza ventilazione e ventilate, delle colonne con ventilazione primaria e secondaria e dei collettori (Colebrook-White, scabrezza 1 mm).</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale, ma da tre fonti pubbliche che la riportano e che coincidono tra loro: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); manuale tecnico del sistema HT3 (2012); Geberit per CIBSE, versione britannica BS EN 12056-2. Letti il 10/12/2026.</p>' +
       '<p class="sNota"><b>Scelte dell’app.</b> Per i WC del sistema III la norma dà un intervallo secondo il tipo: qui si usa il valore più alto. Per i collettori i valori tra due pendenze della tabella sono interpolati.</p>' +
-      '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate, ventilazione secondaria, diramazioni dei sistemi III e IV.</p>' +
+      '<p class="sNota"><b>Da riscontrare</b> una volta sulla norma originale. Non sono ancora in app: diramazioni ventilate e ventilazione secondaria dei sistemi III e IV, diramazioni dei sistemi III e IV, ventilazione ad anello, valvole di aerazione.</p>' +
+      '<p class="sNota"><b>Ventilazione.</b> Diramazioni ventilate e colonne con ventilazione secondaria vengono da due manuali di produttori letti il 12/12/2026: HT3 (2012, in diametri esterni) e SML (in DN). Per le diramazioni ventilate del sistema I le portate coincidono; il sistema II è solo nel manuale SML. Per la ventilazione secondaria DN 70, 80 e 200 sono confermati o hanno una fonte; per DN 100, 125 e 150 le due fonti differiscono e l’app usa il valore più basso. DN 60 e 90 sono solo nel manuale HT3.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
   function scSaveHtml() {
@@ -301,12 +314,17 @@
   // diametro scelto per il tratto corrente: {dn, cap, v} oppure {no: motivo}
   function scPick(r) {
     if (SC.t === 'd') {
-      const D = SC_DIR[SC.sis]; if (!D) return { no: 'tabella non ancora in app per il sistema ' + SC_SIS[SC.sis][0] };
+      const D = scVent('d') ? SC_DIRV[SC.sis] : SC_DIR[SC.sis]; if (!D) return { no: 'tabella non ancora in app per il sistema ' + SC_SIS[SC.sis][0] };
       const row = D.t.find((x) => x[0] >= r.q - 1e-9 && !(x[2] === 'nowc' && r.wc > 0) && !(x[2] === 'wc2' && r.wc > 2) && !(x[2] === 'wc1' && r.wc > 1));
-      return row ? { dn: row[1], cap: row[0], row: row } : { no: 'oltre la tabella' };
+      return row ? { dn: row[1], cap: row[0], row: row, vent: row[3] } : { no: 'oltre la tabella' };
     }
     if (SC.t === 'c') {
       const ang = SC.br === 'an', min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
+      if (scVent('c') && SC.sis > 1) return { no: 'tabella non ancora in app per il sistema ' + SC_SIS[SC.sis][0] };
+      if (scVent('c')) {
+        const rs = SC_COLS.find((x) => (ang ? x[3] : x[2]) >= r.q - 1e-9 && x[0] >= min);
+        return rs ? { dn: rs[0], cap: ang ? rs[3] : rs[2], min: min, vent: rs[1] } : { no: 'oltre la tabella' };
+      }
       const row = SC_COL.find((x) => (ang ? x[2] : x[1]) >= r.q - 1e-9 && x[0] >= min);
       return row ? { dn: row[0], cap: ang ? row[2] : row[1], min: min } : { no: 'oltre la tabella' };
     }
@@ -314,30 +332,42 @@
     const row = L.find((x) => x.q >= r.q - 1e-9);
     return row ? { dn: row.dn, cap: row.q, v: row.v } : { no: 'oltre la tabella', L: L };
   }
+  // interruttore della ventilazione (diramazione e colonna)
+  function scVentTog(t) {
+    const v = scVent(t) ? 1 : 0, L = t === 'd' ? [[0, 'Senza ventilazione'], [1, 'Ventilata']] : [[0, 'Ventilazione primaria'], [1, 'Ventilazione secondaria']];
+    return '<div class="stCasi" role="group" aria-label="Ventilazione">' + L.map((b) => '<button type="button" data-scv="' + b[0] + '"' + (b[0] === v ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + '</button>').join('') + '</div>';
+  }
   function scDir(r) {
-    const D = SC_DIR[SC.sis];
-    if (!D) return '<h3>Diametro</h3><div class="sCard"><p class="sNota">Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella delle diramazioni non è ancora in app.</p></div>';
+    const vv = scVent('d'), D = vv ? SC_DIRV[SC.sis] : SC_DIR[SC.sis];
+    let h = '<h3>Diametro</h3><div class="sCard">' + scVentTog('d') +
+      '<p class="sNota">' + (vv ? 'La diramazione ventilata ha un tubo in più che porta aria: porta più acqua a parità di diametro e non ha limiti di curve.' : 'Senza ventilazione la diramazione deve restare corta e con poche curve.') + '</p>';
+    if (!D) return h + '<p class="sNota">Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella delle diramazioni' + (vv ? ' ventilate' : '') + ' non è ancora in app.</p></div>';
     const row = scPick(r).row;
-    let h = '<h3>Diametro</h3><div class="sCard">';
-    if (!row) h += '<p>Oltre la tabella delle diramazioni senza ventilazione (' + scN(D.t[D.t.length - 1][0], 2) + ' l/s al massimo' + (r.wc ? ', con i vincoli sui WC' : '') + ').</p><p class="sNota">Dividi gli apparecchi su più diramazioni o prevedi una diramazione ventilata (non ancora in app).</p>';
+    if (!row) h += '<p>Oltre la tabella delle diramazioni ' + (vv ? 'ventilate' : 'senza ventilazione') + ' (' + scN(D.t[D.t.length - 1][0], 2) + ' l/s al massimo' + (r.wc ? ', con i vincoli sui WC' : '') + ').</p><p class="sNota">Dividi gli apparecchi su più diramazioni' + (vv ? '.' : ' o prova con la diramazione ventilata.') + '</p>';
     else {
-      h += '<div class="pgBig"><span>Diramazione senza ventilazione</span><b>' + scDN(row[1]) + '</b><span>Porta fino a ' + scN(row[0], 2) + ' l/s' + (row[2] === 'nowc' ? ' · solo senza WC' : row[2] === 'wc2' ? ' · al massimo due WC e cambi di direzione per 90° in tutto' : row[2] === 'wc1' ? ' · al massimo un WC' : '') + '</span></div>';
+      h += '<div class="pgBig"><span>Diramazione ' + (vv ? 'ventilata' : 'senza ventilazione') + '</span><b>' + scDN(row[1]) + '</b><span>Porta fino a ' + scN(row[0], 2) + ' l/s' + scNote(row[2]) + '</span></div>';
+      if (vv) h += '<div class="sKv"><span>Tubo di ventilazione</span><b>DN ' + row[3] + '</b></div>';
       h += D.lim.map((l) => '<div class="sKv"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('');
-      if (r.wc && row[1] < 100) h += '<p class="sNota">Con un WC su una diramazione senza ventilazione sotto DN 100: nessun altro apparecchio può essere collegato entro 1 m sopra il raccordo a un sistema ventilato.</p>';
-      h += '<p class="sNota">Se la diramazione non rispetta questi limiti serve la ventilazione, con altre tabelle.</p>';
+      if (!vv && r.wc && row[1] < 100) h += '<p class="sNota">Con un WC su una diramazione senza ventilazione sotto DN 100: nessun altro apparecchio può essere collegato entro 1 m sopra il raccordo a un sistema ventilato.</p>';
+      h += vv ? '<p class="sNota">I valori delle diramazioni ventilate vengono da due manuali di produttori (sistema II: da uno solo): da riscontrare sulla norma.</p>' : '<p class="sNota">Se la diramazione non rispetta questi limiti serve la ventilazione: tocca «Ventilata» qui sopra.</p>';
     }
     return h + '</div>';
   }
   function scCol(r) {
-    const ang = SC.br === 'an', min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
-    const pk = scPick(r), row = pk.dn ? SC_COL.find((x) => x[0] === pk.dn) : null;
-    let h = '<h3>Diametro</h3><div class="sCard"><div class="stCasi" role="group" aria-label="Braga">' +
+    const ang = SC.br === 'an', vv = scVent('c'), min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
+    const pk = scPick(r), row = pk.dn ? (vv ? SC_COLS : SC_COL).find((x) => x[0] === pk.dn) : null;
+    let h = '<h3>Diametro</h3><div class="sCard">' + scVentTog('c') +
+      '<p class="sNota">' + (vv ? 'La ventilazione secondaria è una seconda colonna, parallela, collegata a quella di scarico: la colonna porta più acqua.' : 'La ventilazione primaria è la colonna stessa, prolungata fino a sopra il tetto.') + '</p>' +
+      '<div class="stCasi" role="group" aria-label="Braga">' +
       [['sq', 'Braga a squadra (87,5°)'], ['an', 'Braga ad angolo (45°)']].map((b) => '<button type="button" data-scb="' + b[0] + '"' + (b[0] === SC.br ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + '</button>').join('') + '</div>' +
       '<p class="sNota">È il pezzo che innesta le diramazioni nella colonna: quella ad angolo fa passare più acqua.</p>';
-    if (!row) h += '<p>Oltre la tabella delle colonne con ventilazione primaria (' + scN(ang ? 21 : 16, 1) + ' l/s con DN 200).</p><p class="sNota">Servono più colonne o la ventilazione secondaria (non ancora in app).</p>';
+    if (vv && SC.sis > 1) return h + '<p class="sNota">Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella della ventilazione secondaria non è ancora in app.</p></div>';
+    if (!row) h += '<p>Oltre la tabella delle colonne con ventilazione ' + (vv ? 'secondaria' : 'primaria') + ' (' + scN(vv ? (ang ? 27.3 : 21) : (ang ? 21 : 16), 1) + ' l/s con DN 200).</p><p class="sNota">' + (vv ? 'Servono più colonne.' : 'Servono più colonne o la ventilazione secondaria: tocca «Ventilazione secondaria» qui sopra.') + '</p>';
     else {
-      h += '<div class="pgBig"><span>Colonna con ventilazione primaria</span><b>' + scDN(row[0]) + '</b><span>Porta fino a ' + scN(ang ? row[2] : row[1], 1) + ' l/s</span></div>';
-      if (min && row[0] === min && (ang ? row[2] : row[1]) - r.q > 0.3) h += '<p class="sNota">Con WC collegati la colonna non può essere più piccola di DN ' + min + (SC.sis === 1 ? ' (sistema II)' : ' (sistemi I, III e IV)') + ': per la sola portata basterebbe meno.</p>';
+      const cap = vv ? (ang ? row[3] : row[2]) : (ang ? row[2] : row[1]);
+      h += '<div class="pgBig"><span>Colonna con ventilazione ' + (vv ? 'secondaria' : 'primaria') + '</span><b>' + scDN(row[0]) + '</b><span>Porta fino a ' + scN(cap, 1) + ' l/s</span></div>';
+      if (vv) h += '<div class="sKv"><span>Colonna di ventilazione</span><b>DN ' + row[1] + '</b></div><p class="sNota">Valori da due manuali di produttori: per DN 70, 80 e 200 coincidono o ce n’è uno solo; per DN 100, 125 e 150 differiscono e qui c’è il più basso. Da riscontrare sulla norma.</p>';
+      if (min && row[0] === min && cap - r.q > 0.3) h += '<p class="sNota">Con WC collegati la colonna non può essere più piccola di DN ' + min + (SC.sis === 1 ? ' (sistema II)' : ' (sistemi I, III e IV)') + ': per la sola portata basterebbe meno.</p>';
     }
     h += '<p class="sNota">Colonne più alte di 10 m con sola ventilazione primaria: al piede si forma una zona di sovrapressione alta fino a circa 5 m. Gli apparecchi dei piani bassi vanno scaricati a parte.</p>';
     return h + '</div>';
@@ -363,7 +393,7 @@
   // passi del percorso scelto
   function scSteps() {
     if (SC.g === 'm') return ['cosa', 'tetto', 'falda', 'pioggia', 'rischio', 'gronda', 'terra', 'ris'];
-    return ['cosa', 'uso', 'app'].concat(SC.t !== 'd' ? ['rip'] : [], SC.t === 'c' ? ['braga'] : [], SC.t === 'o' ? ['pend'] : [], ['ris']);
+    return ['cosa', 'uso', 'app'].concat(SC.t !== 'd' ? ['rip'] : [], SC.t === 'c' ? ['braga'] : [], SC.t !== 'o' ? ['vent'] : [], SC.t === 'o' ? ['pend'] : [], ['ris']);
   }
   // si può andare avanti? [sì/no, perché no]
   function scOk(st) {
@@ -408,6 +438,16 @@
       h += '<details class="psCos" data-k="sis"><summary>Sistema di scarico: ' + SC_SIS[SC.sis][0] + ' · cambialo solo se sai che serve</summary><div>' +
         '<div class="stCasi scSis" role="group" aria-label="Sistema">' + SC_SIS.map((x, i) => '<button type="button" data-scs="' + i + '"' + (i === SC.sis ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Sistema ' + x[0] + '</button>').join('') + '</div>' +
         '<p>' + SC_SIS[SC.sis][1] + '.</p><p>Il sistema dice come sono pensati i tubi in ogni Paese. Gli esempi italiani consultati usano il sistema I.</p></div></details>';
+      return h;
+    }
+    if (st === 'vent') {
+      h += psQ(SC.t === 'd' ? 'Il tubo ha una ventilazione propria?' : 'Come prende aria la colonna?',
+        SC.t === 'd' ? 'La ventilazione è un piccolo tubo che porta aria alla diramazione: serve quando il tubo è lungo o ha molte curve.' : 'Serve aria nella colonna perché l’acqua scenda senza creare sbalzi di pressione.');
+      h += '<div class="gdOpts">' + (SC.t === 'd'
+        ? [[0, 'No, senza ventilazione', 'Più semplice, ma il tubo deve essere corto, con poche curve e poco dislivello'], [1, 'Sì, ventilata', 'Ha un tubo che porta aria: porta più acqua e si può allungare e piegare di più']]
+        : [[0, 'Solo dalla cima (ventilazione primaria)', 'Il caso più semplice: la colonna sale fino a sopra il tetto e prende aria da lì'], [1, 'Con una seconda colonna (ventilazione secondaria)', 'Un secondo tubo parallelo, per i palazzi alti o con tanta acqua: la colonna porta di più']])
+        .map((x) => psOpt('data-scv="' + x[0] + '"', x[1], x[2], (scVent(SC.t) ? 1 : 0) === x[0])).join('') + '</div>';
+      h += psCos('vt', 'Cos’è la ventilazione?', 'Quando l’acqua scende in un tubo trascina l’aria con sé e crea una depressione che può svuotare i sifoni (e far salire cattivi odori). La ventilazione porta aria dall’esterno e tiene la pressione stabile.');
       return h;
     }
     if (st === 'app') {
@@ -537,33 +577,34 @@
     const r = scCalc(), pk = scPick(r), ang = SC.br === 'an';
     h += psQ(pk.dn ? 'Ecco il risultato' : 'Il tubo non sta nella tabella', pk.dn ? 'Il diametro più piccolo che porta tutta l’acqua di questo tubo.' : 'Leggi qui sotto cosa puoi fare.');
     if (pk.dn) {
-      const sub = SC.t === 'd' ? (pk.row && pk.row[2] === 'nowc' ? 'Senza ventilazione · solo senza WC' : pk.row && pk.row[2] === 'wc2' ? 'Senza ventilazione · al massimo due WC' : pk.row && pk.row[2] === 'wc1' ? 'Senza ventilazione · al massimo un WC' : 'Senza ventilazione')
-        : SC.t === 'c' ? 'Con ventilazione primaria · braga ' + (ang ? 'ad angolo' : 'a squadra') : 'Pendenza ' + scN(SC.i, 1) + ' cm/m · pieno al ' + (SC.hd === 0.7 ? '70' : '50') + '%';
+      const vv = scVent(SC.t);
+      const sub = SC.t === 'd' ? (vv ? 'Ventilata (tubo di ventilazione DN ' + pk.vent + ')' : 'Senza ventilazione') + (pk.row && pk.row[2] === 'nowc' ? ' · solo senza WC' : pk.row && pk.row[2] === 'wc2' ? ' · al massimo due WC' : pk.row && pk.row[2] === 'wc1' ? ' · al massimo un WC' : '')
+        : SC.t === 'c' ? (vv ? 'Con ventilazione secondaria (colonna di ventilazione DN ' + pk.vent + ')' : 'Con ventilazione primaria') + ' · braga ' + (ang ? 'ad angolo' : 'a squadra') : 'Pendenza ' + scN(SC.i, 1) + ' cm/m · pieno al ' + (SC.hd === 0.7 ? '70' : '50') + '%';
       h += '<div class="pgBig pgBox"><span>' + SC_GNOM[SC.t] + '</span><b>' + scDN(pk.dn) + '</b><span>' + sub + '</span><span class="pgBoxQ">Portata <b>' + scN(r.q, 2) + ' l/s</b></span></div><div class="sCard psRis">' +
         '<div class="sKv"><span>Questo tubo porta fino a</span><b>' + scN(pk.cap, SC.t === 'c' || SC.t === 'o' ? 1 : 2) + ' l/s</b></div>' +
         (SC.t === 'o' && pk.v ? '<div class="sKv"><span>Velocità dell’acqua</span><b>circa ' + scN(pk.v, 1) + ' m/s</b></div>' : '');
       if (SC.t === 'c' && pk.min && pk.dn === pk.min && pk.cap - r.q > 0.3) h += '<p class="sNota">Con i WC collegati la colonna non può essere più piccola di DN ' + pk.min + ': per la sola acqua basterebbe meno.</p>';
     } else {
-      h += '<div class="sCard psRis"><p class="sNota">' + (SC.t === 'd' ? (SC_DIR[SC.sis] ? 'Troppa acqua per un solo tubo senza ventilazione. Dividi gli apparecchi su più tubi, o prevedi un tubo ventilato (non ancora in app).' : 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella di questi tubi non è ancora in app.')
-        : SC.t === 'c' ? 'Troppa acqua per una colonna con sola ventilazione primaria. Servono più colonne o la ventilazione secondaria (non ancora in app).'
+      h += '<div class="sCard psRis"><p class="sNota">' + (SC.t === 'd' ? ((scVent('d') ? SC_DIRV : SC_DIR)[SC.sis] ? 'Troppa acqua per un solo tubo' + (scVent('d') ? '. Dividi gli apparecchi su più tubi.' : ' senza ventilazione. Dividi gli apparecchi su più tubi, o torna indietro e scegli il tubo ventilato.') : 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella di questi tubi non è ancora in app.')
+        : SC.t === 'c' ? (pk.no && pk.no.indexOf('tabella non ancora') === 0 ? 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella della ventilazione secondaria non è ancora in app.' : scVent('c') ? 'Troppa acqua anche per la colonna con ventilazione secondaria. Servono più colonne.' : 'Troppa acqua per una colonna con sola ventilazione primaria. Torna indietro e scegli la ventilazione secondaria, oppure usa più colonne.')
         : pk.no === 'pendenza fuori tabella' ? 'La pendenza è fuori tabella: scegli tra 0,5 e 5 cm/m.' : 'Troppa acqua anche per il DN 300 a questa pendenza: aumenta la pendenza o dividi su più collettori.') + '</p>' +
         '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div>';
     }
     h += '</div>';
     // regole da rispettare
     if (SC.t === 'd' && pk.dn) {
-      const D = SC_DIR[SC.sis];
+      const D = scVent('d') ? SC_DIRV[SC.sis] : SC_DIR[SC.sis];
       h += '<p class="psSub">Regole per questo tubo</p><div class="sCard">' + D.lim.map((l) => '<div class="sKv"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') +
-        '<p class="sNota">Se il tubo non rispetta queste regole serve la ventilazione, con altre tabelle (non ancora in app).' + (r.wc && pk.dn < 100 ? ' Con un WC su un tubo sotto DN 100: nessun altro apparecchio collegato entro 1 m sopra il raccordo.' : '') + '</p></div>';
+        '<p class="sNota">' + (scVent('d') ? 'I valori dei tubi ventilati sono da riscontrare sulla norma.' : 'Se il tubo non rispetta queste regole serve la ventilazione: torna indietro e scegli il tubo ventilato.') + (!scVent('d') && r.wc && pk.dn < 100 ? ' Con un WC su un tubo sotto DN 100: nessun altro apparecchio collegato entro 1 m sopra il raccordo.' : '') + '</p></div>';
     }
-    if (SC.t === 'c') h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">Colonne più alte di 10 m con sola ventilazione primaria: in basso si forma una zona con pressione più alta, fino a circa 5 m. Gli apparecchi dei piani bassi vanno scaricati a parte.</p></div>';
+    if (SC.t === 'c' && !scVent('c')) h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">Colonne più alte di 10 m con sola ventilazione primaria: in basso si forma una zona con pressione più alta, fino a circa 5 m. Gli apparecchi dei piani bassi vanno scaricati a parte.</p></div>';
     if (SC.t === 'o' && pk.dn) h += '<p class="psSub">Da sapere</p><div class="sCard"><p class="sNota">La tabella dei collettori parte da DN 100.</p></div>';
     h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
       '<div class="sKv"><span>Somma delle DU' + (r.rep > 1 ? ' (× ' + r.rep + ')' : '') + '</span><b>' + scN(r.sum, 1) + ' l/s</b></div>' +
       '<div class="sKv"><span>Q<sub>ww</sub> = K × √ΣDU = ' + scN(SC.k, 1) + ' × √' + scN(r.sum, 1) + '</span><b>' + scN(r.qww, 2) + ' l/s</b></div>' +
       (r.qc ? '<div class="sKv"><span>Più pompa o scarico continuo</span><b>' + scN(r.qc, 2) + ' l/s</b></div>' : '') +
       '<div class="sKv"><span>Apparecchio più grande</span><b>' + scN(r.max, 1) + ' l/s</b></div>' +
-      '<p>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande, perché la formula darebbe di meno.' : 'Vale il risultato della formula.') + ' Poi l’app prende dalla tabella della norma il primo diametro che porta almeno questa acqua. Sistema ' + SC_SIS[SC.sis][0] + '.</p></div></details>';
+      '<p>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande, perché la formula darebbe di meno.' : 'Vale il risultato della formula.') + ' Poi l’app prende dalla tabella della norma il primo diametro che porta almeno questa acqua' + (scVent(SC.t) ? ' (tabella con ventilazione ' + (SC.t === 'c' ? 'secondaria' : 'del tubo') + ')' : '') + '. Sistema ' + SC_SIS[SC.sis][0] + '.</p></div></details>';
     h += scSaveHtml();
     h += '<details class="psCos" data-k="fo"><summary>Da dove vengono i numeri</summary><div>' + scFonti() + '</div></details>';
     return h;
@@ -580,7 +621,7 @@
   }
   const scEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const SC_NOM = { d: 'Diramazione', c: 'Colonna', o: 'Collettore' };
-  const scDef = () => SC.g === 'm' ? 'Pluviale · ' + scN(SC.m.L || 0, 1) + ' × ' + scN(SC.m.B || 0, 1) + ' m' : SC_NOM[SC.t] + ' · sistema ' + SC_SIS[SC.sis][0];
+  const scDef = () => SC.g === 'm' ? 'Pluviale · ' + scN(SC.m.L || 0, 1) + ' × ' + scN(SC.m.B || 0, 1) + ' m' : SC_NOM[SC.t] + (scVent(SC.t) ? (SC.t === 'c' ? ' con ventilazione secondaria' : ' ventilata') : '') + ' · sistema ' + SC_SIS[SC.sis][0];
   // riapre un calcolo salvato (Progetto, Archivio)
   function scLoadRec(x) {
     if (x.t === 'm') { SC.g = 'm'; SC.m = Object.assign({}, SM0, x.m || {}); if (!SC.m.pd) SC.m.pd = SC.m.H > 0 ? 'i' : 'p'; SC.gs = x.id ? 'ris' : 'cosa'; SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; scSave(); return; }
@@ -588,6 +629,7 @@
     const t = x.t === 'c' || x.t === 'o' ? x.t : 'd';
     SC.t = t; SC.sis = x.sis >= 0 && x.sis <= 3 ? x.sis : 0; SC.k = [0.5, 0.7, 1.0, 1.2].indexOf(x.k) >= 0 ? x.k : 0.5; SC.br = x.br === 'an' ? 'an' : 'sq';
     SC.i = x.i >= 0.5 && x.i <= 5 ? x.i : 2; SC.hd = x.hd === 0.7 ? 0.7 : 0.5;
+    SC.vt = SC.vt || { d: 0, c: 0 }; if (t !== 'o') SC.vt[t] = x.v ? 1 : 0;
     SC.n[t] = Object.assign({}, x.app || {}); SC.rep[t] = x.rep > 0 ? x.rep : 1; SC.qc[t] = x.qc > 0 ? x.qc : 0;
     SC.nm = x.n || ''; SC.edit = x.id || null; SC.arm = false; SC.gs = x.id ? 'ris' : 'cosa'; scSave();
   }
@@ -618,7 +660,7 @@
     if (b.id === 'scSave') {
       const r = scCalc(); if (!r.napp) return;
       const pk = scPick(r);
-      const rec = { id: 's' + Date.now().toString(36), n: SC.nm.trim() || scDef(), t: SC.t, sis: SC.sis, k: SC.k, br: SC.br, i: SC.i, hd: SC.hd, app: Object.assign({}, SC.n[SC.t]), rep: r.rep, qc: r.qc,
+      const rec = { id: 's' + Date.now().toString(36), n: SC.nm.trim() || scDef(), t: SC.t, sis: SC.sis, k: SC.k, br: SC.br, i: SC.i, hd: SC.hd, v: scVent(SC.t) ? 1 : 0, app: Object.assign({}, SC.n[SC.t]), rep: r.rep, qc: r.qc,
         q: Math.round(r.q * 100) / 100, dn: pk.dn || null, fonte: 'UNI EN 12056-2 (valori da fonti pubbliche, da riscontrare)', d: new Date().toISOString().slice(0, 10) };
       const id = pjSaveItem('orientis.scarichi', rec, SC.edit);
       if (id) { SC.edit = id; SC.nm = rec.n; scSave(); }
@@ -661,6 +703,7 @@
     if (d.sct) { SC.t = d.sct; SC.edit = null; SC.nm = ''; scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.scs !== undefined) { SC.sis = +d.scs; scSave(); scRender(); return; }
     if (d.sck) { SC.k = +d.sck; scSave(); scRender(); return; }
+    if (d.scv !== undefined) { SC.vt = SC.vt || { d: 0, c: 0 }; SC.vt[SC.t] = +d.scv ? 1 : 0; scSave(); scRender(); return; }
     if (d.scb) { SC.br = d.scb; scSave(); scRender(); return; }
     if (d.sch2) { SC.hd = +d.sch2; scSave(); scRender(); return; }
     if (d.sci) { SC.i = Math.max(0.5, Math.min(5, Math.round((SC.i + +d.sci) * 10) / 10)); scSave(); scRender(); return; }
