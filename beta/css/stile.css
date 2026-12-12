@@ -2500,3 +2500,4 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .pgBox .pgBoxQ { margin-top: 6px; font-size: 15px; color: var(--tx2); }
 .pgBox .pgBoxQ b { font-size: 20px; color: var(--tx); font-variant-numeric: tabular-nums; }
 .sw2l { border: 0; }
+.smR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
