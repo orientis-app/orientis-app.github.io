@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi', sca: 'Scarichi' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi', sca: 'Scarichi', adz: 'Adduzione' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -31,7 +31,7 @@
     for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
     return cur !== 'studio' ? 'studio' : 'punto';
   }
-  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst', 'sca'];
+  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst', 'sca', 'adz'];
   function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
   function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
@@ -149,7 +149,8 @@
         ['strat', 'strat', 'Stratigrafie e trasmittanza', 'U in tempo reale e limiti di legge', true],
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
         ['sca', 'sca', 'Scarichi', 'Tubi, pluviali e gronde · UNI EN 12056-2 e 12056-3', true],
-        ['imp', 'imp', 'Impianti', 'Adduzione idrica e riscaldamento', false],
+        ['adz', 'imp', 'Adduzione idrica', 'Diametro dei tubi · UNI EN 806-3', true],
+        ['imp', 'imp', 'Riscaldamento', 'Impianto termico e radiatori', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
         ['cst', 'eur', 'Costi', 'Prezzi, analisi, computo e uomini/giorno · Prezzario Campania 2026', true]];
@@ -199,6 +200,9 @@
     } else if (p === 'sca') {
       if (TAB.cur !== 'punto') setTab('punto');
       scOpen();
+    } else if (p === 'adz') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      adOpen();
     } else if (p === 'prj') {
       if (PJ.open) pjOpen(PJ.open); else pjOpenHere();
     } else if (p === 'studio') {
@@ -216,6 +220,7 @@
     if (k === 'guida') { gdOpen(); return; }
     if (k === 'cst') { csOpen(); return; }
     if (k === 'sca') { scOpen(); return; }
+    if (k === 'adz') { adOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
     if (k === 'fv') { FV.edit = null; pgOpen('fvi'); setTimeout(() => { const t = $('fs-p'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); return; }
     if (k === 'vin' || k === 'sit' || k === 'ene') { studioClose(); luSubOpen(k); return; }
@@ -224,7 +229,7 @@
     const b = e.target.closest('[data-t]');
     if (!b) return;
     haptic();
-    if (['strat', 'rinn', 'fvi', 'fv', 'cst', 'sca'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
+    if (['strat', 'rinn', 'fvi', 'fv', 'cst', 'sca', 'adz'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
   $('studio').addEventListener('click', (e) => {

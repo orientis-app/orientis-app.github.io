@@ -2228,8 +2228,8 @@ body.tabs.shooting .panel:not(.open) { top: auto; bottom: calc(12px + env(safe-a
 /* v66: quinta voce «Studio» nella barra: attiva mentre è aperta una pagina dello Studio (Luogo allora resta spenta) */
 #tabs { padding-left: 4px; padding-right: 4px; }
 #tabs button { min-width: 0; }
-body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="punto"][aria-selected="true"] { color: var(--tx2); }
-body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="studio"] { color: var(--s-acc); }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="punto"][aria-selected="true"] { color: var(--tx2); }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="studio"] { color: var(--s-acc); }
 
 /* v66: nella camera la scala dei gradi e il numero scendono di 12 px, fuori dalla fascia sfocata che iOS mette in alto */
 #tape { top: calc(16px + env(safe-area-inset-top, 0px)); }
@@ -2501,3 +2501,13 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .pgBox .pgBoxQ b { font-size: 20px; color: var(--tx); font-variant-numeric: tabular-nums; }
 .sw2l { border: 0; }
 .smR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+#adz { position: fixed; left: 0; right: 0; top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh)); z-index: 22; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx);
+#adz[hidden] { display: none; }
+#adz .stIn { box-sizing: border-box; width: 100%; }
+#adz .pgSup input { width: 72px; }
+#adz .pgBig b { font-variant-numeric: tabular-nums; font-size: 30px; }
+#adz .sBtn { width: 100%; }
+#adz .sKv b { white-space: nowrap; }
+#adz .sKv span { min-width: 0; }
+#adz .pjName input { background: var(--fill); }
