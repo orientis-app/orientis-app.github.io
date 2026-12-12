@@ -1639,7 +1639,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .luAv { background: var(--tx); color: var(--bg); }
 .luTit { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
 .luTit h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-.luSun, .lsHd .luSun { margin-left: 8px; vertical-align: middle; }
+.luSun, .lsHd .luSun { margin-left: 4px; vertical-align: baseline; }
 .luTit #puSub { margin: 0; font-size: 14px; color: var(--tx2); line-height: 1.4; }
 .luChips { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
 .luChips .chp[hidden] { display: none; }
@@ -2440,13 +2440,13 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .hmBg .a { fill: var(--hm-sky); } .hmBg .b { fill: var(--hm-far); } .hmBg .c { fill: var(--hm-mid); } .hmBg .d { fill: var(--hm-fore); }
 .hmBg .r { fill: none; stroke: var(--hm-river); stroke-width: 5; stroke-linecap: round; }
 .hmIn { position: relative; height: 100%; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 520px; margin: 0 auto;
-  padding: max(70px, calc(16px + env(safe-area-inset-top, 0px))) 20px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+  padding: max(96px, calc(44px + env(safe-area-inset-top, 0px))) 20px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
 .hmHd { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--hm-tx); }
 .hmLogo .lgS { height: calc(62px * var(--k, 1)); width: calc(201px * var(--k, 1)); display: block; }
 .hmSub { font-size: 14px; letter-spacing: 0.01em; color: var(--hm-sub); }
 .hmFill { flex: 1; min-height: 24px; }
 .hmCards { display: flex; flex-direction: column; gap: 14px; }
-@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.84; } .hmIn { padding-top: max(44px, calc(10px + env(safe-area-inset-top, 0px))); } .hmCards { gap: 12px; } .hmFill { min-height: 14px; } }
+@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.84; } .hmIn { padding-top: max(72px, calc(30px + env(safe-area-inset-top, 0px))); } .hmCards { gap: 12px; } .hmFill { min-height: 14px; } }
 .hmCard { --acc: var(--hm-e); --ln: var(--hm-eln); display: flex; flex-direction: column; padding: calc(20px * var(--k, 1)) calc(20px * var(--k, 1)) calc(16px * var(--k, 1)); border-radius: 24px; border: 1.5px solid var(--acc); background: var(--hm-glass); }
 .hmCard.s { --acc: var(--hm-s); --ln: var(--hm-sln); }
 .hmTop { display: grid; grid-template-columns: calc(44px * var(--k, 1)) 1fr; column-gap: calc(16px * var(--k, 1)); align-items: center; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
@@ -2488,3 +2488,9 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .stCasiR button.on::before { border-color: var(--s-acc); background: radial-gradient(circle, var(--s-acc) 0 4px, transparent 4.5px); }
 .arGo { align-self: flex-start; margin-top: 4px; }
 .gdNext { width: 100%; margin-top: 12px; } .gdNext:disabled { background: var(--fill); color: var(--tx2); }
+
+/* v81: pastiglie con bordo petrolio, una sola per blocco principale; velo leggero */
+.pgBox, #sRes, #obb .psQt, #fvi .psQt { border: 1.5px solid var(--s-acc); border-radius: 22px; background: var(--s-tint); background: color-mix(in srgb, var(--s-acc) 6%, var(--sf)); }
+.pgBox { padding: 16px 18px; }
+#sRes { padding: 16px 18px; }
+#obb .psQt, #fvi .psQt { padding: 16px 18px; }

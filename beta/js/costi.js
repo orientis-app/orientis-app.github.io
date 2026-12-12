@@ -169,8 +169,7 @@
         '<div class="csRowF"><span>' + (!v[8].length ? 'Senza analisi: ore non contate' : q ? csN(csOre(v).tot * q, 1) + ' h di manodopera' : 'Scrivi la quantità') + '</span><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div></div>';
     }).join('');
     const t = csTot();
-    h += '<h3>Totali</h3><div class="sCard">' +
-      '<div class="pgBig"><span>Importo dei lavori</span><b>' + csN(t.tot, 2) + ' <small>€</small></b><span>prezzi del prezzario, con spese generali e utile; IVA esclusa</span></div>' +
+    h += '<h3>Totali</h3><div class="pgBig pgBox"><span>Importo dei lavori</span><b>' + csN(t.tot, 2) + ' <small>€</small></b><span>prezzi del prezzario, con spese generali e utile; IVA esclusa</span></div><div class="sCard">' +
       '<div class="sKv"><span>Manodopera netta</span><b>' + csEu(t.mo) + '</b></div>' +
       '<div class="sKv"><span>Manodopera con spese generali e utile</span><b>' + csEu(t.mo * CS_K) + '</b></div>' +
       '<div class="sKv"><span>Incidenza della manodopera</span><b>' + csN(t.tot ? t.mo / t.tot * 100 : 0, 1) + '%</b></div></div>';

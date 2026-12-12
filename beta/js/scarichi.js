@@ -210,16 +210,17 @@
         '<p class="sNota">Per esempio una pompa di sollevamento o uno scarico di condensa continuo. Si sommano alla portata degli apparecchi.</p></div>';
     }
     // portata
+    let pp = '';
     h += '<h3>Portata</h3><div class="sCard">';
     if (!r.napp) h += '<p class="sNota">Aggiungi almeno un apparecchio.</p>';
     else {
       h += '<div class="sKv"><span>Somma delle unità di scarico ΣDU' + (r.rep > 1 ? ' (× ' + r.rep + ')' : '') + '</span><b>' + scN(r.sum, 1) + ' l/s</b></div>' +
         '<div class="sKv"><span>Q<sub>ww</sub> = K × √ΣDU = ' + scN(SC.k, 1) + ' × √' + scN(r.sum, 1) + '</span><b>' + scN(r.qww, 2) + ' l/s</b></div>' +
         (r.qc ? '<div class="sKv"><span>Più portate continue o pompate</span><b>' + scN(r.qc, 2) + ' l/s</b></div>' : '') +
-        '<div class="sKv"><span>Unità di scarico più grande</span><b>' + scN(r.max, 1) + ' l/s</b></div>' +
-        '<div class="pgBig"><span>Portata di progetto</span><b>' + scN(r.q, 2) + ' <small>l/s</small></b><span>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande: la formula darebbe di meno.' : 'Il tubo deve portare almeno questa portata.') + '</span></div>';
+        '<div class="sKv"><span>Unità di scarico più grande</span><b>' + scN(r.max, 1) + ' l/s</b></div>' ;
+      pp = '<div class="pgBig pgBox"><span>Portata di progetto</span><b>' + scN(r.q, 2) + ' <small>l/s</small></b><span>' + (r.q > r.qt + 1e-9 ? 'Vale l’apparecchio più grande: la formula darebbe di meno.' : 'Il tubo deve portare almeno questa portata.') + '</span></div>';
     }
-    h += '</div>';
+    h += '</div>' + pp;
     if (r.napp) h += SC.t === 'd' ? scDir(r) : SC.t === 'c' ? scCol(r) : scColl(r);
     if (r.napp) h += scSaveHtml();
     h += '<h3>Fonti</h3><div class="sCard">' + scFonti() + '</div>';
@@ -494,16 +495,15 @@
     }
     const r = scCalc(), pk = scPick(r), ang = SC.br === 'an';
     h += psQ(pk.dn ? 'Ecco il risultato' : 'Il tubo non sta nella tabella', pk.dn ? 'Il diametro più piccolo che porta tutta l’acqua di questo tubo.' : 'Leggi qui sotto cosa puoi fare.');
-    h += '<div class="sCard psRis">';
     if (pk.dn) {
       const sub = SC.t === 'd' ? (pk.row && pk.row[2] === 'nowc' ? 'Senza ventilazione · solo senza WC' : pk.row && pk.row[2] === 'wc2' ? 'Senza ventilazione · al massimo due WC' : pk.row && pk.row[2] === 'wc1' ? 'Senza ventilazione · al massimo un WC' : 'Senza ventilazione')
         : SC.t === 'c' ? 'Con ventilazione primaria · braga ' + (ang ? 'ad angolo' : 'a squadra') : 'Pendenza ' + scN(SC.i, 1) + ' cm/m · pieno al ' + (SC.hd === 0.7 ? '70' : '50') + '%';
-      h += '<div class="pgBig"><span>' + SC_GNOM[SC.t] + '</span><b>' + scDN(pk.dn) + '</b><span>' + sub + '</span></div>' +
+      h += '<div class="pgBig pgBox"><span>' + SC_GNOM[SC.t] + '</span><b>' + scDN(pk.dn) + '</b><span>' + sub + '</span></div><div class="sCard psRis">' +
         '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div><div class="sKv"><span>Questo tubo porta fino a</span><b>' + scN(pk.cap, SC.t === 'c' || SC.t === 'o' ? 1 : 2) + ' l/s</b></div>' +
         (SC.t === 'o' && pk.v ? '<div class="sKv"><span>Velocità dell’acqua</span><b>circa ' + scN(pk.v, 1) + ' m/s</b></div>' : '');
       if (SC.t === 'c' && pk.min && pk.dn === pk.min && pk.cap - r.q > 0.3) h += '<p class="sNota">Con i WC collegati la colonna non può essere più piccola di DN ' + pk.min + ': per la sola acqua basterebbe meno.</p>';
     } else {
-      h += '<p class="sNota">' + (SC.t === 'd' ? (SC_DIR[SC.sis] ? 'Troppa acqua per un solo tubo senza ventilazione. Dividi gli apparecchi su più tubi, o prevedi un tubo ventilato (non ancora in app).' : 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella di questi tubi non è ancora in app.')
+      h += '<div class="sCard psRis"><p class="sNota">' + (SC.t === 'd' ? (SC_DIR[SC.sis] ? 'Troppa acqua per un solo tubo senza ventilazione. Dividi gli apparecchi su più tubi, o prevedi un tubo ventilato (non ancora in app).' : 'Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella di questi tubi non è ancora in app.')
         : SC.t === 'c' ? 'Troppa acqua per una colonna con sola ventilazione primaria. Servono più colonne o la ventilazione secondaria (non ancora in app).'
         : pk.no === 'pendenza fuori tabella' ? 'La pendenza è fuori tabella: scegli tra 0,5 e 5 cm/m.' : 'Troppa acqua anche per il DN 300 a questa pendenza: aumenta la pendenza o dividi su più collettori.') + '</p>' +
         '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div>';

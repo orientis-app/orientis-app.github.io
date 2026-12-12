@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Orientis">
 <meta name="theme-color" content="#000000">
 <title>Orientis – beta</title>
-<link rel="apple-touch-icon" href="icon-180.png?v=80">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=80">
-<link rel="manifest" href="manifest.webmanifest?v=80">
-<link rel="stylesheet" href="css/stile.css?v=80">
+<link rel="apple-touch-icon" href="icon-180.png?v=81">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=81">
+<link rel="manifest" href="manifest.webmanifest?v=81">
+<link rel="stylesheet" href="css/stile.css?v=81">
 <script>
 /* v23: tema chiaro / scuro deciso prima di disegnare la pagina (niente lampo di colore sbagliato) */
 (function () {
@@ -47,7 +47,7 @@
     <section class="obPage obMain hm" aria-label="Orientis">
       <svg class="hmBg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect class="a" width="390" height="844"></rect><path class="b" d="M0 330 L48 286 L100 306 L152 236 L200 270 L246 214 L296 262 L344 238 L390 276 L390 844 L0 844 Z"></path><path class="c" d="M0 470 L90 432 L190 462 L290 410 L390 448 L390 844 L0 844 Z"></path><path class="r" d="M-6 596 C 60 588, 120 568, 190 572 S 300 556, 350 550 S 382 544 396 542"></path><path class="d" d="M0 668 L390 640 L390 844 L0 844 Z"></path></svg>
       <div class="hmIn">
-        <div class="hmHd"><span class="hmLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span><span class="hmSub">Scegli come lavorare oggi</span></div>
+        <div class="hmHd"><span class="hmLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span></div>
         <div class="hmFill"></div>
         <div class="hmCards">
           <div class="hmCard e">
@@ -62,7 +62,7 @@
         <div class="hmFill"></div>
         <p id="msg" role="alert"></p>
         <div class="hmBot"><button type="button" class="hmCirc" data-go="profilo" aria-label="Profilo"><span class="hmAv"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4.5 20.5 C5.5 16.8 8.4 15 12 15 C15.6 15 18.5 16.8 19.5 20.5"></path></svg></span></button><button type="button" class="hmCirc" data-go="archivio" aria-label="Archivio"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 15 L9 10 L14 14 L17 12 L21 15"></path></svg></button></div>
-        <div class="hmVer"><span class="ver">Beta v80 · Passi guidati: si sceglie, poi Avanti</span><span class="ver" id="verDim"></span></div>
+        <div class="hmVer"><span class="ver">Beta v81 · Titoli con il punto, pastiglie con bordo</span><span class="ver" id="verDim"></span></div>
         <button id="go" type="button" hidden>Avvia</button>
       </div>
     </section>
@@ -278,14 +278,14 @@
 <section id="prof" hidden aria-label="Profilo">
   <div class="stIn">
     <button type="button" id="prBack" class="bkLink">‹ Indietro</button>
-    <div class="arHd"><h1 class="stH">Profilo</h1><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span></div>
+    <div class="arHd"><h1 class="stH">Profilo<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1><span class="luLogo"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></span></div>
     <div id="prBody" class="prB"></div>
   </div>
 </section>
 <section id="dati" hidden aria-label="I tuoi dati">
   <div class="stIn">
     <div class="daHd"><button type="button" id="daBack" class="bkLink">‹ Profilo</button><button type="button" id="daDone" class="bkLink">Fine</button></div>
-    <h1 class="stH">I tuoi dati</h1>
+    <h1 class="stH">I tuoi dati<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <div id="daBody" class="prB"></div>
   </div>
 </section>
@@ -444,7 +444,7 @@
 <section id="miei" hidden aria-label="Miei">
   <div class="stIn">
     <button type="button" id="mBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span>Archivio</span></button>
-    <h1 class="stH">Miei</h1>
+    <h1 class="stH">Miei<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <p class="stS">Stratigrafie, materiali e impianti salvati. Restano solo in questo browser: non si vedono da altri dispositivi.</p>
     <div id="mList"></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
@@ -454,7 +454,7 @@
 <section id="obb" hidden aria-label="Obbligo rinnovabili">
   <div class="stIn">
     <button type="button" id="obbBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="obbBackTx">Studio</span></button>
-    <h1 class="stH">Obbligo rinnovabili</h1>
+    <h1 class="stH">Obbligo rinnovabili<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <p class="stS">Quanta energia rinnovabile chiede la legge e la potenza minima dell’impianto.</p>
     <div id="obbBody" class="pgB"></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
@@ -464,7 +464,7 @@
 <section id="fvi" hidden aria-label="Costruzione dell’impianto">
   <div class="stIn">
     <button type="button" id="fviBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="fviBackTx">Studio</span></button>
-    <h1 class="stH">Fotovoltaico</h1>
+    <h1 class="stH">Fotovoltaico<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <p class="stS">Dal tetto allo schema: l’app propone e controlla che i componenti siano compatibili.</p>
     <div id="fvPj" class="pjBar" hidden></div>
     <div id="fviBody" class="pgB"></div>
@@ -475,7 +475,7 @@
 <section id="prj" hidden aria-label="Progetto">
   <div class="stIn">
     <button type="button" id="pjBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="pjBackTx">Studio</span></button>
-    <h1 class="stH">Progetto</h1>
+    <h1 class="stH">Progetto<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <div id="pjBody" class="pgB"></div>
     <div class="puBrand"><svg class="lgS" viewBox="0 0 2797.4 862.7" role="img" aria-label="orientis"><use href="#lgSmall" width="100%" height="100%"></use></svg></div>
   </div>
@@ -504,7 +504,7 @@
 <section id="strat" hidden aria-label="Stratigrafia">
   <div class="stIn">
     <button type="button" id="sBack" class="stBk" aria-label="Indietro"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L2 10 L10 18"></path></svg><span id="sBackTx">Studio</span></button>
-    <h1 id="sTitle" class="stH">Stratigrafia</h1>
+    <h1 id="sTitle" class="stH">Stratigrafia<svg class="luSun" width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 A6 6 0 0 1 12 6 Z" fill="#FFC000"></path></svg></h1>
     <p id="sSub" class="stS"></p>
     <div id="sGq" class="psWrap"></div>
     <div id="sPj" class="pjBar" hidden></div>
@@ -570,39 +570,39 @@
   </div>
 </section>
 
-<script src="dati/declinazione.js?v=80"></script>
-<script src="dati/norme.js?v=80"></script>
+<script src="dati/declinazione.js?v=81"></script>
+<script src="dati/norme.js?v=81"></script>
 <div id="toast" hidden><span id="toastText"></span><button id="toastBtn" type="button" hidden>Annulla</button></div>
-<script src="js/base.js?v=80"></script>
-<script src="js/rilievo.js?v=80"></script>
-<script src="js/dati-luogo.js?v=80"></script>
-<script src="js/sensori.js?v=80"></script>
-<script src="js/mappa.js?v=80"></script>
-<script src="js/orientamento.js?v=80"></script>
-<script src="js/disegno.js?v=80"></script>
-<script src="js/foto.js?v=80"></script>
-<script src="js/struttura.js?v=80"></script>
-<script src="js/vincoli-sito.js?v=80"></script>
-<script src="js/fotovoltaico.js?v=80"></script>
-<script src="dati/materiali.js?v=80"></script>
-<script src="js/studio.js?v=80"></script>
-<script src="js/passi.js?v=80"></script>
-<script src="js/stratigrafia.js?v=80"></script>
-<script src="dati/impianto.js?v=80"></script>
-<script src="js/miei.js?v=80"></script>
-<script src="dati/fv-esempi.js?v=80"></script>
-<script src="js/impianto.js?v=80"></script>
-<script src="js/avvio.js?v=80"></script>
-<script src="js/luogo.js?v=80"></script>
-<script src="js/guida.js?v=80"></script>
-<script src="js/archivio.js?v=80"></script>
-<script src="js/profilo.js?v=80"></script>
-<script src="js/progetti.js?v=80"></script>
-<script src="js/costi.js?v=80"></script>
-<script src="dati/legami-costi.js?v=80"></script>
-<script src="js/costi-strat.js?v=80"></script>
-<script src="dati/schede-i.js?v=80"></script>
-<script src="js/schede-i.js?v=80"></script>
-<script src="js/scarichi.js?v=80"></script>
+<script src="js/base.js?v=81"></script>
+<script src="js/rilievo.js?v=81"></script>
+<script src="js/dati-luogo.js?v=81"></script>
+<script src="js/sensori.js?v=81"></script>
+<script src="js/mappa.js?v=81"></script>
+<script src="js/orientamento.js?v=81"></script>
+<script src="js/disegno.js?v=81"></script>
+<script src="js/foto.js?v=81"></script>
+<script src="js/struttura.js?v=81"></script>
+<script src="js/vincoli-sito.js?v=81"></script>
+<script src="js/fotovoltaico.js?v=81"></script>
+<script src="dati/materiali.js?v=81"></script>
+<script src="js/studio.js?v=81"></script>
+<script src="js/passi.js?v=81"></script>
+<script src="js/stratigrafia.js?v=81"></script>
+<script src="dati/impianto.js?v=81"></script>
+<script src="js/miei.js?v=81"></script>
+<script src="dati/fv-esempi.js?v=81"></script>
+<script src="js/impianto.js?v=81"></script>
+<script src="js/avvio.js?v=81"></script>
+<script src="js/luogo.js?v=81"></script>
+<script src="js/guida.js?v=81"></script>
+<script src="js/archivio.js?v=81"></script>
+<script src="js/profilo.js?v=81"></script>
+<script src="js/progetti.js?v=81"></script>
+<script src="js/costi.js?v=81"></script>
+<script src="dati/legami-costi.js?v=81"></script>
+<script src="js/costi-strat.js?v=81"></script>
+<script src="dati/schede-i.js?v=81"></script>
+<script src="js/schede-i.js?v=81"></script>
+<script src="js/scarichi.js?v=81"></script>
 </body>
 </html>
