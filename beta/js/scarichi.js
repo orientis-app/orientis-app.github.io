@@ -67,7 +67,18 @@
     [0.83, 1.08, 1.21, 1.33, 1.46], [0.80, 1.10, 1.25, 1.40, 1.55], [0.78, 1.10, 1.25, 1.40, 1.55], [0.77, 1.10, 1.25, 1.40, 1.55], [0.75, 1.10, 1.25, 1.40, 1.55], [0.73, 1.10, 1.25, 1.40, 1.55],
     [0.72, 1.10, 1.25, 1.40, 1.55], [0.70, 1.10, 1.25, 1.40, 1.55], [0.68, 1.10, 1.25, 1.40, 1.55], [0.67, 1.10, 1.25, 1.40, 1.55], [0.65, 1.10, 1.25, 1.40, 1.55], [0.63, 1.10, 1.25, 1.40, 1.55],
     [0.62, 1.10, 1.25, 1.40, 1.55], [0.60, 1.10, 1.25, 1.40, 1.55]];
-  const SM0 = { L: 0, B: 0, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
+  /* v83: pioggia locale dal progetto VAPI Campania (Rossi e Villani, CNR-GNDCI 1994), ricopiata da relazioni di progetto pubbliche su va.mite.gov.it:
+     legge a 4 parametri  mu[I(d)] = mu[I0] / (1 + d/dc)^beta , beta = C - D*z (d in ore, z quota in m s.l.m.), e h = KT * mu  (KT: fattore di crescita regionale).
+     Righe: [area, mu(I0) mm/h, dc ore, C, D*1e5]. DA RISCONTRARE sul rapporto originale. L'area 7 della fonte ha gli stessi valori della 2. */
+  const VP_AR = [[1, 77.08, 0.3661, 0.7995, 8.6077], [2, 83.75, 0.3312, 0.7031, 7.7381], [3, 116.7, 0.0976, 0.736, 8.73], [4, 78.61, 0.3846, 0.81, 24.874], [5, 231.8, 0.0508, 0.8351, 10.8], [6, 87.87, 0.2205, 0.7265, 8.8476]];
+  const VP_T = [[2, 0.87], [5, 1.16], [10, 1.38], [20, 1.64], [50, 2.03], [100, 2.36], [200, 2.71]];
+  function smVapi(M) {
+    const v = M.vp; if (!v || !v.a || !v.T || !(v.z > 0)) return null;
+    const a = VP_AR[v.a - 1], t = VP_T.filter((x) => x[0] === v.T)[0]; if (!a || !t) return null;
+    const be = a[3] - a[4] * 1e-5 * v.z; if (be <= 0) return null;
+    return a[1] * t[1] / Math.pow(1 + (5 / 60) / a[2], be);   // mm/h per 5 minuti
+  }
+  const SM0 = { L: 0, B: 0, H: 0, ar: 'b', par: 0, rv: null, rmm: 0, vp: null, vu: null, fr: 1.0, f: 0.33, boc: 'e', gp: 0, ic: 1 };
 
   const SC = { g: 'r', m: Object.assign({}, SM0), t: 'd', sis: 0, k: 0.5, br: 'sq', i: 2, hd: 0.5, n: { d: {}, c: {}, o: {} }, rep: { c: 1, o: 1 }, qc: { c: 0, o: 0 }, nm: '', edit: null, arm: false, gs: 'cosa' };
   try { const s = JSON.parse(localStorage.getItem('orientis.scarichiBozza') || 'null'); if (s && s.n) { Object.assign(SC, s); SC.m = Object.assign({}, SM0, s.m || {}); } } catch (e) {}
@@ -138,6 +149,15 @@
     o.cn = Lc ? Lc.find((y) => y.q >= o.q - 1e-9 && y.dn >= Math.max(100, o.pl)) || null : null;
     return o;
   }
+  function smVpHtml(M) {
+    const v = M.vp || { a: 0, T: 0, z: 0 }, i = smVapi(M), usato = M.vu && i && M.rmm > 0 && Math.abs(M.rmm - Math.round(i * 10) / 10) < 0.05;
+    return '<div class="smVp"><p class="sNota"><b>Dai dati VAPI della Campania</b>: pioggia di 5 minuti. Scegli l’area omogenea, il tempo di ritorno e scrivi la quota del sito.</p>' +
+      '<p class="sNota">Area omogenea</p><div class="smR">' + VP_AR.map((a) => '<button type="button" data-vpa="' + a[0] + '"' + (v.a === a[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>Area ' + a[0] + '</b></button>').join('') + '</div>' +
+      '<p class="sNota">Tempo di ritorno</p><div class="smR">' + VP_T.map((t) => '<button type="button" data-vpt="' + t[0] + '"' + (v.T === t[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + t[0] + '</b><span>anni</span></button>').join('') + '</div>' +
+      '<div class="smGr">' + smIn('smZ', v.z, 'Quota del sito', 'm s.l.m.') + '</div>' +
+      (i ? '<div class="sKv"><span>Pioggia di 5 minuti, T = ' + v.T + ' anni</span><b>' + scN(i, 1) + ' mm/h</b></div><button type="button" class="sBtn" data-vpuse="1">' + (usato ? '✓ In uso' : 'Usa questo valore') + '</button>' : '<p class="sNota">Scegli area, tempo di ritorno e quota: compare il valore.</p>') +
+      '<p class="sNota">Ariano Irpino sta tra due bacini e la carta delle aree non è nell’app: l’unico riscontro vicino è una relazione di progetto per Lacedonia (AV, circa 750 m), che cade nell’area 3. <b>Da riscontrare sul rapporto VAPI originale</b> (Rossi e Villani 1994): i valori sono ricopiati da relazioni pubbliche, e sotto l’ora la formula è un’estrapolazione.</p></div>';
+  }
   const smIn = (id, v, lab, un) => '<label class="smIn"><span>' + lab + '</span><span><input id="' + id + '" type="text" inputmode="decimal" value="' + (v ? scN(v, 2).replace(/,?0+$/, '') : '') + '" placeholder="0" autocomplete="off"><em>' + un + '</em></span></label>';
   function smHtml() {
     const M = SC.m, o = smCalc();
@@ -155,6 +175,7 @@
       '<div class="smR">' + SM_R.map((v, i) => '<button type="button" data-smr="' + i + '"' + (i === M.rv ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + scN(v, 3) + '</b><span>' + Math.round(v * 3600) + ' mm/h</span></button>').join('') + '</div>' +
       '<p class="sNota">l/(s·m²), con l’equivalente in mm/h.</p>' +
       (M.rv !== null ? '<div class="scK">' + SM_FR.map((x) => '<button type="button" data-smf="' + x[0] + '"' + (x[0] === M.fr ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>× ' + scN(x[0], 1) + ' · ' + x[1] + '</b><span>' + x[2] + '</span></button>').join('') + '</div>' : '') +
+      '<details class="psCos" data-k="vp"' + (M.vp && M.vp.a ? ' open' : '') + '><summary>Pioggia del luogo (VAPI Campania)</summary><div>' + smVpHtml(M) + '</div></details>' +
       '<div class="smGr">' + smIn('smM', M.rmm, 'Oppure da relazione idrologica', 'mm/h') + '</div>' +
       '<p class="sNota">' + (M.rmm > 0 && M.rv === null ? 'Con dati locali il rischio si mette scegliendo il tempo di ritorno: il coefficiente non si applica. Serve la pioggia di pochi minuti.' : 'Scrivendo un valore qui, sostituisce la scelta sopra.') + '</p>' +
       (o.r !== null ? '<div class="sKv"><span>Intensità di progetto r</span><b>' + scN(o.r, 4) + ' l/(s·m²)</b></div>' : '') + '</div>';
@@ -249,7 +270,7 @@
       '<p class="sNota"><b>Da dove vengono i valori.</b> Da due fonti pubbliche che riportano la norma e coincidono: G. Del Giudice, presentazione per l’Ordine degli Ingegneri di Napoli (2024); Onduline, «Teoria e progettazione delle coperture discontinue», cap. 12 (2023). Letti il 10/12/2026. Le formule rifanno le tabelle dei pluviali e delle gronde a meno di qualche punto percentuale.</p>' +
       '<p class="sNota"><b>Differenza tra le fonti.</b> Onduline elenca anche le intensità 0,035, 0,045 e 0,055: qui ci sono quelle comuni alle due fonti; per un altro valore scrivilo in mm/h.</p>' +
       '<p class="sNota"><b>Da riscontrare</b> sulla norma originale. Non ancora in app: gronde rettangolari e trapezoidali (coefficienti di altezza e di forma), compluvi e parapetti, bocche di efflusso, coperture piane con bocchettoni, sistemi a depressione (sifonici).</p>' +
-      '<p class="sNota"><b>Pioggia del luogo.</b> La norma non dà un valore per l’Italia: rimanda ai dati locali. Per la pioggia di pochi minuti serve la relazione idrologica o i dati dell’Autorità di bacino.</p>' +
+      '<p class="sNota"><b>Pioggia del luogo.</b> La norma non dà un valore per l’Italia: rimanda ai dati locali. Per la pioggia di pochi minuti l’app ha i dati VAPI della Campania (ricopiati da relazioni pubbliche, da riscontrare sul rapporto originale: Rossi e Villani, CNR-GNDCI 1994); in alternativa serve la relazione idrologica o i dati dell’Autorità di bacino.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
   function smRender(G) {
@@ -436,6 +457,7 @@
       h += psQ('Quanta pioggia devo considerare?', 'È la pioggia più forte che il tetto deve smaltire, in litri al secondo per ogni metro quadro. Sotto c’è anche in millimetri all’ora.');
       h += '<div class="sCard"><div class="smR">' + SM_R.map((v, i) => '<button type="button" data-smr="' + i + '"' + (i === M.rv && !(M.rmm > 0) ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + scN(v, 3) + '</b><span>' + Math.round(v * 3600) + ' mm/h</span></button>').join('') + '</div></div>';
       h += psCos('pg', 'Quale scelgo?', 'La norma non dà un valore per l’Italia: va scelto dal progettista, o preso dai dati del luogo. Una volta si usava 0,030; alcuni regolamenti locali chiedono 0,050 e oltre. Se il Comune o il gestore della fogna dà un valore, usa quello.');
+      h += '<details class="psCos" data-k="vp"' + (M.vp && M.vp.a ? ' open' : '') + '><summary>Calcolo la pioggia del luogo (VAPI Campania)</summary><div>' + smVpHtml(M) + '</div></details>';
       h += '<details class="psCos" data-k="rmm"' + (M.rmm > 0 ? ' open' : '') + '><summary>Ho il valore della relazione idrologica</summary><div><div class="smGr">' + smIn('smM', M.rmm, 'Pioggia di progetto', 'mm/h') + '</div>' +
         '<p>Serve la pioggia di pochi minuti. Scrivendo un valore qui, sostituisce la scelta sopra e il passo del rischio si salta: il rischio è già nel tempo di ritorno.</p></div></details>';
       return h;
@@ -481,6 +503,7 @@
       h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
         '<div class="sKv"><span>Area del tetto A' + (M.par ? ' (con metà muro)' : '') + '</span><b>' + scN(o.A, 1) + ' m²</b></div>' +
         '<div class="sKv"><span>Pioggia di progetto r' + (M.rv !== null && !(M.rmm > 0) ? ' = ' + scN(SM_R[M.rv], 3) + ' × ' + scN(M.fr, 1) : '') + '</span><b>' + scN(o.r, 4) + ' l/(s·m²)</b></div>' +
+        (M.vu && M.rmm > 0 ? '<div class="sKv"><span>Pioggia da VAPI Campania, area ' + M.vu.a + ', T ' + M.vu.T + ' anni, quota ' + scN(M.vu.z, 0) + ' m</span><b>da riscontrare</b></div>' : '') +
         '<div class="sKv"><span>Q = r × A</span><b>' + scN(o.q, 2) + ' l/s</b></div>' +
         (o.g.ok ? '<div class="sKv"><span>Gronda: sezione ' + (o.g.lw > 50 ? ', lunga (F<sub>L</sub> ' + scN(o.g.fl, 2) + ')' : ', corta') + '</span><b>' + Math.round(o.g.ae).toLocaleString('it-IT') + ' mm²</b></div>' : '') +
         (o.cn ? '<div class="sKv"><span>Tubo a terra pieno al 70%, pendenza ' + scN(M.ic, 1) + ' cm/m</span><b>fino a ' + scN(o.cn.q, 1) + ' l/s</b></div>' : '') +
@@ -603,7 +626,14 @@
     if (d.scpd) { SC.m.pd = d.scpd; if (d.scpd === 'p') { SC.m.H = 0; SC.m.ar = 'b'; } scSave(); scRender(); return; }
     if (d.scg) { if (SC.g !== d.scg) { SC.g = d.scg; SC.edit = null; SC.nm = ''; } scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.sma) { SC.m.ar = d.sma; scSave(); scRender(); return; }
-    if (d.smr !== undefined) { SC.m.rv = SC.m.rv === +d.smr ? null : +d.smr; SC.m.rmm = 0; scSave(); scRender(); return; }
+    if (d.smr !== undefined) { SC.m.rv = SC.m.rv === +d.smr ? null : +d.smr; SC.m.rmm = 0; SC.m.vu = null; scSave(); scRender(); return; }
+    if (d.vpa !== undefined || d.vpt !== undefined || d.vpuse !== undefined) {
+      const M = SC.m; M.vp = M.vp || { a: 0, T: 0, z: 0 };
+      if (d.vpa !== undefined) M.vp.a = M.vp.a === +d.vpa ? 0 : +d.vpa;
+      else if (d.vpt !== undefined) M.vp.T = M.vp.T === +d.vpt ? 0 : +d.vpt;
+      else { const i = smVapi(M); if (i) { M.rmm = Math.round(i * 10) / 10; M.rv = null; M.vu = { a: M.vp.a, T: M.vp.T, z: M.vp.z }; } }
+      scSave(); scRender(); return;
+    }
     if (d.smf) { SC.m.fr = +d.smf; scSave(); scRender(); return; }
     if (d.smp) { SC.m.f = +d.smp; scSave(); scRender(); return; }
     if (d.smb) { SC.m.boc = d.smb; scSave(); scRender(); return; }
@@ -645,7 +675,8 @@
     else if (id === 'smB') SC.m.B = v && v > 0 ? Math.min(200, v) : 0;
     else if (id === 'smH') SC.m.H = v && v > 0 ? Math.min(100, v) : 0;
     else if (id === 'smP') SC.m.par = v && v > 0 ? Math.min(5000, v) : 0;
-    else if (id === 'smM') { SC.m.rmm = v && v > 0 ? Math.min(1000, v) : 0; if (SC.m.rmm) SC.m.rv = null; }
+    else if (id === 'smM') { SC.m.rmm = v && v > 0 ? Math.min(1000, v) : 0; SC.m.vu = null; if (SC.m.rmm) SC.m.rv = null; }
+    else if (id === 'smZ') { SC.m.vp = SC.m.vp || { a: 0, T: 0, z: 0 }; SC.m.vp.z = v && v > 0 ? Math.min(3000, v) : 0; scSave(); scRender(); return; }
     else if (id === 'smI') SC.m.ic = v ? Math.max(0.5, Math.min(5, Math.round(v * 10) / 10)) : SC.m.ic;
     else return;
     scSave();
