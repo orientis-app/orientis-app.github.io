@@ -2494,3 +2494,9 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .pgBox { padding: 16px 18px; }
 #sRes { padding: 16px 18px; }
 #obb .psQt, #fvi .psQt { padding: 16px 18px; }
+
+/* v82 */
+#sca .scSum { border: 1.5px solid var(--s-acc); border-radius: 22px; padding: 14px 18px; background: color-mix(in srgb, var(--s-acc) 6%, var(--sf)); }
+.pgBox .pgBoxQ { margin-top: 6px; font-size: 15px; color: var(--tx2); }
+.pgBox .pgBoxQ b { font-size: 20px; color: var(--tx); font-variant-numeric: tabular-nums; }
+.sw2l { border: 0; }
