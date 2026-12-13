@@ -26,8 +26,8 @@
       c: [[6, 4, 'DN 15', '16', 10], [16, 15, 'DN 20', '21,6', 6], [40, null, 'DN 25', '27,2', null], [160, null, 'DN 32', '35,9', null], [300, null, 'DN 40', '41,8', null], [600, null, 'DN 50', '53', null], [1600, null, 'DN 65', '68,8', null]] }
   };
   const AD = { n: {}, len: 5, mat: 'pex', uso: 'n', gs: 'cosa', met: 's', ed: 'a', fl: 'f', nd: {}, cont: 0, tr: 'd', rc: { t: 40, l: 15, k: 0 } };
-  try { const s = JSON.parse(localStorage.getItem('orientis.adduzioneBozza') || 'null'); if (s && typeof s === 'object') { if (s.n && typeof s.n === 'object') AD.n = s.n; if (s.len > 0) AD.len = s.len; if (AD_MAT[s.mat]) AD.mat = s.mat; if (s.uso === 'n' || s.uso === 'p') AD.uso = s.uso; if (s.met === 'd') AD.met = 'd'; if (['a', 'c', 'u'].indexOf(s.ed) >= 0) AD.ed = s.ed; if (['f', 'c', 't'].indexOf(s.fl) >= 0) AD.fl = s.fl; if (s.nd && typeof s.nd === 'object') AD.nd = s.nd; if (s.cont >= 0 && s.cont <= 50) AD.cont = s.cont; if (s.tr === 'a') AD.tr = 'a'; if (s.rc && s.rc.t > 0) AD.rc = { t: s.rc.t, l: s.rc.l > 0 ? s.rc.l : 15, k: s.rc.k >= 0 ? s.rc.k : 0 }; } } catch (e) {}
-  const adSave = () => { try { localStorage.setItem('orientis.adduzioneBozza', JSON.stringify({ n: AD.n, len: AD.len, mat: AD.mat, uso: AD.uso, met: AD.met, ed: AD.ed, fl: AD.fl, nd: AD.nd, cont: AD.cont, tr: AD.tr, rc: AD.rc })); } catch (e) {} };
+  try { const s = JSON.parse(localStorage.getItem('orientis.adduzioneBozza') || 'null'); if (s && typeof s === 'object') { if (s.n && typeof s.n === 'object') AD.n = s.n; if (s.len > 0) AD.len = s.len; if (AD_MAT[s.mat]) AD.mat = s.mat; if (s.uso === 'n' || s.uso === 'p') AD.uso = s.uso; if (s.met === 'd' || s.met === 'p') AD.met = s.met; if (['a', 'c', 'u'].indexOf(s.ed) >= 0) AD.ed = s.ed; if (['f', 'c', 't'].indexOf(s.fl) >= 0) AD.fl = s.fl; if (s.nd && typeof s.nd === 'object') AD.nd = s.nd; if (s.cont >= 0 && s.cont <= 50) AD.cont = s.cont; if (s.tr === 'a') AD.tr = 'a'; if (s.rc && s.rc.t > 0) AD.rc = { t: s.rc.t, l: s.rc.l > 0 ? s.rc.l : 15, k: s.rc.k >= 0 ? s.rc.k : 0 }; } } catch (e) {}
+  const adSave = () => { try { localStorage.setItem('orientis.adduzioneBozza', JSON.stringify({ n: AD.n, len: AD.len, mat: AD.mat, uso: AD.uso, met: AD.met, ed: AD.ed, fl: AD.fl, nd: AD.nd, cont: AD.cont, tr: AD.tr, rc: AD.rc, p: AD_P })); } catch (e) {} };
   const adN = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
   function adCalc() {
     let sum = 0, max = 0, cnt = 0;
@@ -187,7 +187,7 @@
     if (r.sotto) h += '<p class="sNota"><b>Pochi apparecchi.</b> La tabella della norma parte da ' + AD_Q[(AD.ed === 'u' ? 'u' : 'a') + (r.flus ? 'f' : 'c')][0] + ' unità di carico. Sotto quel valore ho usato la somma delle portate minime degli apparecchi (' + adN(r.qmin, 2) + ' l/s), cioè come se fossero aperti tutti insieme: è una mia scelta prudente, non un valore della norma.' + (r.senzaQ ? ' Per ' + r.senzaQ + (r.senzaQ === 1 ? ' apparecchio' : ' apparecchi') + ' la norma non dà la portata minima e non li ho contati.' : '') + '</p>';
     h += '<p class="psSub">Regole da rispettare</p><div class="sCard"><div class="sKv"><span>Velocità massima di questo tratto</span><b>' + v + ' m/s</b></div>' +
       '<div class="sKv"><span>Pressione in flusso al rubinetto più sfavorito</span><b>almeno 100 kPa</b></div><div class="sKv"><span>Pressione a rubinetto chiuso</span><b>al massimo 500 kPa</b></div>' +
-      '<p class="sNota">Le perdite di carico (cadute di pressione lungo il tubo, con la quota e la temperatura dell’acqua) vanno verificate a parte: l’app non le calcola ancora. Se la pressione non basta, si ingrandiscono i tubi o si aggiunge un sistema di sopraelevazione.</p></div>';
+      '<p class="sNota">Le perdite di carico (cadute di pressione lungo il tubo, con la quota e la temperatura dell’acqua) si verificano con il metodo «Perdite di carico e pressione» (primo passo, «Metodo»). Se la pressione non basta, si ingrandiscono i tubi o si aggiunge un sistema di sopraelevazione.</p></div>';
     h += '<details class="psCos" data-k="adcd"><summary>Come l’ho calcolato</summary><div>' +
       adListD().filter((a) => AD.nd[a[0]] > 0).map((a) => '<div class="sKv"><span>' + AD.nd[a[0]] + ' × ' + a[1] + ' (' + adN(a[adColF()], 2) + ' UC)</span><b>' + adN(AD.nd[a[0]] * a[adColF()], 2) + ' UC</b></div>').join('') +
       '<div class="sKv"><span>Somma UC</span><b>' + adN(r.uc, 2) + '</b></div>' +
@@ -200,7 +200,204 @@
   function adFontiD() {
     return '<p class="sNota"><b>Norma.</b> UNI 9182, metodo dettagliato: unità di carico per apparecchio (abitazioni ed edifici collettivi), portate per unità di carico (tabelle per cassetta e flussometro, edifici abitativi e collettivi, uffici), portate minime, velocità massime come nella UNI EN 806-3 (2 e 4 m/s), ricircolo dell’acqua calda (procedura breve e dettagliata).</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Tutti dalla tesi del Politecnico di Torino già citata (tabelle 3.2.1-3.2.5, paragrafo 3.3), letta il 12/12/2026: da <b>riscontrare sulla norma originale</b>. Un controllo: l’esempio della tesi (279 unità di carico con cassetta) dà circa 6 l/s e la tabella dà 6,1-6,45 l/s tra 275 e 300 UC. Il passaggio a 120 UC della tabella dei flussometri (7,15 l/s) mi sembra alto rispetto ai valori vicini: da verificare. Per gli uffici ho usato le unità di carico degli edifici collettivi: la tesi non dice esplicitamente quale tabella vale.</p>' +
-      '<p class="sNota"><b>Cosa manca.</b> Perdite di carico e verifica della pressione, ripartizione della portata di ricircolo tra le diramazioni, contatori, sopraelevazione, WC e rubinetti con portate diverse dal fabbricante, acciaio inox, PE-X, PB e PVC-C.</p>';
+      '<p class="sNota"><b>Cosa manca.</b> Ripartizione della portata di ricircolo tra le diramazioni, sopraelevazione dimensionata, WC e rubinetti con portate diverse dal fabbricante, acciaio inox, PE-X, PB e PVC-C.</p>';
+  }
+  /* ---------- v89: perdite di carico, pressione al rubinetto più sfavorito, pompa di ricircolo ----------
+     Fonti pubbliche (Caleffi: formule, viscosità, rugosità, coefficienti ξ; tesi Politecnico di Torino §4.2; cataloghi di contatori e riduttori): da riscontrare sulla norma e sui cataloghi. */
+  const AD_G = 9.81;
+  // rugosità assoluta ε in mm per materiale (Caleffi: classe bassa 0,001-0,007 per rame, multistrato, plastica; classe media 0,020-0,090 per zincato)
+  const AD_EPS = { pex: 0.007, cu: 0.007, pp: 0.007, zn: 0.03 };
+  // coefficienti ξ per fascia di diametro interno (Caleffi, quaderno 1, tab. 1a e 1b): [8-16, 18-28, 30-54, >54]
+  const AD_XI = { cv: [1.5, 1.0, 0.5, 0.4], t: [1, 1, 1, 1], vs: [0.2, 0.2, 0.1, 0.1], vr: [3, 2, 1, 1] };
+  const AD_CO = { 15: 2.5, 20: 4, 25: 6.3 };   // portata permanente Q3 in m³/h dei contatori (catalogo Integra)
+  const AD_P = { pf: 'f', pa: 300, dz: 6, tr: [{ l: 10, q: 0.5, di: 16, cv: 2, t: 1, vs: 1, vr: 0 }], co: { dn: 15, dp: 63 }, rd: { on: 0, tar: 300, dp: 50 }, lr: 30 };
+  try {
+    const s = JSON.parse(localStorage.getItem('orientis.adduzioneBozza') || 'null');
+    if (s && s.p && typeof s.p === 'object') {
+      const p = s.p, num = (x, a, b, d) => (typeof x === 'number' && x >= a && x <= b ? x : d);
+      if (p.pf === 'c') AD_P.pf = 'c';
+      AD_P.pa = num(p.pa, 100, 1000, AD_P.pa); AD_P.dz = num(p.dz, 0, 60, AD_P.dz); AD_P.lr = num(p.lr, 5, 300, AD_P.lr);
+      if (Array.isArray(p.tr) && p.tr.length && p.tr.length <= 8) AD_P.tr = p.tr.map((t) => ({ l: num(t.l, 1, 200, 10), q: num(t.q, 0.05, 20, 0.5), di: num(t.di, 5, 200, 16), cv: num(t.cv, 0, 30, 0), t: num(t.t, 0, 30, 0), vs: num(t.vs, 0, 30, 0), vr: num(t.vr, 0, 30, 0) }));
+      if (p.co) { AD_P.co.dn = AD_CO[p.co.dn] ? p.co.dn : (p.co.dn === 0 ? 0 : 15); AD_P.co.dp = num(p.co.dp, 10, 100, 63); }
+      if (p.rd) { AD_P.rd.on = p.rd.on ? 1 : 0; AD_P.rd.tar = num(p.rd.tar, 100, 600, 300); AD_P.rd.dp = num(p.rd.dp, 10, 150, 50); }
+    }
+  } catch (e) {}
+  // viscosità cinematica dell'acqua in m²/s (formula Caleffi; a 20 °C dà 1,015 mm²/s come la tabella)
+  const adNu = (t) => (1.67952 - 0.042328 * t + 0.000499 * t * t - 0.00000214 * t * t * t) * 1e-6;
+  function adLam(re, e, d) {   // fattore di attrito: laminare 64/Re sotto 2000, altrimenti Colebrook per iterazione
+    if (re < 2000) return 64 / re;
+    let l = 0.02;
+    for (let i = 0; i < 60; i++) l = Math.pow(-2 * Math.log10(e / (3.7 * d) + 2.51 / (re * Math.sqrt(l))), -2);
+    return l;
+  }
+  const adFascia = (di) => (di < 17 ? 0 : di < 29 ? 1 : di < 55 ? 2 : 3);
+  function adListDi() {   // diametri interni del materiale scelto, dal più piccolo
+    const seen = {}, out = [];
+    AD_MAT[AD.mat].c.forEach((c) => { const d = parseFloat(String(c[3]).replace(',', '.')); if (!seen[d]) { seen[d] = 1; out.push(d); } });
+    return out.sort((a, b) => a - b);
+  }
+  function adPTr(t, di) {   // perdite di un tratto
+    const d = di / 1000, q = t.q / 1000, v = q / (Math.PI * d * d / 4), tc = AD_P.pf === 'c' ? 50 : 15, nu = adNu(tc);
+    const re = v * d / nu, lam = adLam(re, AD_EPS[AD.mat] / 1000, d), J = lam * v * v / (2 * AD_G * d), hd = J * t.l;
+    const f = adFascia(di), xi = t.cv * AD_XI.cv[f] + t.t * AD_XI.t[f] + t.vs * AD_XI.vs[f] + t.vr * AD_XI.vr[f], hc = xi * v * v / (2 * AD_G);
+    return { v, re, lam, J, hd, xi, hc, di };
+  }
+  function adPCalc(bump) {
+    const L = adListDi(), P = AD_P;
+    const tr = P.tr.map((t) => {
+      let di = t.di;
+      if (bump) { const nx = L.filter((x) => x > di + 0.01)[0]; if (nx) di = nx; }
+      return adPTr(t, di);
+    });
+    const qmax = Math.max.apply(null, P.tr.map((t) => t.q));
+    const dpc = P.co.dn ? P.co.dp * Math.pow(qmax / (AD_CO[P.co.dn] / 3.6), 2) : 0;
+    const pin = P.pa - dpc;
+    const pset = P.rd.on ? Math.min(pin, P.rd.tar) : pin;
+    const pflow = pset - (P.rd.on ? P.rd.dp : 0);
+    const h = tr.reduce((s, x) => s + x.hd + x.hc, 0), hd = tr.reduce((s, x) => s + x.hd, 0), hc = tr.reduce((s, x) => s + x.hc, 0);
+    const pres = pflow - AD_G * P.dz - AD_G * h;
+    return { tr, dpc, pin, pset, pflow, h, hd, hc, pres, pstat: pset, qmax, cmax: P.co.dn ? 1.25 * AD_CO[P.co.dn] / 3.6 : 0, cav: P.rd.on && P.pa / P.rd.tar > 3 };
+  }
+  function adPEsito() {
+    const r = adPCalc(false);
+    if (r.pres >= 100 && r.pstat <= 500) return { k: 'ok', r };
+    if (r.pres >= 100) return { k: 'stat', r };
+    const b = adPCalc(true);
+    if (b.pres >= 100 && b.pstat <= 500) return { k: 'grosso', r, b };
+    return { k: 'auto', r, b, hm: (100 - r.pres) / AD_G };
+  }
+  const adPst = (attr, vTx, lab, sub, dm, dp) => '<div class="scRw on"><span><b>' + lab + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><div class="scSt"><button type="button" ' + attr + ' data-ppd="-1" aria-label="Meno: ' + lab + '"' + (dm ? ' disabled' : '') + '>−</button><b>' + vTx + '</b><button type="button" ' + attr + ' data-ppd="1" aria-label="Più: ' + lab + '"' + (dp ? ' disabled' : '') + '>+</button></div></div>';
+  const adPSteps = () => ['cosa', 'met', 'pw', 'mat', 'pt', 'pd'].concat(AD_P.pf === 'c' ? ['pr'] : [], ['ris']);
+  function adStepP(st) {
+    const P = AD_P;
+    let h = '';
+    if (st === 'cosa') {
+      h += psQ('La pressione arriva al rubinetto?', 'Controllo che l’acqua arrivi al rubinetto più lontano con abbastanza pressione, dopo le perdite lungo il tubo, i raccordi, il contatore e il riduttore.');
+      h += '<div class="sCard"><p class="sNota">Il tubo e i raccordi frenano l’acqua: più è lungo, stretto e veloce il flusso, più pressione si perde. La norma vuole almeno <b>100 kPa</b> (1 bar) al rubinetto più sfavorito mentre scorre l’acqua e non più di <b>500 kPa</b> a rubinetto chiuso.</p>' +
+        '<p class="sNota">Servono la pressione della rete, il dislivello fino al rubinetto più alto e lontano, e i tratti del percorso con lunghezza, portata e diametro. Per i tratti puoi usare la portata già calcolata dal metodo dettagliato.</p></div>';
+      h += psCos('adpm', 'Come funziona in breve', 'Si parte dalla pressione che c’è all’ingresso. Si toglie quella persa nel contatore e nel riduttore, quella che serve per salire in quota (circa 10 kPa per ogni metro) e quella persa nei tratti di tubo. Quello che resta deve essere almeno 100 kPa. Se non basta, prima si prova a ingrandire i tubi; se non basta ancora, serve un’autoclave (gruppo di pressione).');
+      return h;
+    }
+    if (st === 'pw') {
+      h += psQ('Acqua e pressione', 'L’acqua calda è meno «appiccicosa» di quella fredda, quindi scorre con meno perdite di quanto si pensi, ma i numeri cambiano.');
+      h += '<div class="gdOpts">' + [['f', 'Acqua fredda', 'Calcolo con l’acqua a 15 °C'], ['c', 'Acqua calda sanitaria', 'Calcolo con l’acqua a 50 °C. Poi ti chiedo del ricircolo']].map((x) => psOpt('data-pw="' + x[0] + '"', x[1], x[2], x[0] === P.pf)).join('') + '</div>';
+      h += '<div class="sCard">' + adPst('data-ppf="pa"', P.pa + ' kPa', 'Pressione della rete', 'Quella all’ingresso, prima del contatore. 100 kPa = 1 bar', P.pa <= 100, P.pa >= 1000) +
+        adPst('data-ppf="dz"', P.dz + ' m', 'Dislivello al rubinetto più sfavorito', 'Di quanto sale il tubo dall’ingresso al rubinetto più alto e lontano', P.dz <= 0, P.dz >= 60) + '</div>';
+      h += psCos('adpp', 'Come trovo la pressione della rete?', 'Chiedila al gestore dell’acquedotto, oppure misurala con un manometro attaccato a un rubinetto vicino al contatore. In molte zone è tra 200 e 500 kPa: un dato vero vale più di una stima.');
+      h += psCos('adpz', 'Perché il dislivello?', 'Per spingere l’acqua in alto serve pressione: circa 10 kPa (0,1 bar) per ogni metro di salita. Un rubinetto al terzo piano, 9 metri sopra l’ingresso, «costa» circa 90 kPa.');
+      return h;
+    }
+    if (st === 'pt') {
+      const calc = adCalcD(), have = calc.cnt > 0 && !calc.sopra && calc.q > 0;
+      const L = adListDi();
+      h += psQ('I tratti del percorso', 'Prendi il percorso più lungo e sfavorito, dall’ingresso al rubinetto più lontano, e dividilo in tratti. Un tratto ha la stessa portata e lo stesso diametro dall’inizio alla fine.');
+      P.tr.forEach((t, i) => {
+        const ix = L.findIndex((x) => Math.abs(x - t.di) < 0.01), dm = ix <= 0, dpl = ix >= L.length - 1 || ix < 0;
+        h += '<p class="psSub">Tratto ' + (i + 1) + '</p><div class="sCard">' +
+          adPst('data-pt="' + i + '" data-ptf="l"', t.l + ' m', 'Lunghezza', '', t.l <= 1, t.l >= 200) +
+          adPst('data-pt="' + i + '" data-ptf="q"', adN(t.q, 2) + ' l/s', 'Portata', '', t.q <= 0.05, t.q >= 20) +
+          adPst('data-pt="' + i + '" data-ptf="di"', adN(t.di, 1) + ' mm', 'Diametro interno', 'Del tubo scelto (' + AD_MAT[AD.mat].n.toLowerCase() + ')', dm, dpl) +
+          adPst('data-pt="' + i + '" data-ptf="cv"', t.cv, 'Curve a 90°', 'Quante ne conti in questo tratto', t.cv <= 0, t.cv >= 30) +
+          adPst('data-pt="' + i + '" data-ptf="t"', t.t, 'Derivazioni a T', 'Dove una diramazione si stacca dal tratto', t.t <= 0, t.t >= 30) +
+          adPst('data-pt="' + i + '" data-ptf="vs"', t.vs, 'Valvole a sfera', 'Passaggio totale, aperte', t.vs <= 0, t.vs >= 30) +
+          adPst('data-pt="' + i + '" data-ptf="vr"', t.vr, 'Valvole di ritegno', '', t.vr <= 0, t.vr >= 30) +
+          (have ? '<button type="button" class="sBtn" data-ptq="' + i + '">Usa la portata calcolata (' + adN(calc.q, 2) + ' l/s)</button>' : '') +
+          '<button type="button" class="sBtn" data-ptdi="' + i + '">Proponi il diametro (2 m/s)</button></div>';
+      });
+      h += '<div class="sCard">' + (P.tr.length < 8 ? '<button type="button" class="sBtn" data-ptadd="1">Aggiungi un tratto</button>' : '') + (P.tr.length > 1 ? '<button type="button" class="sBtn" data-ptdel="1">Togli l’ultimo tratto</button>' : '') + '</div>';
+      h += psCos('adpq', 'Da dove prendo la portata?', 'Dal calcolo del metodo dettagliato (UNI 9182), che trova la portata di progetto di un tratto a partire dagli apparecchi: se l’hai già fatto, trovi qui il tasto per usarla. Altrimenti scrivila tu. Più si va verso il contatore, più apparecchi servono e più alta è la portata.');
+      h += psCos('adpr', 'Come conto curve e valvole?', 'Conta quelle che vedi sul disegno del tratto. Ogni curva, T o valvola frena un po’ l’acqua: la norma non le calcola una per una, ma le tabelle dei costruttori danno per ciascuna un coefficiente (ξ, «csi»). Per i raccordi a pressare e a saldare il coefficiente reale è dato dal fabbricante.');
+      return h;
+    }
+    if (st === 'pd') {
+      h += psQ('Contatore e riduttore di pressione', 'Anche loro frenano l’acqua. Il dato esatto sta nella scheda del modello che hai: qui ti propongo valori tipici.');
+      h += '<div class="gdOpts">' + [[0, 'Nessun contatore nel percorso', 'Per esempio se il contatore è già prima del punto di pressione che hai misurato'], [15, 'Contatore DN 15', 'Portata permanente 2,5 m³/h: il più comune nelle case'], [20, 'Contatore DN 20', 'Portata permanente 4 m³/h'], [25, 'Contatore DN 25', 'Portata permanente 6,3 m³/h']].map((x) => psOpt('data-pco="' + x[0] + '"', x[1], x[2], x[0] === P.co.dn)).join('') + '</div>';
+      if (P.co.dn) h += '<div class="sCard">' + adPst('data-ppf="cdp"', P.co.dp + ' kPa', 'Perdita del contatore alla portata permanente', 'I contatori hanno di solito al massimo 63 kPa (0,63 bar); alcuni modelli 25 o 40 kPa', P.co.dp <= 10, P.co.dp >= 100) + '</div>';
+      h += '<div class="gdOpts">' + [[0, 'Senza riduttore di pressione', ''], [1, 'Con riduttore di pressione', 'Abbassa e stabilizza la pressione: serve se quella della rete è alta']].map((x) => psOpt('data-prd="' + x[0] + '"', x[1], x[2], x[0] === P.rd.on)).join('') + '</div>';
+      if (P.rd.on) h += '<div class="sCard">' + adPst('data-ppf="rtar"', P.rd.tar + ' kPa', 'Pressione a cui è tarato', 'Quella che vuoi avere a valle quando l’acqua non scorre', P.rd.tar <= 100, P.rd.tar >= 600) +
+        adPst('data-ppf="rdp"', P.rd.dp + ' kPa', 'Perdita con l’acqua che scorre', 'Un riduttore da 3/4" con circa 0,55 l/s perde circa 55 kPa (0,55 bar): guarda la tua scheda', P.rd.dp <= 10, P.rd.dp >= 150) + '</div>';
+      h += psCos('adpc', 'Perché il riduttore si «abbassa» quando apro?', 'Un riduttore è regolato per una pressione a rubinetto chiuso. Quando l’acqua scorre, la pressione a valle scende un po’ sotto il valore regolato: è la perdita che inserisci qui.');
+      return h;
+    }
+    if (st === 'pr') {
+      const R = AD.rc, vp = (R.k * 11 + Math.max(0, R.t - R.k) * 7) / (1 * 1.163 * 2), brev = R.t < 30 && R.l < 20;
+      h += psQ('La pompa di ricircolo', 'Per calcolare la prevalenza (la «spinta» della pompa) serve la lunghezza del circuito più lungo: dal bollitore al punto più lontano e ritorno.');
+      h += '<div class="sCard">' + adPst('data-ppf="lr"', P.lr + ' m', 'Circuito di ricircolo più lungo', 'Tubo di andata e tubo di ritorno insieme', P.lr <= 5, P.lr >= 300) + '</div>';
+      const a = 1.2 * P.lr * 0.02, b = 1.4 * P.lr * 0.02;
+      h += '<div class="sCard psRis"><div class="sKv"><span>Prevalenza della pompa</span><b>' + adN(a, 2) + ' – ' + adN(b, 2) + ' m</b></div><div class="sKv"><span>In kPa</span><b>' + adN(a * AD_G, 1) + ' – ' + adN(b * AD_G, 1) + ' kPa</b></div>' +
+        '<div class="sKv"><span>Portata della pompa</span><b>' + (brev ? 'almeno 200 l/h' : adN(vp, 0) + ' l/h') + '</b></div>' +
+        '<p class="sNota">' + (brev ? 'Con tubi di acqua calda sotto i 30 m e ricircolo più lungo sotto i 20 m la norma ammette la procedura breve (pompa DN 15, almeno 200 l/h con 10 kPa).' : 'La portata viene dai dati del ricircolo del metodo dettagliato (lunghezze: ' + R.t + ' m di tubi, ' + R.k + ' m in centrale termica). Se non li hai ancora inseriti, torna a quel metodo e compilali.') + '</p></div>';
+      h += psCos('adpl', 'Come si calcola la prevalenza?', 'Si assume che il tubo perda 20 mm di colonna d’acqua per ogni metro (r = 20 mm/m). Si moltiplica per la lunghezza del circuito e si aggiunge il 20-40% per curve, valvole e raccordi: prevalenza = da 1,2 a 1,4 × lunghezza × 0,02 m. Per la pompa la portata è quella che copre le perdite di calore dei tubi.');
+      return h;
+    }
+    return null;
+  }
+  function adRisP() {
+    const e = adPEsito(), r = e.r, P = AD_P;
+    const tit = { ok: 'La pressione basta', stat: 'Pressione troppo alta a rubinetto chiuso', grosso: 'Ingrandisci il tubo', auto: 'Serve un’autoclave' }[e.k];
+    let h = psQ(tit, 'Pressione al rubinetto più sfavorito, mentre l’acqua scorre.');
+    h += '<div class="pgBig pgBox"><span>Pressione rimasta al rubinetto</span><b>' + adN(r.pres, 0) + ' <small>kPa</small></b><span>' + (r.pres >= 100 ? 'almeno 100 kPa: va bene' : 'sotto i 100 kPa richiesti') + '</span></div>';
+    if (e.k === 'grosso') h += '<div class="sCard psRis"><p class="sNota"><b>Cosa fare:</b> passa a un diametro più grande in tutti i tratti. Con un diametro in più per ogni tratto la pressione rimasta sale a <b>' + adN(e.b.pres, 0) + ' kPa</b>. Prova e riguarda il risultato.</p></div>';
+    if (e.k === 'auto') h += '<div class="sCard psRis"><p class="sNota"><b>Cosa fare:</b> anche con un diametro più grande resterebbe sotto soglia (' + adN(e.b.pres, 0) + ' kPa): la rete non basta. Serve un gruppo di pressione con una prevalenza di almeno <b>' + adN(100 - r.pres, 0) + ' kPa</b> (circa ' + adN(e.hm, 1) + ' m). Oppure si può ridurre il dislivello o le perdite.</p></div>';
+    if (e.k === 'stat') h += '<div class="sCard psRis"><p class="sNota"><b>Cosa fare:</b> a rubinetto chiuso la pressione sale a ' + adN(r.pstat, 0) + ' kPa, oltre i 500 kPa. Metti un riduttore di pressione, tarato a 300-400 kPa.</p></div>';
+    if (P.rd.on && r.pstat > 500) h += '<p class="sNota">Anche con il riduttore la pressione statica supera i 500 kPa: abbassa la taratura.</p>';
+    if (r.cmax && r.qmax > r.cmax) h += '<p class="sNota"><b>Il contatore è troppo piccolo.</b> Il contatore DN ' + P.co.dn + ' regge al massimo ' + adN(r.cmax, 2) + ' l/s (1,25 volte la portata permanente) e qui passano ' + adN(r.qmax, 2) + ' l/s: la perdita calcolata (' + adN(r.dpc, 0) + ' kPa) è solo indicativa. Scegli un contatore più grande.</p>';
+    if (r.cav) h += '<p class="sNota"><b>Attenzione al riduttore.</b> Il rapporto tra pressione a monte e a valle supera 3 a 1: c’è rischio di rumore e di cavitazione. Il costruttore consiglia 2 a 1, mai oltre 3 a 1; con una riduzione così forte si usa un riduttore a due stadi.</p>';
+    h += '<p class="psSub">Il bilancio della pressione</p><div class="sCard psRis">' +
+      '<div class="sKv"><span>Pressione della rete</span><b>' + P.pa + ' kPa</b></div>' +
+      (P.co.dn ? '<div class="sKv"><span>Perdita nel contatore</span><b>− ' + adN(r.dpc, 1) + ' kPa</b></div>' : '') +
+      (P.rd.on ? '<div class="sKv"><span>Pressione dopo il riduttore (a rubinetto chiuso)</span><b>' + adN(r.pset, 0) + ' kPa</b></div><div class="sKv"><span>Perdita nel riduttore con l’acqua che scorre</span><b>− ' + adN(P.rd.dp, 0) + ' kPa</b></div>' : '') +
+      '<div class="sKv"><span>Salita di ' + P.dz + ' m</span><b>− ' + adN(AD_G * P.dz, 1) + ' kPa</b></div>' +
+      '<div class="sKv"><span>Perdite lungo il tubo (continue)</span><b>− ' + adN(AD_G * r.hd, 1) + ' kPa</b></div>' +
+      '<div class="sKv"><span>Perdite nei raccordi e valvole (localizzate)</span><b>− ' + adN(AD_G * r.hc, 1) + ' kPa</b></div>' +
+      '<div class="sKv"><span>Rimane al rubinetto</span><b>' + adN(r.pres, 0) + ' kPa</b></div>' +
+      '<div class="sKv"><span>Pressione a rubinetto chiuso (massimo 500)</span><b>' + adN(r.pstat, 0) + ' kPa</b></div></div>';
+    h += '<p class="psSub">Tratto per tratto</p><div class="sCard psRis">' + r.tr.map((x, i) => {
+      const t = P.tr[i];
+      return '<div class="sKv"><span><b>Tratto ' + (i + 1) + '</b> · ' + t.l + ' m · ' + adN(t.q, 2) + ' l/s · Ø ' + adN(x.di, 1) + ' mm</span><b>' + adN(AD_G * (x.hd + x.hc), 1) + ' kPa</b></div>' +
+        '<p class="sNota">Velocità ' + adN(x.v, 2) + ' m/s' + (x.v > 4 ? ' · <b>oltre 4 m/s: troppo veloce, ingrandisci il tubo</b>' : x.v > 2 ? ' · oltre 2 m/s: ammesso solo nell’ultimo pezzo verso il rubinetto (fino a 4 m/s)' : '') + ' · perdita ' + adN(x.J * 1000, 0) + ' mm per metro</p>';
+    }).join('') + '</div>';
+    if (P.pf === 'c') {
+      const a = 1.2 * P.lr * 0.02, b = 1.4 * P.lr * 0.02;
+      h += '<p class="psSub">Pompa di ricircolo</p><div class="sCard psRis"><div class="sKv"><span>Prevalenza (circuito di ' + P.lr + ' m)</span><b>' + adN(a, 2) + ' – ' + adN(b, 2) + ' m</b></div><div class="sKv"><span>In kPa</span><b>' + adN(a * AD_G, 1) + ' – ' + adN(b * AD_G, 1) + ' kPa</b></div></div>';
+    }
+    h += '<details class="psCos" data-k="adpcd"><summary>Come l’ho calcolato</summary><div><p>Per ogni tratto: velocità v = Q ÷ area; numero di Reynolds Re = v × D ÷ ν, con ν la viscosità dell’acqua a ' + (P.pf === 'c' ? '50' : '15') + ' °C (' + adN(adNu(P.pf === 'c' ? 50 : 15) * 1e6, 3) + ' mm²/s); fattore d’attrito λ con l’equazione di Colebrook e rugosità ε = ' + adN(AD_EPS[AD.mat], 3) + ' mm; perdita continua = λ × L × v² ÷ (2 × g × D); perdita localizzata = Σξ × v² ÷ (2 × g). Poi si somma tutto e si converte in kPa (1 m di colonna d’acqua = 9,81 kPa).</p>' +
+      '<p>Le temperature (15 e 50 °C) sono una mia scelta. Il contatore perde in proporzione al quadrato della portata: perdita alla portata permanente × (portata ÷ portata permanente)². La portata del contatore è la più alta fra i tratti.</p></div></details>';
+    h += '<details class="psCos" data-k="adpfn"><summary>Da dove vengono i numeri</summary><div>' + adFontiP() + '</div></details>';
+    return h;
+  }
+  function adFontiP() {
+    return '<p class="sNota"><b>Norma.</b> UNI EN 806-3 e UNI 9182: pressione minima di 100 kPa in flusso al rubinetto più sfavorito, massima 500 kPa a rubinetto chiuso, verifica con perdite continue e localizzate, ricircolo dell’acqua calda.</p>' +
+      '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale. Formule (Darcy, Colebrook), viscosità e rugosità dalla guida Caleffi «Le perdite di carico nei tubi che convogliano acqua»; coefficienti ξ di curve, T e valvole dal Quaderno Caleffi «Le reti di distribuzione» (tab. 1a e 1b); procedura di verifica e prevalenza del ricircolo (1,2-1,4 × 20 mm/m × lunghezza) dalla tesi del Politecnico di Torino; contatori dal catalogo Integra (perdita massima di 63 kPa al Q3 per la maggior parte dei modelli); riduttore da un solo dato Caleffi (3/4", 0,55 l/s, circa 55 kPa). Tutto da <b>riscontrare sulla norma e sulle schede dei prodotti</b>.</p>' +
+      '<p class="sNota"><b>Rugosità usata.</b> 0,007 mm per multistrato, rame e PP (confermato per multistrato e PP da due fonti); 0,03 mm per l’acciaio zincato: la fonte dà un intervallo da 0,02 a 0,09 mm.</p>' +
+      '<p class="sNota"><b>Cosa manca.</b> Ripartizione della portata di ricircolo tra le diramazioni e perdite dell’impianto di ricircolo nel dettaglio (qui solo la prevalenza della pompa), sopraelevazione (autoclave) dimensionata, perdite di contatori e riduttori dai cataloghi reali, raccordi con coefficienti del costruttore.</p>';
+  }
+  function adPAct(d) {   // azioni dei passi delle perdite di carico
+    const P = AD_P;
+    if (d.pw) { P.pf = d.pw; adSave(); adRender(); return true; }
+    if (d.pco !== undefined) { P.co.dn = +d.pco; adSave(); adRender(); return true; }
+    if (d.prd !== undefined) { P.rd.on = +d.prd; adSave(); adRender(); return true; }
+    if (d.ppf && d.ppd) {
+      const k = d.ppf, s = +d.ppd, m = { pa: [P, 'pa', 25, 100, 1000], dz: [P, 'dz', 1, 0, 60], lr: [P, 'lr', 5, 5, 300], cdp: [P.co, 'dp', 5, 10, 100], rtar: [P.rd, 'tar', 25, 100, 600], rdp: [P.rd, 'dp', 10, 10, 150] }[k];
+      if (m) { m[0][m[1]] = Math.max(m[3], Math.min(m[4], m[0][m[1]] + s * m[2])); adSave(); adRender(); }
+      return true;
+    }
+    if (d.pt !== undefined && d.ptf) {
+      const t = P.tr[+d.pt], s = +d.ppd; if (!t) return true;
+      if (d.ptf === 'l') t.l = Math.max(1, Math.min(200, t.l + s));
+      else if (d.ptf === 'q') t.q = Math.max(0.05, Math.min(20, Math.round((t.q + 0.1 * s) * 100) / 100));
+      else if (d.ptf === 'di') {
+        const L = adListDi(); let ix = L.findIndex((x) => Math.abs(x - t.di) < 0.01);
+        if (ix < 0) ix = Math.max(0, L.filter((x) => x < t.di).length - 1 + (s > 0 ? 0 : 1));
+        t.di = L[Math.max(0, Math.min(L.length - 1, ix + s))];
+      } else t[d.ptf] = Math.max(0, Math.min(30, t[d.ptf] + s));
+      adSave(); adRender(); return true;
+    }
+    if (d.ptq !== undefined) { const c = adCalcD(); if (c.q > 0 && P.tr[+d.ptq]) { P.tr[+d.ptq].q = Math.max(0.05, Math.min(20, Math.round(c.q * 100) / 100)); adSave(); adRender(); } return true; }
+    if (d.ptdi !== undefined) { const t = P.tr[+d.ptdi]; if (t) { const need = adDi(t.q, 2), L = adListDi(), p = L.filter((x) => x >= need)[0]; t.di = p || L[L.length - 1]; adSave(); adRender(); } return true; }
+    if (d.ptadd) { if (P.tr.length < 8) { const l = P.tr[P.tr.length - 1]; P.tr.push({ l: 5, q: l.q, di: l.di, cv: 0, t: 0, vs: 0, vr: 0 }); adSave(); adRender(); } return true; }
+    if (d.ptdel) { if (P.tr.length > 1) { P.tr.pop(); adSave(); adRender(); } return true; }
+    return false;
   }
   function adOk(st) {
     if (st === 'app' && AD.met === 'd') return [adCalcD().cnt > 0, 'Aggiungi almeno un apparecchio con il tasto + per andare avanti.'];
@@ -208,7 +405,7 @@
     if (st === 'uso') return [AD.uso === 'n', 'Con un uso intenso questo metodo non vale: serve il calcolo dettagliato (UNI 9182).'];
     return [true, ''];
   }
-  const adSteps = () => (AD.met === 'd' ? ['cosa', 'met', 'ed', 'fl', 'app', 'cont', 'tr', 'mat'].concat(AD.fl === 'c' ? ['ric'] : [], ['ris']) : ['cosa', 'met', 'uso', 'app', 'len', 'mat', 'ris']);
+  const adSteps = () => (AD.met === 'p' ? adPSteps() : AD.met === 'd' ? ['cosa', 'met', 'ed', 'fl', 'app', 'cont', 'tr', 'mat'].concat(AD.fl === 'c' ? ['ric'] : [], ['ris']) : ['cosa', 'met', 'uso', 'app', 'len', 'mat', 'ris']);
   function adRow(a) {
     const c = AD.n[a[0]] || 0;
     return '<div class="scRw' + (c ? ' on' : '') + '"><span><b>' + a[1] + '</b><small>' + a[2] + (a[2] === 1 ? ' unità di carico' : ' unità di carico') + '</small></span><div class="scSt"><button type="button" data-adn="' + a[0] + '" data-add="-1" aria-label="Uno in meno: ' + a[1] + '"' + (c ? '' : ' disabled') + '>−</button><b>' + c + '</b><button type="button" data-adn="' + a[0] + '" data-add="1" aria-label="Uno in più: ' + a[1] + '">+</button></div></div>';
@@ -216,13 +413,14 @@
   function adStep(st) {
     let h = '';
     if (st === 'met') {
-      h += psQ('Che metodo vuoi usare?', 'Sono due modi di calcolare lo stesso tubo. Il primo è rapido, il secondo è più preciso e vale in più casi.');
-      h += '<div class="gdOpts">' + [['s', 'Semplificato (UNI EN 806-3)', 'Rapido: il diametro si legge dalla tabella. Vale per usi normali come una casa'], ['d', 'Dettagliato (UNI 9182)', 'Calcola la portata e poi il diametro. Per palestre, alberghi, scuole, uffici e per l’acqua calda con ricircolo']]
+      h += psQ('Che metodo vuoi usare?', 'Due modi per scegliere il tubo, e una verifica della pressione. Il primo è rapido, il secondo è più preciso, il terzo controlla che l’acqua arrivi con forza sufficiente dopo aver scelto i tubi.');
+      h += '<div class="gdOpts">' + [['s', 'Semplificato (UNI EN 806-3)', 'Rapido: il diametro si legge dalla tabella. Vale per usi normali come una casa'], ['d', 'Dettagliato (UNI 9182)', 'Calcola la portata e poi il diametro. Per palestre, alberghi, scuole, uffici e per l’acqua calda con ricircolo'], ['p', 'Perdite di carico e pressione', 'Verifica che la pressione arrivi al rubinetto più lontano, e calcola la pompa di ricircolo']]
         .map((x) => psOpt('data-admet="' + x[0] + '"', x[1], x[2], x[0] === AD.met)).join('') + '</div>';
       h += psCos('admc', 'Quale scelgo?', 'Per una casa con uso normale basta il semplificato. Se l’edificio è usato da molte persone insieme, come una palestra con spogliatoi, o ti serve l’acqua calda con il ricircolo, scegli il dettagliato.');
       return h;
     }
     if (AD.met === 'd') { const x = adStepD(st); if (x !== null) return x; }
+    if (AD.met === 'p') { const x = adStepP(st); if (x !== null) return x; }
     if (st === 'cosa') {
       h += psQ('Che tubo dell’acqua vuoi calcolare?', 'Scegli un tratto di tubo che porta l’acqua ai rubinetti (fredda o calda) e ti dico quanto deve essere grosso. Un tratto alla volta, partendo dall’ultimo rubinetto.');
       h += '<div class="sCard"><p class="sNota">Un <b>tratto</b> è un pezzo di tubo tra due derivazioni. Per esempio: il tubo che serve solo il lavabo, oppure quello che serve tutto il bagno, oppure la colonna che sale ai piani. Più sale verso il contatore, più apparecchi serve e più deve essere grosso.</p>' +
@@ -265,6 +463,7 @@
   }
   function adRis() {
     if (AD.met === 'd') return adRisD();
+    if (AD.met === 'p') return adRisP();
     const r = adCalc(), pk = adPick(r), M = AD_MAT[AD.mat];
     let h = psQ(pk.c ? 'Ecco il risultato' : 'Il tubo non sta nella tabella', pk.c ? 'Il tubo più piccolo che la norma ammette per questo tratto.' : 'Leggi qui sotto cosa puoi fare.');
     if (pk.c) {
@@ -288,7 +487,7 @@
       '<div class="sKv"><span>Pressione a rubinetto chiuso</span><b>al massimo 500 kPa</b></div>' +
       '<div class="sKv"><span>Velocità dell’acqua, colonne e collettori</span><b>fino a 2 m/s</b></div>' +
       '<div class="sKv"><span>Velocità, ultimo tratto verso il rubinetto</span><b>fino a 4 m/s</b></div>' +
-      '<p class="sNota">Le tabelle sono fatte per rispettare le velocità. La pressione va verificata a parte: l’app non la calcola. I regolamenti nazionali possono chiedere velocità più basse per evitare rumori e colpi d’ariete.</p></div>';
+      '<p class="sNota">Le tabelle sono fatte per rispettare le velocità. La pressione si verifica con il metodo «Perdite di carico e pressione» (primo passo, «Metodo»). I regolamenti nazionali possono chiedere velocità più basse per evitare rumori e colpi d’ariete.</p></div>';
     h += '<details class="psCos" data-k="adc"><summary>Come l’ho calcolato</summary><div>' +
       AD_APP.filter((a) => AD.n[a[0]] > 0).map((a) => '<div class="sKv"><span>' + AD.n[a[0]] + ' × ' + a[1] + ' (' + a[2] + ' UC)</span><b>' + AD.n[a[0]] * a[2] + ' UC</b></div>').join('') +
       '<div class="sKv"><span>Somma ΣUC</span><b>' + r.sum + '</b></div><div class="sKv"><span>Lunghezza del tratto</span><b>' + AD.len + ' m</b></div>' +
@@ -297,9 +496,9 @@
     return h;
   }
   function adFonti() {
-    return '<p class="sNota"><b>Norma.</b> UNI EN 806-3, dimensionamento delle tubazioni, metodo semplificato: unità di carico (tabella 2.2.1) e prospetti dei diametri per materiale. Vale per impianti «normalizzati», cioè usi normali come una casa. La norma italiana UNI 9182 rimanda a questo metodo e propone un metodo dettagliato che non è ancora in app.</p>' +
+    return '<p class="sNota"><b>Norma.</b> UNI EN 806-3, dimensionamento delle tubazioni, metodo semplificato: unità di carico (tabella 2.2.1) e prospetti dei diametri per materiale. Vale per impianti «normalizzati», cioè usi normali come una casa. La norma italiana UNI 9182 rimanda a questo metodo e propone un metodo dettagliato, disponibile qui al passo «Metodo».</p>' +
       '<p class="sNota"><b>Da dove vengono i valori.</b> Non dalla norma originale: dalla tesi «Esame delle normative UNI ed UNI EN per il dimensionamento della rete di distribuzione delle acque negli edifici» (Politecnico di Torino) e dal seminario Valsir sull’adduzione, letti il 12/12/2026. Le unità di carico e il multistrato coincidono nelle due fonti. Rame, PP e acciaio zincato sono solo nella tesi (ricostruiti da tabelle scritte male) e vanno <b>riscontrati sulla norma originale</b>.</p>' +
-      '<p class="sNota"><b>Cosa manca.</b> La portata di progetto dalla curva di contemporaneità: le due fonti danno numeri diversi e non li uso. Mancano anche acciaio inox, PE-X, PB e PVC-C, il calcolo della pressione, il WC a flussometro e la UNI 9182.</p>' +
+      '<p class="sNota"><b>Cosa manca.</b> La portata di progetto dalla curva di contemporaneità: le due fonti danno numeri diversi e non li uso. Mancano anche acciaio inox, PE-X, PB e PVC-C. La pressione si verifica con il metodo «Perdite di carico e pressione»; per il WC a flussometro e il resto c’è la UNI 9182 dettagliata.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
   function adGuide() {
@@ -308,13 +507,13 @@
     let h = psModo() + (st === 'cosa' ? psTop(1, 0, '') : psTop(i + 1, adSteps().length, 'Adduzione'));
     h += st === 'ris' ? adRis() : adStep(st);
     const ok = adOk(st);
-    h += psNav({ back: i > 0, next: ok[0], why: ok[1], nextTx: st === 'ris' ? 'Calcola un altro tratto' : 'Avanti' });
+    h += psNav({ back: i > 0, next: ok[0], why: ok[1], nextTx: st === 'ris' ? (AD.met === 'p' ? 'Ricomincia' : 'Calcola un altro tratto') : 'Avanti' });
     psPaint($('adzBody'), h);
     setText('adzBackTx', NAV_NOMI[navPrev('adz')]);
   }
   function adRender() {
     if (!PS.esp) { adGuide(); return; }
-    const LB = { met: 'Metodo', uso: 'Uso', app: 'Apparecchi', len: 'Lunghezza', mat: 'Materiale', ed: 'Edificio', fl: 'Acqua', cont: 'Usi continui', tr: 'Tipo di tubo', ric: 'Ricircolo' };
+    const LB = { met: 'Metodo', uso: 'Uso', app: 'Apparecchi', len: 'Lunghezza', mat: 'Materiale', ed: 'Edificio', fl: 'Acqua', cont: 'Usi continui', tr: 'Tipo di tubo', ric: 'Ricircolo', pw: 'Acqua e pressione', pt: 'Tratti', pd: 'Contatore e riduttore', pr: 'Pompa di ricircolo' };
     let h = psModo() + adSteps().filter((x) => x !== 'cosa' && x !== 'ris').map((x) => '<h3>' + LB[x] + '</h3>' + adStep(x)).join('') + '<h3>Risultato</h3>' + adRis();
     psPaint($('adzBody'), h);
     setText('adzBackTx', NAV_NOMI[navPrev('adz')]);
@@ -340,6 +539,7 @@
       } else AD.gs = adSteps()[Math.max(0, i - 1)];
       adRender(); $('adz').scrollTop = 0; return;
     }
+    if (adPAct(d)) return;
     if (d.admet) { AD.met = d.admet; if (AD.gs === 'uso') AD.gs = 'ed'; adSave(); adRender(); $('adz').scrollTop = 0; return; }
     if (d.aded) { AD.ed = d.aded; adSave(); adRender(); return; }
     if (d.adfl) { AD.fl = d.adfl; adSave(); adRender(); return; }
