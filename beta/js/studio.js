@@ -2,7 +2,7 @@
    La cronologia sta solo nel browser (chiave orientis.cronologia): le ultime 5 pagine visitate, ognuna una volta sola. */
 'use strict';
 
-  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi', sca: 'Scarichi', adz: 'Adduzione' };
+  const NAV_NOMI = { mappa: 'Mappa', guarda: 'Guarda', punto: 'Luogo', archivio: 'Archivio', studio: 'Studio', strat: 'Stratigrafia', miei: 'Miei', obb: 'Obbligo rinnovabili', fvi: 'Fotovoltaico', guida: 'Guida all’intervento', prj: 'Progetto', cst: 'Costi', sca: 'Scarichi', adz: 'Adduzione', dxf: 'Disegno DXF' };
   const NAV = { sess: [], rec: [] };
   try {
     const r = JSON.parse(localStorage.getItem('orientis.cronologia') || '[]');
@@ -31,7 +31,7 @@
     for (let i = NAV.sess.length - 1; i >= 0; i--) if (NAV.sess[i] !== cur && !(cur === 'studio' && STU_PG.indexOf(NAV.sess[i]) >= 0)) return NAV.sess[i];
     return cur !== 'studio' ? 'studio' : 'punto';
   }
-  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst', 'sca', 'adz'];
+  const STU_PG = ['strat', 'obb', 'fvi', 'guida', 'prj', 'cst', 'sca', 'adz', 'dxf'];
   function studioHidePg() { STU_PG.forEach((p) => { $(p).hidden = true; }); }
   function studioIsOpen() { return !$('studio').hidden || STU_PG.some((p) => !$(p).hidden); }
   function studioClose(silent) {
@@ -57,6 +57,7 @@
     let: 'M7 3 H14 L18 7 V21 H7 Z M10 13 H15 M10 17 H15 M10 9 H12',
     tab: 'M4 5 H20 V19 H4 Z M4 10 H20 M10 5 V19',
     sca: 'M8 3 V12 A5 5 0 0 0 13 17 H21 M14 3 V10 A1 1 0 0 0 15 11 H21',
+    dxf: 'M4 4 H20 V20 H4 Z M4 14 H11 V4 M11 10 H15 M15 20 V14 H20',
     eur: 'M17 6.5 A7 7 0 1 0 17 17.5 M4 10.5 H13 M4 13.5 H13'
   };
   function stuIc(k) { return '<span class="pgIc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + STU_IC[k] + '"></path></svg></span>'; }
@@ -150,6 +151,7 @@
         ['rinn', 'rinn', 'Obbligo rinnovabili', 'Quote da coprire e potenza minima', true],
         ['sca', 'sca', 'Scarichi', 'Tubi, pluviali e gronde · UNI EN 12056-2 e 12056-3', true],
         ['adz', 'imp', 'Adduzione idrica', 'Diametro dei tubi · UNI EN 806-3', true],
+        ['dxf', 'dxf', 'Disegno DXF', 'Apri una pianta dal CAD: livelli, scala ed elementi', true],
         ['imp', 'imp', 'Riscaldamento', 'Impianto termico e radiatori', false],
         ['osc', 'osc', 'Chiusure oscuranti', 'Tapparelle, persiane, schermature', false],
         ['calc', 'calc', 'Calcoli rapidi', 'Superfici, volumi, pendenze, conversioni', false],
@@ -203,6 +205,9 @@
     } else if (p === 'adz') {
       if (TAB.cur !== 'punto') setTab('punto');
       adOpen();
+    } else if (p === 'dxf') {
+      if (TAB.cur !== 'punto') setTab('punto');
+      dxOpen();
     } else if (p === 'prj') {
       if (PJ.open) pjOpen(PJ.open); else pjOpenHere();
     } else if (p === 'studio') {
@@ -221,6 +226,7 @@
     if (k === 'cst') { csOpen(); return; }
     if (k === 'sca') { scOpen(); return; }
     if (k === 'adz') { adOpen(); return; }
+    if (k === 'dxf') { dxOpen(); return; }
     if (k === 'miei') { navGo('miei'); return; }
     if (k === 'fv') { FV.edit = null; pgOpen('fvi'); setTimeout(() => { const t = $('fs-p'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); return; }
     if (k === 'vin' || k === 'sit' || k === 'ene') { studioClose(); luSubOpen(k); return; }
@@ -229,7 +235,7 @@
     const b = e.target.closest('[data-t]');
     if (!b) return;
     haptic();
-    if (['strat', 'rinn', 'fvi', 'fv', 'cst', 'sca', 'adz'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
+    if (['strat', 'rinn', 'fvi', 'fv', 'cst', 'sca', 'adz', 'dxf'].indexOf(b.dataset.t) >= 0) { stuGo(b.dataset.t); return; }
     toast(b.querySelector('b').textContent + ': in arrivo nelle prossime versioni.', 2500);
   });
   $('studio').addEventListener('click', (e) => {

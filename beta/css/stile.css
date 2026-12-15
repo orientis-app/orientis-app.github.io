@@ -2228,8 +2228,8 @@ body.tabs.shooting .panel:not(.open) { top: auto; bottom: calc(12px + env(safe-a
 /* v66: quinta voce «Studio» nella barra: attiva mentre è aperta una pagina dello Studio (Luogo allora resta spenta) */
 #tabs { padding-left: 4px; padding-right: 4px; }
 #tabs button { min-width: 0; }
-body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="punto"][aria-selected="true"] { color: var(--tx2); }
-body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="studio"] { color: var(--s-acc); }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #dxf, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="punto"][aria-selected="true"] { color: var(--tx2); }
+body:has(:is(#studio, #strat, #obb, #fvi, #cst, #sca, #adz, #dxf, #prj, #guida, #sPick, #sEd):not([hidden])) #tabs button[data-tab="studio"] { color: var(--s-acc); }
 
 /* v66: nella camera la scala dei gradi e il numero scendono di 12 px, fuori dalla fascia sfocata che iOS mette in alto */
 #tape { top: calc(16px + env(safe-area-inset-top, 0px)); }
@@ -2521,3 +2521,78 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 
 /* v91: la pastiglia fissa di Scarichi non lascia scorrere testo sfocato tra la barra di stato e se stessa */
 #sca .scSum::before { content: ""; position: absolute; left: -50vw; right: -50vw; bottom: calc(100% - 4px); height: 120px; background: var(--bg); z-index: -1; pointer-events: none; }
+
+/* v92: Disegno DXF. Telefono: una colonna che scorre, con il disegno in cima. PC (da 900 px): disegno a sinistra, comandi a destra, tutto in una schermata */
+#dxf { position: fixed; left: 0; right: 0; top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh)); z-index: 22; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx);
+  --acc: var(--s-acc); --acc-tx: var(--s-on); --tint: var(--s-tint); --pri: var(--s-acc); --pri-tx: var(--s-on); }
+#dxf[hidden], #dxf [hidden] { display: none !important; }
+#dxf .stIn { box-sizing: border-box; width: 100%; padding-left: 20px; padding-right: 20px; }
+/* tasto indietro fisso sotto la zona sfocata di iOS; la striscia piena sopra non lascia passare il disegno */
+#dxfBack { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 14px); z-index: 6; width: 100%; margin: 0; padding: 4px 0; background: var(--bg); text-align: left; }
+#dxfBack::before { content: ""; position: absolute; left: -20px; right: -20px; bottom: calc(100% - 4px); height: 120px; background: var(--bg); pointer-events: none; }
+.dxDrop { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 20px; border: 1.5px dashed var(--s-acc); border-radius: 22px; background: var(--sf); text-align: center; }
+.dxDrop svg { color: var(--s-acc); }
+.dxDrop b { font-size: 18px; }
+.dxDrop span { font-size: 14px; line-height: 1.45; color: var(--tx2); }
+.dxDrop .btP { width: 100%; max-width: 300px; }
+#dxf.drag .dxDrop { background: var(--s-tint); }
+.dxErr { border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45; background: var(--mid-bg); color: var(--mid-fg); }
+.dxWork { display: flex; flex-direction: column; gap: 12px; }
+.dxV { position: relative; height: clamp(260px, calc(var(--apph) * 0.5), 560px); border-radius: 18px; overflow: hidden; background: var(--dx-carta); }
+#dxf { --dx-carta: #FFFFFF; }
+:root[data-theme="dark"] #dxf { --dx-carta: #1C1C1E; }
+#dxfCv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#dxfCv.mov { cursor: grabbing; }
+#dxfCv:focus-visible { box-shadow: inset 0 0 0 2px var(--s-acc); }
+.dxZ { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.dxZ button { width: 44px; height: 44px; padding: 0; border: 0.5px solid var(--line); border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--sf); color: var(--tx); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+:root[data-theme="dark"] .dxZ button { background: #2C2C2E; }
+.dxRg { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--tx); pointer-events: none; }
+.dxRg i { display: block; height: 5px; border: 1.5px solid currentColor; border-top: 0; box-sizing: border-box; }
+.dxRg span { align-self: flex-start; padding: 0 4px; margin-left: -4px; border-radius: 5px; background: var(--dx-carta); }
+.dxSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#dxf .cd { padding: 14px 16px; gap: 8px; }
+.dxKv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 14px; line-height: 1.4; }
+.dxKv dt { color: var(--tx2); }
+.dxKv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+.dxKv dd i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 6px; vertical-align: -1px; box-shadow: 0 0 0 0.5px var(--tx2); }
+.dxHd { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
+.dxLk { min-height: 44px; margin: -10px 0; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--s-acc); white-space: nowrap; }
+.dxHd > div { display: flex; gap: 16px; }
+.dxP { margin: 0; font-size: 14px; line-height: 1.45; color: var(--tx2); }
+.dxP b { color: var(--tx); font-weight: 600; }
+.dxP.av { padding: 9px 12px; border-radius: 12px; background: var(--mid-bg); color: var(--mid-fg); }
+.dxP.av b { color: inherit; }
+.dxSc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dxSc button { min-height: 44px; padding: 0 4px; border: 1.5px solid transparent; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 14px; font-weight: 600; }
+.dxSc button.on { border-color: var(--s-acc); background: var(--s-tint); color: var(--s-acc); }
+.dxAl { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--tx2); }
+.dxAl input { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; font-weight: 600; text-align: right; }
+#dxf .btP { min-height: 44px; cursor: pointer; }
+.dxLv { display: flex; flex-direction: column; }
+.dxLv button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-top: 0.5px solid var(--line); background: none; font: inherit; font-size: 14px; text-align: left; color: var(--tx); }
+.dxLv button:first-child { border-top: 0; }
+.dxLv i { flex: none; width: 12px; height: 12px; border-radius: 6px; box-shadow: 0 0 0 0.5px var(--tx2); }
+.dxLv span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.dxLv em { flex: none; font-style: normal; font-size: 12.5px; color: var(--tx2); }
+.dxLv u { flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--tx3); text-decoration: none; transition: background .15s; }
+.dxLv u::after { content: ''; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; transition: transform .15s; }
+.dxLv button[aria-checked="true"] u { background: var(--s-acc); }
+.dxLv button[aria-checked="true"] u::after { transform: translateX(16px); }
+.dxLv button[aria-checked="false"] span { color: var(--tx2); }
+.dxLv button.vu { min-height: 34px; color: var(--tx2); }
+@media (hover: hover) and (pointer: fine) { #dxf button { cursor: pointer; } .dxLv button { min-height: 34px; padding: 4px 0; } .dxLv button:not(.vu):hover { background: var(--fill); } }
+@media (prefers-reduced-motion: reduce) { .dxLv u, .dxLv u::after { transition: none; } }
+#dxf.on .stS { display: none; }
+@media (min-width: 900px) {
+  #dxf.on { overflow: hidden; }
+  #dxf.on .stIn { max-width: none; height: 100%; padding-bottom: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px 18px; align-items: center; }
+  #dxf.on #dxfBack { position: static; width: auto; }
+  #dxf.on #dxfBack::before { display: none; }
+  #dxf.on .stH { font-size: 22px; }
+  #dxf.on .puBrand { display: none; }
+  #dxf.on .dxWork { grid-column: 1 / -1; align-self: stretch; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }
+  #dxf.on .dxV { height: auto; min-height: 0; }
+  #dxf.on .dxSide { overflow-y: auto; min-height: 0; padding-right: 4px; }
+  #dxf.on .dxSide > * { flex: none; }
+}
