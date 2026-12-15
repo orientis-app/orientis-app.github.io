@@ -1,4 +1,4 @@
-/* Orientis – v92: «Disegno DXF», visualizzatore di piante dal CAD (tappa 1 del progetto DXF e tratti).
+/* Orientis – v92: «Disegno DXF», visualizzatore di piante dal CAD (tappa 1 del progetto DXF e tratti). Dalla v93 i tratti stanno in dxf-tratti.js.
    Il file viene letto nel browser da dxf-lettore.js e non esce dal dispositivo. Si ricordano solo, per nome di file, la scala scelta e i livelli spenti. */
 'use strict';
 
@@ -52,6 +52,7 @@
     DX.off = new Set(d.livelli.filter((l) => m && Array.isArray(m.off) ? m.off.indexOf(l.n) >= 0 : l.spento).map((l) => l.i));
     DX.cont = new Map(); DX.pz.forEach((p) => DX.cont.set(p.l, (DX.cont.get(p.l) || 0) + 1));
     DX.gr = null;
+    trApri();
     dxRender();
     dxMisura(); dxInquadra();
     $('dxf').scrollTop = 0;
@@ -140,7 +141,7 @@
     DX.raf = 0;
     if ($('dxf').hidden || !DX.d || !DX.W) return;
     const t = dxTema();
-    if (t !== DX.tema || !DX.gr) { const cambia = DX.tema && t !== DX.tema; DX.tema = t; dxGruppi(); if (cambia) { dxSel(); dxLivelli(); } }
+    if (t !== DX.tema || !DX.gr) { const cambia = DX.tema && t !== DX.tema; DX.tema = t; dxGruppi(); if (cambia) { dxSel(); dxLivelli(); trRender(); } }
     const g = $('dxfCv').getContext('2d');
     g.setTransform(DX.dpr, 0, 0, DX.dpr, 0, 0);
     g.clearRect(0, 0, DX.W, DX.H);
@@ -156,6 +157,7 @@
     g.setLineDash([]);
     for (const p of DX.tx) if (vis(p)) dxTesto(g, p, p.col);
     // elemento toccato: alone giallo del logo e linea piena sopra
+    trDisegna(g);
     if (DX.sel) {
       const S = DX.pz.filter((p) => p.e === DX.sel.e && !DX.off.has(p.l)), acc = t === 'dark' ? '#5BAAB6' : '#1F6B78';
       [['#FFC000', 8], [acc, 2.5]].forEach((s) => { g.strokeStyle = s[0]; g.lineWidth = s[1]; g.beginPath(); S.forEach((p) => { if (p.k !== 't') dxPath(g, p); }); g.stroke(); });
@@ -225,6 +227,7 @@
     return m;
   }
   function dxTocca(px, py, dito) {
+    if (DX.modo === 't') { trTocca(px, py, dito); return; }
     const x = DX.cx + (px - DX.W / 2) / DX.k, y = DX.cy - (py - DX.H / 2) / DX.k, tol = (dito ? 18 : 7) / DX.k, M = new Map();
     DX.pz.forEach((p) => {
       if (DX.off.has(p.l) || p.bb[0] > x + tol || p.bb[2] < x - tol || p.bb[1] > y + tol || p.bb[3] < y - tol) return;
@@ -243,6 +246,7 @@
 
   /* ---------- pannelli ---------- */
   function dxSel() {
+    if (DX.modo === 't') { trCard(); return; }
     const s = DX.sel;
     let h = '<div class="dxHd"><span class="cdT">Elemento</span>' + (s ? '<button type="button" class="dxLk" data-dx="nosel">Togli</button>' : '') + '</div>';
     if (!s) h += '<p class="dxP">Tocca una linea, un testo o un simbolo: qui leggi che cos’è e su che livello sta.</p>';
@@ -271,6 +275,7 @@
       h += '<p class="dxP">È una proposta dell’app: controlla la misura e conferma.</p><button type="button" class="btP" data-dx="conf">La scala è giusta</button>';
     } else h += '<p class="dxP">Scala confermata da te e ricordata per questo file.</p>';
     $('dxfSc').innerHTML = h;
+    if (DX.d) trRender();      // le lunghezze dei tratti dipendono dalla scala
   }
   function dxLivelli() {
     const n = (l) => DX.cont.get(l.i) || 0;
@@ -298,7 +303,7 @@
     $('dxf').classList.toggle('on', on);
     $('dxfWork').hidden = !on; $('dxfVuoto').hidden = on;
     setText('dxfBackTx', NAV_NOMI[navPrev('dxf')]);
-    if (on) { DX.tema = dxTema(); dxGruppi(); dxSel(); dxScala(); dxLivelli(); dxInfo(); return; }
+    if (on) { DX.tema = dxTema(); dxGruppi(); dxSel(); dxScala(); dxLivelli(); dxInfo(); trRender(); return; }
     if (!$('dxfVuoto').innerHTML) $('dxfVuoto').innerHTML =
       '<div class="dxDrop"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + STU_IC.dxf + '"></path></svg>' +
       '<b>Scegli il tuo disegno</b><span>Serve un file che finisce in .dxf. Al computer puoi anche trascinarlo qui.</span><button type="button" class="btP" data-dx="apri">Scegli il file DXF</button></div>' +
@@ -334,7 +339,7 @@
     // se il livello dell'elemento scelto si spegne, la scelta cade
     if (DX.sel && !DX.pz.some((p) => p.e === DX.sel.e && !DX.off.has(p.l))) { DX.sel = null; dxSel(); }
     const a = document.activeElement, k = a && a.dataset ? a.dataset.dxl || a.dataset.dx : null, t = a && a.dataset && a.dataset.dxl ? 'dxl' : 'dx';
-    dxSave(); dxLivelli(); dxDraw();
+    dxSave(); dxLivelli(); trLivCambiati(); dxDraw();
     if (k) { const q = $('dxfLv').querySelector('[data-' + t + '="' + k + '"]'); if (q) q.focus({ preventScroll: true }); }
   }
   // scala libera: vale quando si lascia il campo o si preme Invio
@@ -388,7 +393,7 @@
       const M = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (M) dxSposta(M[0], M[1]); else if (e.key === '+' || e.key === '=') dxZoom(1.4); else if (e.key === '-') dxZoom(1 / 1.4); else if (e.key === '0') dxInquadra();
-      else if (e.key === 'Escape' && DX.sel) { DX.sel = null; dxSel(); dxDraw(); } else return;
+      else if (e.key === 'Escape' && (DX.sel || TR.cur)) { DX.sel = null; TR.cur = null; TR.al = false; dxSel(); trRender(); dxDraw(); } else return;
       e.preventDefault();
     });
     // trascinare il file sulla pagina (PC)

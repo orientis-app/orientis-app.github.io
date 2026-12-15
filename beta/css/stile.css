@@ -2596,3 +2596,33 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
   #dxf.on .dxSide { overflow-y: auto; min-height: 0; padding-right: 4px; }
   #dxf.on .dxSide > * { flex: none; }
 }
+
+/* v93: Tratti nel Disegno DXF */
+.dxMd { position: absolute; left: 10px; top: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 13px; background: var(--sf); border: 0.5px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+:root[data-theme="dark"] .dxMd { background: #2C2C2E; }
+.dxMd button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--tx2); }
+.dxMd button.on { background: var(--s-acc); color: var(--s-on); }
+@media (pointer: coarse) { .dxMd button { min-height: 40px; } }
+.dxNm { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); }
+.dxNm input { height: 44px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 17px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.dxSt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dxSt button { min-height: 44px; padding: 0 4px; border: 1.5px solid transparent; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.dxSt button i { flex: none; width: 9px; height: 9px; border-radius: 5px; }
+.dxSt button.on { border-color: var(--s-acc); background: var(--s-tint); color: var(--s-acc); }
+#dxf .btRow .btP, #dxf .btRow .btO { min-height: 44px; }
+#dxf .pjDel { align-self: flex-start; }
+.dxTl { display: flex; flex-direction: column; }
+.dxTl button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 4px; margin: 0 -4px; border: 0; border-top: 0.5px solid var(--line); border-radius: 0; background: none; font: inherit; text-align: left; color: var(--tx); box-sizing: content-box; }
+.dxTl button:first-child { border-top: 0; }
+.dxTl button.on { background: var(--s-tint); border-radius: 10px; }
+.dxTl i { flex: none; width: 12px; height: 12px; border-radius: 6px; }
+.dxTl span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dxTl b { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.dxTl small { font-size: 12.5px; color: var(--tx2); overflow-wrap: anywhere; }
+.dxTl em { flex: none; font-style: normal; font-size: 12px; color: var(--tx2); }
+#dxf .psCos { background: var(--bg); }
+/* telefono: prima l'elenco dei tratti, poi il disegno, poi le altre schede */
+@media (max-width: 899px) {
+  #dxf .dxSide { display: contents; }
+  #dxfTr { order: 0; } #dxfV { order: 1; } #dxfSel { order: 2; } #dxfSc { order: 3; } #dxfLv { order: 4; } #dxfInfo { order: 5; }
+}
