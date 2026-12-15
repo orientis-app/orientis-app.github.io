@@ -26,6 +26,46 @@
     ['p100', 'Pozzetto a terra DN 100', [2.0, 1.2, '-', 1.3]]];
   const SC_SIS = [['I', 'Diramazioni riempite al 50%. Pratica tedesca, svizzera e austriaca'], ['II', 'Diramazioni di piccolo diametro riempite al 70%. Pratica scandinava'],
     ['III', 'Diramazioni a piena sezione. Pratica britannica'], ['IV', 'Colonne separate per acque nere (WC, orinatoi) e grigie (il resto). Pratica francese']];
+  /* ---------- v90: vademecum dei sistemi di scarico I-IV (UNI EN 12056-2) ----------
+     Descrizioni dalla presentazione per l'Ordine degli Ingegneri di Napoli e dalle fonti già usate dall'app; per le prassi dei Paesi vale quanto scritto in SC_SIS. Da riscontrare sulla norma e sui suoi allegati nazionali. */
+  function scSchema(i) {   // piccoli schemi a linee: colonna, diramazioni, apparecchi
+    const c = 'currentColor', f = 'rgba(31,107,122,.35)';
+    const st = (x, y1, y2, w) => '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+    const br = (x, y, len, w, fill) => (fill ? '<rect x="' + (x - len) + '" y="' + (y - w / 2) + '" width="' + len + '" height="' + w + '" fill="' + f + '" stroke="' + c + '" stroke-width="1.4"/>' : '<rect x="' + (x - len) + '" y="' + (y - w / 2) + '" width="' + len + '" height="' + w + '" fill="none" stroke="' + c + '" stroke-width="1.4"/>');
+    const app = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + c + '"/>';
+    let s = '<svg viewBox="0 0 300 130" width="100%" role="img" aria-label="Schema del sistema ' + SC_SIS[i][0] + '" style="max-width:340px;color:#244">';
+    if (i === 3) {
+      s += st(70, 14, 116, 7) + st(190, 14, 116, 7);
+      s += br(70, 40, 44, 7, true) + app(24, 40) + br(70, 80, 44, 7, true) + app(24, 80);
+      s += br(190, 40, 44, 7, true) + app(144, 40) + br(190, 80, 44, 7, true) + app(144, 80);
+      s += '<text x="70" y="127" font-size="11" text-anchor="middle" fill="' + c + '">acque nere</text><text x="190" y="127" font-size="11" text-anchor="middle" fill="' + c + '">acque grigie</text>';
+      s += '<text x="26" y="30" font-size="9" fill="' + c + '">WC</text><text x="146" y="30" font-size="9" fill="' + c + '">lavabo</text>';
+    } else {
+      const w = i === 1 ? 4 : 7;
+      s += st(140, 14, 116, 7);
+      s += br(140, 44, 70, w, i === 2) + app(66, 44) + br(140, 88, 70, w, i === 2) + app(66, 88);
+      s += '<line x1="146" y1="14" x2="146" y2="6" stroke="' + c + '" stroke-width="2"/>';
+      if (i === 2) s += '<line x1="90" y1="44" x2="90" y2="22" stroke="' + c + '" stroke-width="1.6" stroke-dasharray="3 2"/><line x1="90" y1="88" x2="90" y2="66" stroke="' + c + '" stroke-width="1.6" stroke-dasharray="3 2"/><text x="94" y="30" font-size="9" fill="' + c + '">sfiato</text>';
+      s += '<text x="150" y="127" font-size="10" text-anchor="middle" fill="' + c + '">' + (i === 0 ? 'tubo a metà, riempito al 50%' : i === 1 ? 'tubo sottile, riempito al 70%' : 'tubo pieno, con sfiato') + '</text>';
+    }
+    return s + '</svg>';
+  }
+  function scVadem() {
+    const T = [
+      ['Il sistema normale in Italia', 'Una colonna sola, con le diramazioni (i tubi dei bagni) che scorrono a metà, riempite al 50% circa. È quello che trovi nei calcoli italiani consultati. Nella norma è associato alla pratica tedesca, svizzera e austriaca.', 'Quando: progetto ordinario in Italia, salvo richieste diverse del capitolato o del committente.', 'Nell’app: completo (diramazioni con e senza ventilazione, colonne, collettori).'],
+      ['Piccolo diametro, caso particolare', 'Una colonna sola, con diramazioni sottili, riempite al 70%. Nella norma è associato alla pratica scandinava.', 'Quando: solo se un capitolato, un costruttore o la norma di un altro Paese lo prescrive. In Italia è raro.', 'Nell’app: diramazioni e colonne con ventilazione primaria o secondaria; la parte ventilata viene da un solo manuale: da riscontrare.'],
+      ['Diramazioni a piena sezione, caso particolare', 'Una colonna sola, con diramazioni che lavorano piene d’acqua e hanno un proprio sfiato. Nella norma è associato alla pratica britannica.', 'Quando: progetti su norme britanniche o richiesta esplicita del committente. In Italia è raro.', 'Nell’app: solo apparecchi, colonna con ventilazione primaria e collettore. Mancano le tabelle delle diramazioni e delle ventilazioni: servono dal testo della norma.'],
+      ['Colonne separate, caso particolare', 'Due reti: una per le acque nere (WC e orinatoi) e una per quelle grigie (lavabi, docce e il resto). Nella norma è associato alla pratica francese.', 'Quando: richiesta di capitolato o del committente, per esempio per recuperare le acque grigie. In Italia è raro.', 'Nell’app: solo apparecchi, colonna con ventilazione primaria e collettore. Mancano le tabelle delle diramazioni e delle ventilazioni.']];
+    let h = '<details class="psCos" data-k="vadem"><summary>Vademecum: i quattro sistemi di scarico</summary><div>' +
+      '<p>Un «sistema» è il modo in cui la norma immagina i tubi di scarico: quanto sono pieni, se hanno un tubo di aria e se acque nere e grigie vanno insieme. I Paesi europei ne usano uno diverso. Il calcolo dipende dal sistema, perché cambiano le tabelle.</p>';
+    T.forEach((t, i) => {
+      h += '<details class="psCos" data-k="vad' + i + '"><summary>Sistema ' + SC_SIS[i][0] + ' · ' + t[0] + '</summary><div>' + scSchema(i) + '<p>' + t[1] + '</p><p>' + t[2] + '</p><p>' + t[3] + '</p></div></details>';
+    });
+    h += '<p><b>Come scegliere.</b></p><p>1. Progetto in Italia senza indicazioni diverse: <b>sistema I</b>.</p><p>2. Il capitolato, il committente o un costruttore indica una norma o una pratica straniera: usa il sistema di quel Paese (II scandinavo, III britannico, IV francese).</p>' +
+      '<p>3. Vuoi separare acque nere e grigie, per esempio per riuso: è un uso possibile del sistema IV, ma non è un obbligo della norma. Controlla il regolamento locale.</p>' +
+      '<p class="sNota">Le descrizioni vengono dalla presentazione della norma per l’Ordine degli Ingegneri di Napoli e dalle altre fonti già usate dall’app. Il modo in cui ogni Paese usa un sistema sta negli allegati nazionali della norma, che non ho potuto leggere: <b>da riscontrare sulla norma UNI EN 12056-2</b>.</p></div></details>';
+    return h;
+  }
   const SC_K = [[0.5, 'Intermittente', 'Abitazioni, locande, uffici'], [0.7, 'Frequente', 'Ospedali, scuole, ristoranti, alberghi'],
     [1.0, 'Molto frequente', 'Bagni e docce aperti al pubblico'], [1.2, 'Speciale', 'Laboratori']];
   // diramazioni senza ventilazione: [Qmax l/s, DN, vincolo]; nowc = senza WC, wc2 = massimo due WC, wc1 = massimo un WC
@@ -249,7 +289,7 @@
       (pk.dn ? '' : '<p class="sNota">' + pk.no.charAt(0).toUpperCase() + pk.no.slice(1) + ': vedi «Diametro» più sotto.</p>')) + '</div>';
     // impostazioni comuni
     h += '<h3>Sistema e uso</h3><div class="sCard"><div class="stCasi scSis" role="group" aria-label="Sistema">' + SC_SIS.map((s, i) => '<button type="button" data-scs="' + i + '"' + (i === SC.sis ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Sistema ' + s[0] + '</button>').join('') + '</div>' +
-      '<p class="sNota">' + SC_SIS[SC.sis][1] + '. Gli esempi italiani consultati usano il sistema I.</p>' +
+      '<p class="sNota">' + SC_SIS[SC.sis][1] + '. Gli esempi italiani consultati usano il sistema I.</p>' + scVadem() +
       '<div class="scK">' + SC_K.map((k) => '<button type="button" data-sck="' + k[0] + '"' + (k[0] === SC.k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><b>K ' + scN(k[0], 1) + ' · ' + k[1] + '</b><span>' + k[2] + '</span></button>').join('') + '</div>' +
       '<p class="sNota">K tiene conto che gli apparecchi non scaricano tutti insieme.</p></div>';
     // apparecchi
@@ -436,6 +476,7 @@
       h += '<div class="gdOpts">' + [[0.5, 'Casa, ufficio o locanda', 'Gli apparecchi si usano ogni tanto · K 0,5'], [0.7, 'Ospedale, scuola, ristorante o albergo', 'Si usano spesso · K 0,7'],
         [1.0, 'Bagni e docce aperti al pubblico', 'Si usano di continuo · K 1,0'], [1.2, 'Laboratorio', 'Uso speciale · K 1,2']].map((x) => psOpt('data-sck="' + x[0] + '"', x[1], x[2], x[0] === SC.k)).join('') + '</div>';
       h += psCos('k', 'Cos’è K?', 'Non tutti gli apparecchi scaricano insieme: è difficile che in una casa si tirino tutti gli sciacquoni nello stesso secondo. K tiene conto di questo. Più l’edificio è usato, più K è alto e più il tubo viene grande.');
+      h += scVadem();
       h += '<details class="psCos" data-k="sis"><summary>Sistema di scarico: ' + SC_SIS[SC.sis][0] + ' · cambialo solo se sai che serve</summary><div>' +
         '<div class="stCasi scSis" role="group" aria-label="Sistema">' + SC_SIS.map((x, i) => '<button type="button" data-scs="' + i + '"' + (i === SC.sis ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Sistema ' + x[0] + '</button>').join('') + '</div>' +
         '<p>' + SC_SIS[SC.sis][1] + '.</p><p>Il sistema dice come sono pensati i tubi in ogni Paese. Gli esempi italiani consultati usano il sistema I.</p></div></details>';
