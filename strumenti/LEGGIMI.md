@@ -45,3 +45,5 @@
 - `dati/declinazione.js`: declinazione magnetica WMM2025. `dati/norme.js`: tabelle di norme di «Sito ed Energia» (sismica, zone climatiche, neve e vento NTC 2018, trasmittanze DM 28/10/2025, link alle fonti, indicatori del Clima futuro). Entrambi si leggono da `window.ORI_DATI`, caricati prima del codice principale.
 - Per i confronti di schermate prima/dopo: la finta fotocamera di Chromium ha una "fetta" chiara animata a tempo, quindi cambia da un'esecuzione all'altra; contano solo le differenze nel resto dell'immagine.
 - I test non cambiano: servono ancora gli stessi comandi, con MapLibre 4.7.1 (`npm install maplibre-gl@4.7.1`). Se un test fallisce con «Address already in use», c'è un altro test ancora acceso: chiuderlo e ripetere.
+
+- `test_v96.py`: prova gli scarichi nel Disegno DXF (rete «Scarico», colonna e uscita, DU, DN, limiti delle diramazioni, sistema II, ventilate, riapertura) su PC e telefono. Uso: `python3 strumenti/test_v96.py . <cartella>`. `esempio_bagno.py` dalla v96 mette anche il simbolo COLONNA.

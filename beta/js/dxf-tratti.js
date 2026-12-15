@@ -63,6 +63,8 @@
   }
   function trLen(L) { const m = L * DX.scala; return (DX.conf ? '' : '≈ ') + (m >= 1 ? m.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m' : dxMis(m)); }
   const trLiv = (nome) => DX.d.livelli.find((l) => l.n === nome);
+  // v96: misura del tubo calcolato, per l'etichetta e l'elenco: Ø interno nell'adduzione, DN negli scarichi
+  function trMis(r) { const a = r && r.a; if (!a) return ''; if (a.sd && a.sd.dn) return ' · DN ' + a.sd.dn; return a.di ? ' · Ø ' + adN(a.di, a.di % 1 ? 1 : 0) : ''; }
   function trColLv(nome) { const l = trLiv(nome); return l ? dxCol(l.c, l.rgb) : 'transparent'; }
   function trColSt(st) { const s = dxTema() === 'dark'; return st === 'calc' ? (s ? '#45B07C' : '#36704F') : st === 'riv' ? (s ? '#FF9B85' : '#C2412D') : (s ? '#5BAAB6' : '#1F6B78'); }
 
@@ -151,7 +153,7 @@
       if (t.Lp * DX.k < 46) return;
       let s = 0; const h = t.Lp / 2; let m = t.pt[0];
       for (let i = 1; i < t.pt.length; i++) { const a = t.pt[i - 1], b = t.pt[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s + l >= h) { const u = l ? (h - s) / l : 0; m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; break; } s += l; }
-      const r = CA.tt.get(t.id), n = r && r.ok && r.a.di ? t.n + ' · Ø ' + adN(r.a.di, r.a.di % 1 ? 1 : 0) : t.n;
+      const r = CA.tt.get(t.id), n = r && r.ok ? t.n + trMis(r) : t.n;
       const X = dxX(m[0]), Y = dxY(m[1]), w = g.measureText(n).width + 12;
       if (X < -w || X > DX.W + w || Y < -20 || Y > DX.H + 20) return;
       g.fillStyle = trColSt(t.st); g.beginPath(); if (g.roundRect) g.roundRect(X - w / 2, Y - 9, w, 18, 9); else g.rect(X - w / 2, Y - 9, w, 18); g.fill();
@@ -196,7 +198,7 @@
     if (!L.length) h += '<p class="dxP">Nessun tratto ancora. Sul disegno scegli <b>Tratti</b> e tocca un tubo.</p>';
     else {
       h += '<p class="dxP">' + n('fare') + ' da fare · ' + n('calc') + (n('calc') === 1 ? ' calcolato' : ' calcolati') + ' · ' + n('riv') + ' da rivedere</p><div class="dxTl">' +
-        L.map((t) => '<button type="button" data-tri="' + t.id + '"' + (TR.cur && TR.cur.t === t ? ' class="on"' : '') + '><i style="background:' + trColSt(t.st) + '" aria-hidden="true"></i><span><b>' + psE(t.n) + '</b><small>' + psE(t.key.split('\u0001')[0]) + ' · ' + trLen(t.L) + ' · curve ' + t.curve.length + (function () { const r = CA.tt.get(t.id); return r && r.ok && r.a.di ? ' · Ø ' + adN(r.a.di, r.a.di % 1 ? 1 : 0) + ' mm' : ''; })() + '</small></span><em>' + TR_ST[t.st] + '</em></button>').join('') + '</div>';
+        L.map((t) => '<button type="button" data-tri="' + t.id + '"' + (TR.cur && TR.cur.t === t ? ' class="on"' : '') + '><i style="background:' + trColSt(t.st) + '" aria-hidden="true"></i><span><b>' + psE(t.n) + '</b><small>' + psE(t.key.split('\u0001')[0]) + ' · ' + trLen(t.L) + ' · curve ' + t.curve.length + (function () { const r = CA.tt.get(t.id); return r && r.ok ? trMis(r) + (r.a && r.a.di ? ' mm' : '') : ''; })() + '</small></span><em>' + TR_ST[t.st] + '</em></button>').join('') + '</div>';
     }
     h += psCos('trcome', 'Come conto curve e T?', '<p>Una <b>curva</b> è un cambio di direzione di più di 5°, oppure un arco. Tra 35° e 55° la chiamo «a 45°», tra 80° e 100° «a 90°»; le altre le scrivo con i gradi.</p>' +
       '<p>Una <b>T</b> è un punto dove si incontrano tre o più tubi dello <b>stesso livello e dello stesso tipo di linea</b>. Due estremità più vicine di 1 cm le considero unite.</p>' +

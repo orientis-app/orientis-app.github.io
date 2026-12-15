@@ -1,6 +1,6 @@
 """Crea un piccolo DXF di prova (bagno 4 x 3 m, 1 unità = 1 m): acqua fredda e calda su livelli diversi, scarichi tratteggiati, apparecchi come blocchi.
-Dalla v94 il bollitore è un simbolo (blocco) e riceve l'acqua fredda da una T; con completo=False si ha il bagno della v93.
-Uso: python3 esempio_bagno.py <file.dxf>   (serve ezdxf). Lo usano test_v93.py e test_v94.py."""
+Dalla v94 il bollitore è un simbolo (blocco) e riceve l'acqua fredda da una T; dalla v96 anche la colonna di scarico è un simbolo; con completo=False si ha il bagno della v93.
+Uso: python3 esempio_bagno.py <file.dxf>   (serve ezdxf). Lo usano test_v93.py, test_v94.py e test_v96.py."""
 import ezdxf, sys
 def crea(path, completo=True):
     d = ezdxf.new('R2000'); d.units = 6
@@ -13,6 +13,7 @@ def crea(path, completo=True):
     blk('WC', [(-.2, -.35), (.2, -.35), (.2, .35), (-.2, .35)], lambda b: b.add_circle((0, .05), .15))
     blk('DOCCIA', [(-.45, -.45), (.45, -.45), (.45, .45), (-.45, .45)], lambda b: (b.add_line((-.45, -.45), (.45, .45)), b.add_circle((0, 0), .05)))
     blk('BOLLITORE', [(-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1)], lambda b: b.add_circle((0, 0), .1))
+    blk('COLONNA', [(-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08)], lambda b: b.add_circle((0, 0), .08))
     blk('CONTATORE', [(-.06, -.06), (.06, -.06), (.06, .06), (-.06, .06)], lambda b: b.add_line((-.06, -.06), (.06, .06)))
     m = d.modelspace(); L = lambda n: {'layer': n}
     m.add_lwpolyline([(0, 0), (4, 0), (4, 3), (0, 3)], close=True, dxfattribs={'layer': 'muri', 'const_width': .1})
@@ -39,7 +40,8 @@ def crea(path, completo=True):
     sc = {'layer': 'scarichi', 'linetype': 'TRATTEGGIO'}
     for pts in ([(1.0, 2.7), (1.0, 2.2), (3.8, 2.2)], [(2.2, 2.65), (2.2, 2.2)], [(3.45, .55), (3.45, 1.2), (3.8, 1.55), (3.8, 2.2)], [(3.8, 2.2), (3.8, 2.9)]):
         m.add_lwpolyline(pts, dxfattribs=sc)
-    m.add_circle((3.8, 2.9), .08, dxfattribs=L('scarichi'))
+    if completo: m.add_blockref('COLONNA', (3.8, 2.9), dxfattribs=L('apparecchi'))   # v96: la colonna è un simbolo
+    else: m.add_circle((3.8, 2.9), .08, dxfattribs=L('scarichi'))
     m.add_text('colonna', height=.08, dxfattribs=L('testi')).set_placement((3.45, 2.75))
     m.add_text('Bagno di prova - 1 unita = 1 m', height=.15, dxfattribs=L('testi')).set_placement((0, -.4))
     d.saveas(path)

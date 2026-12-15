@@ -2659,4 +2659,6 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 .caSt .scRw:last-child { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .caSw u::after { transition: none; } }
 
-/* v95: fascia sfocata di iOS (circa 97 pt dall'alto, da riscontrare su pagina chiara): titoli, pastiglie e tasti fissi stanno sotto 104 pt; --zs = margine sicuro + 42 px (solo su iPhone). Nel testo che scorre e nella mappa si può entrare nella fascia. */
+/* v95: fascia sfocata di iOS (circa 97 pt dall'alto, da riscontrare su pagina chiara): titoli, pastiglie e tasti fissi stanno sotto 104 pt; --zs = margine sicuro + 42 px (solo su iPhone). Nel testo che scorre e nella mappa si può entrare nella fascia. *//* v96: scarichi nel Disegno DXF */
+.dxSc.caR4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dxSc.caR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

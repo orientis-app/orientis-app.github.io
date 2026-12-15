@@ -13,15 +13,16 @@
   const CA = { blk: {}, R: new Map(), tt: new Map(), keys: [] };
   try { const o = JSON.parse(localStorage.getItem('orientis.dxfBlocchi') || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) CA.blk = o; } catch (e) {}
   function caSalvaBlk() { try { localStorage.setItem('orientis.dxfBlocchi', JSON.stringify(CA.blk)); } catch (e) { toast('Non riesco a salvare i simboli in questo browser.', 3000); } }
-  const CA_SPEC = [['ing', 'Ingresso dell’acqua (contatore)'], ['acs', 'Bollitore o produttore di acqua calda'], ['no', 'Non è un apparecchio']];
+  const CA_SPEC = [['ing', 'Ingresso dell’acqua (contatore)'], ['acs', 'Bollitore o produttore di acqua calda'], ['col', 'Colonna di scarico'], ['usc', 'Uscita dello scarico (pozzetto, fognatura)'], ['no', 'Non è un apparecchio']];
   // coefficienti ξ (Caleffi, Quaderno 1, tab. 1a) per fascia di diametro interno: 8-16, 18-28, 30-54, oltre 54 mm
   const CA_X90 = { s: [2, 1.5, 1, 0.8], n: [1.5, 1, 0.5, 0.4], l: [1, 0.5, 0.3, 0.3] };
   const CA_XU = { s: [2.5, 2, 1.5, 1], n: [2, 1.5, 0.8, 0.5], l: [1.5, 0.8, 0.4, 0.4] };
   const CA_C90 = [['s', 'Stretta', 'r/d 1,5'], ['n', 'Normale', 'r/d 2,5'], ['l', 'Larga', 'r/d oltre 3,5']];
-  const CA_RU = [['af', 'Acqua fredda'], ['ac', 'Acqua calda'], ['no', 'Altro']];
+  const CA_RU = [['af', 'Acqua fredda'], ['ac', 'Acqua calda'], ['sc', 'Scarico'], ['no', 'Altro']];
   function caImp(key) {
     const o = (TR.imp && TR.imp[key]) || {};
-    return { r: o.r === 'af' || o.r === 'ac' || o.r === 'no' ? o.r : '', c: CA_X90[o.c] ? o.c : 'n', x: typeof o.x === 'number' && o.x >= 0 && o.x <= 20 ? o.x : null, l: o.l ? 1 : 0 };
+    return { r: ['af', 'ac', 'sc', 'no'].includes(o.r) ? o.r : '', c: CA_X90[o.c] ? o.c : 'n', x: typeof o.x === 'number' && o.x >= 0 && o.x <= 20 ? o.x : null, l: o.l ? 1 : 0,
+      v: o.v ? 1 : 0, i: typeof o.i === 'number' && o.i >= 0.5 && o.i <= 5 ? o.i : 1, h: o.h === 0.7 ? 0.7 : 0.5 };   // v95b: v ventilata, i pendenza cm/m, h riempimento (scarichi)
   }
   function caSetImp(key, v) { TR.imp[key] = Object.assign(caImp(key), v); trSalva(); }
   const caRow = (k) => AD_ED[AD.ed][1].find((a) => a[0] === k);
@@ -29,20 +30,22 @@
     const s = CA_SPEC.find((x) => x[0] === k); if (s) return s[1];
     const r = caRow(k) || AD_UA.concat(AD_UC).find((a) => a[0] === k); return r ? r[1] : k;
   }
-  const caAdn = (k) => k === 'ing' || k === 'acs';
+  const caAdn = (k) => k === 'ing' || k === 'acs' || k === 'col' || k === 'usc';
 
   /* ---------- la rete vista dall'ingresso ---------- */
   function caTopo(key) {
-    const R = trRete(key), N = R.N, E = R.E, ruolo = caImp(key).r, srcK = ruolo === 'af' ? 'ing' : 'acs';
+    const R = trRete(key), N = R.N, E = R.E, ruolo = caImp(key).r, srcK = ruolo === 'af' ? 'ing' : 'acs', sc = ruolo === 'sc';
+    // v96: negli scarichi la rete si visita dalla colonna o dall'uscita; il tipo di scarico dell'apparecchio sta in SD.blk
+    const isSrc = (b) => sc ? CA.blk[b] === 'col' || CA.blk[b] === 'usc' : CA.blk[b] === srcK, kOf = (b) => sc ? SD.blk[b] : CA.blk[b];
     const T = { key: key, ruolo: ruolo, R: R, err: [], av: [], tr: [], eTr: new Map(), src: null, app: [], stop: false, imp: caImp(key) };
     const ferma = (m) => { T.err.push(m); T.stop = true; return T; };
     if (!E.length) return ferma('Su questa rete non trovo tubi.');
     const fine = N.map((n, i) => n.E.length === 1 ? trFine(R, i) : null), S = [], senza = new Set();
-    fine.forEach((f, i) => { if (!f || f.k !== 'app') return; const k = CA.blk[f.b]; if (!k) senza.add(f.b); else if (k === srcK) S.push(i); });
-    if (senza.size) T.err.push('Associa ' + (senza.size === 1 ? 'il simbolo ' : 'i simboli ') + Array.from(senza).map((b) => '«' + b + '»').join(', ') + ' qui sotto, in «Simboli del disegno».');
-    if (!S.length) return ferma(ruolo === 'af' ? 'Manca l’ingresso: associa il simbolo del contatore a «Ingresso dell’acqua».' : 'Manca il bollitore: associa il suo simbolo a «Bollitore o produttore di acqua calda».');
-    if (S.length > 1) return ferma('Su questa rete ci sono ' + S.length + ' punti di partenza (' + (ruolo === 'af' ? 'ingressi' : 'bollitori') + '): per ora l’app ne calcola uno per rete.');
-    const s = S[0]; T.src = { nd: s, e: fine[s].e, b: fine[s].b };
+    fine.forEach((f, i) => { if (!f || f.k !== 'app') return; if (isSrc(f.b)) S.push(i); else if (!kOf(f.b)) senza.add(f.b); });
+    if (senza.size) T.err.push('Associa ' + (senza.size === 1 ? 'il simbolo ' : 'i simboli ') + Array.from(senza).map((b) => '«' + b + '»').join(', ') + ' qui sotto, in «' + (sc ? 'Scarico di ogni simbolo' : 'Simboli del disegno') + '».');
+    if (!S.length) return ferma(sc ? 'Manca la fine dello scarico: associa il simbolo della colonna a «Colonna di scarico» o quello del pozzetto a «Uscita dello scarico».' : ruolo === 'af' ? 'Manca l’ingresso: associa il simbolo del contatore a «Ingresso dell’acqua».' : 'Manca il bollitore: associa il suo simbolo a «Bollitore o produttore di acqua calda».');
+    if (S.length > 1) return ferma(sc ? 'Su questa rete ci sono ' + S.length + ' colonne o uscite: per ora l’app ne calcola una per rete. Disegna gli altri scarichi su un altro livello o tipo di linea.' : 'Su questa rete ci sono ' + S.length + ' punti di partenza (' + (ruolo === 'af' ? 'ingressi' : 'bollitori') + '): per ora l’app ne calcola uno per rete.');
+    const s = S[0]; T.src = { nd: s, e: fine[s].e, b: fine[s].b, k: CA.blk[fine[s].b] };
     // visita dall'ingresso
     const dep = new Array(N.length).fill(-1), vis = new Set(), coda = [s]; dep[s] = 0;
     while (coda.length) {
@@ -51,7 +54,7 @@
     }
     const nn = dep.filter((d) => d >= 0).length;
     if (vis.size > nn - 1) return ferma('La rete fa un anello: non so in che verso scorre l’acqua. Per ora l’app calcola solo reti ad albero.');
-    if (vis.size < E.length) T.av.push('Una parte dei tubi di questa rete non è collegata all’ingresso: quella non la calcolo.');
+    if (vis.size < E.length) T.av.push('Una parte dei tubi di questa rete non è collegata ' + (sc ? 'alla colonna o all’uscita' : 'all’ingresso') + ': quella non la calcolo.');
     T.dep = dep;
     vis.forEach((ei) => {
       if (T.eTr.has(ei)) return;
@@ -66,7 +69,7 @@
     const giu = (t) => {
       if (t.apps) return t.apps;
       let A = []; const f = fine[t.d];
-      if (f && f.k === 'app') { const k = CA.blk[f.b]; if (k && k !== 'no' && k !== srcK && !(ruolo === 'ac' && k === 'ing')) A.push({ e: f.e, b: f.b, k: k, nd: t.d }); }
+      if (f && f.k === 'app') { const k = kOf(f.b); if (sc ? k && k !== 'no' && !isSrc(f.b) : k && k !== 'no' && k !== srcK && k !== 'col' && k !== 'usc' && !(ruolo === 'ac' && k === 'ing')) A.push({ e: f.e, b: f.b, k: k, nd: t.d }); }
       else if (f && f.k === 'lib') lib++;
       (daNodo.get(t.d) || []).forEach((c) => { A = A.concat(giu(c)); });
       return (t.apps = A);
@@ -74,7 +77,7 @@
     T.tr.forEach((t) => { t.su = T.tr.find((p) => p.d === t.u) || null; t.fine = fine[t.d]; });
     T.tr.forEach(giu);
     (daNodo.get(s) || []).forEach((t) => { T.app = T.app.concat(t.apps); });
-    if (lib) T.av.push(lib === 1 ? 'Un tubo finisce senza apparecchio (estremo libero): lo considero chiuso.' : lib + ' tubi finiscono senza apparecchio (estremi liberi): li considero chiusi.');
+    if (lib) T.av.push(lib === 1 ? 'Un tubo finisce senza apparecchio (estremo libero): ' + (sc ? 'non gli do portata.' : 'lo considero chiuso.') : lib + ' tubi finiscono senza apparecchio (estremi liberi): ' + (sc ? 'non gli do portata.' : 'li considero chiusi.'));
     return T;
   }
 
@@ -187,13 +190,14 @@
   function caCalcola() {
     CA.R = new Map(); CA.tt = new Map();
     if (!DX.d) return;
-    const keys = Array.from(new Set(TR.lista.map((t) => t.key))).filter((k) => { const r = caImp(k).r; return (r === 'af' || r === 'ac') && trLiv(k.split('\u0001')[0]); });
+    const keys = Array.from(new Set(TR.lista.map((t) => t.key))).filter((k) => { const r = caImp(k).r; return (r === 'af' || r === 'ac' || r === 'sc') && trLiv(k.split('\u0001')[0]); });
     const T = keys.map(caTopo);
     T.forEach((x) => CA.R.set(x.key, x));
     const H = new Map();
     T.forEach((x) => { if (x.ruolo === 'ac' && x.src) H.set(x.src.e, (H.get(x.src.e) || []).concat(x.app)); });
-    T.forEach((x) => { if (x.stop) return; x.tr.forEach((t) => { const r = caPortata(x, t, H); t.err = r.err; delete r.err; Object.assign(t, r); }); });
+    T.forEach((x) => { if (x.stop || x.ruolo === 'sc') return; x.tr.forEach((t) => { const r = caPortata(x, t, H); t.err = r.err; delete r.err; Object.assign(t, r); }); });
     T.filter((x) => x.ruolo === 'af').concat(T.filter((x) => x.ruolo === 'ac')).forEach((x) => caPressione(x, T));
+    T.filter((x) => x.ruolo === 'sc').forEach(sdCalc);
     T.forEach((x) => { if (!DX.conf) x.err.unshift('Conferma la scala: senza le misure vere le lunghezze non valgono.'); x.ok = !x.err.length; });
     let cambio = false;
     TR.lista.forEach((t) => {
@@ -212,7 +216,7 @@
     if (x.tr.length) {
       if (ei === undefined) { const m = [(pt[0][0] + pt[1][0]) / 2, (pt[0][1] + pt[1][1]) / 2], f = x.R.trova(m[0], m[1], trTol() * 2); ei = f ? f[0] : -1; }
       const i = x.eTr.get(ei); a = i === undefined ? null : x.tr[i];
-      if (!a && !x.stop) err.push('Questo tratto non è collegato all’ingresso della rete.');
+      if (!a && !x.stop) err.push('Questo tratto non è collegato ' + (x.ruolo === 'sc' ? 'alla colonna o all’uscita' : 'all’ingresso') + ' della rete.');
     }
     if (tin) err.push('Il tratto passa da ' + (tin === 1 ? 'una T' : tin + ' T') + ': dividilo lì, perché dopo la T cambia la portata.');
     if (a && a.err) a.err.forEach((m) => err.push(m));
@@ -222,6 +226,7 @@
   /* ---------- scheda del tratto (dentro la scheda di dxf-tratti.js) ---------- */
   const caKpa = (v) => adN(v, v < 10 ? 1 : 0) + ' kPa';
   function caScheda(r) {
+    if (r.x.ruolo === 'sc') return sdScheda(r);
     const a = r.a, x = r.x, R = [];
     let h = '';
     if (a && a.q > 0 && a.v !== undefined) {
@@ -244,14 +249,15 @@
   function caRender() {
     const el = $('dxfCa'); if (!el || !DX.d) return;
     const keys = CA.keys = Array.from(new Set(TR.lista.map((t) => t.key)));
-    let h = '<div class="dxHd"><span class="cdT">Calcolo dell’adduzione</span></div>';
-    if (!keys.length) { el.innerHTML = h + '<p class="dxP">Salva almeno un tratto. Poi qui dici di che rete è, associ i simboli del disegno agli apparecchi e l’app calcola portate, diametri e pressioni da sola.</p>'; return; }
+    let h = '<div class="dxHd"><span class="cdT">Calcolo di adduzione e scarichi</span></div>';
+    if (!keys.length) { el.innerHTML = h + '<p class="dxP">Salva almeno un tratto. Poi qui dici di che rete è (acqua fredda, acqua calda o scarico), associ i simboli del disegno agli apparecchi e l’app calcola portate e diametri da sola.</p>'; return; }
     keys.forEach((k, i) => {
       const lv = k.split('\u0001')[0], lt = k.split('\u0001')[1], im = caImp(k), x = CA.R.get(k);
       h += '<div class="caRt"><p class="caN"><i style="background:' + trColLv(lv) + '"></i><b>' + psE(lv) + '</b>' + (lt ? '<span> · tratteggiata</span>' : '') + '</p>' +
-        '<div class="dxSc caR3">' + CA_RU.map((r) => '<button type="button" data-car="' + i + '" data-v="' + r[0] + '"' + (im.r === r[0] ? ' class="on"' : '') + ' aria-pressed="' + (im.r === r[0]) + '">' + r[1] + '</button>').join('') + '</div>';
-      if (!im.r) h += '<p class="dxP">Di che acqua è questa rete? Finché non lo dici, lo stato dei suoi tratti lo segni tu.</p>';
-      else if (im.r === 'no') h += '<p class="dxP">Rete non di adduzione: i suoi tratti non si calcolano qui e lo stato lo segni tu.</p>';
+        '<div class="dxSc caR4">' + CA_RU.map((r) => '<button type="button" data-car="' + i + '" data-v="' + r[0] + '"' + (im.r === r[0] ? ' class="on"' : '') + ' aria-pressed="' + (im.r === r[0]) + '">' + r[1] + '</button>').join('') + '</div>';
+      if (!im.r) h += '<p class="dxP">Che rete è? Finché non lo dici, lo stato dei suoi tratti lo segni tu.</p>';
+      else if (im.r === 'no') h += '<p class="dxP">Rete né di adduzione né di scarico: i suoi tratti non si calcolano qui e lo stato lo segni tu.</p>';
+      else if (im.r === 'sc') h += sdRete(i, k, im, x);
       else {
         const curve = x ? x.tr.reduce((s, t) => s.concat(t.a.curve), []) : [], non90 = curve.filter((d) => { const c = DXFR.classe(d); return c !== 90 && c !== 180; }), n45 = non90.filter((d) => DXFR.classe(d) === 45).length;
         h += '<p class="dxP"><b>Curve a 90°</b> del raccordo che usi</p><div class="dxSc caR3">' + CA_C90.map((c) => '<button type="button" data-cac="' + i + '" data-v="' + c[0] + '"' + (im.c === c[0] ? ' class="on"' : '') + ' aria-pressed="' + (im.c === c[0]) + '">' + c[1] + '<small>' + c[2] + '</small></button>').join('') + '</div>';
@@ -281,9 +287,11 @@
         '<optgroup label="Apparecchi (' + AD_ED[AD.ed][0].toLowerCase() + ')">' + L.map((a) => '<option value="' + a[0] + '"' + (v === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') +
         (fuori ? '<option value="' + v + '" selected>' + psE(caNome(v)) + ' (non per questo edificio)</option>' : '') + '</optgroup></select></label>';
     }).join('') + '</div>';
+    const conSc = keys.some((k) => caImp(k).r === 'sc');
+    if (conSc) h += sdSimboli(nomiB, B);
     // dati comuni
     const P = AD_P;
-    h += '<p class="psSub caSub">Dati comuni</p><div class="caBl">' +
+    h += '<p class="psSub caSub">Dati comuni' + (conSc ? ' per l’adduzione' : '') + '</p><div class="caBl">' +
       '<label><span><b>Edificio</b></span><select id="caEd">' + Object.keys(AD_ED).map((k) => '<option value="' + k + '"' + (AD.ed === k ? ' selected' : '') + '>' + AD_ED[k][0] + '</option>').join('') + '</select></label>' +
       '<label><span><b>Materiale</b></span><select id="caMat">' + Object.keys(AD_MAT).map((k) => '<option value="' + k + '"' + (AD.mat === k ? ' selected' : '') + '>' + AD_MAT[k].n + '</option>').join('') + '</select></label></div>' +
       '<div class="caSt">' + adPst('data-cap="pa"', P.pa + ' kPa', 'Pressione della rete', 'All’ingresso, prima del contatore', P.pa <= 100, P.pa >= 1000) +
@@ -296,6 +304,7 @@
       '<p>Un tratto diventa «calcolato» da solo quando il calcolo della sua rete è completo.</p>');
     h += psCos('cafon', 'Da dove vengono i numeri', '<p>Unità di carico e portate: UNI 9182 come riportata nella tesi del Politecnico di Torino, la stessa del calcolo dell’adduzione. Formule, viscosità, rugosità e coefficienti ξ di curve e T: guida e Quaderno 1 di Caleffi (tab. 1a). Limiti di 2 m/s, 100 e 500 kPa: UNI EN 806-3 e UNI 9182. Tutto da <b>riscontrare sulla norma e sui cataloghi</b>.</p>' +
       '<p>Regole mie, da riscontrare: diramazione anche nel passaggio dritto della T, stesso dislivello per tutti i rubinetti, curve a 45° contate come larghe a 90° quando lo chiedi tu, acqua fredda a 15 °C e calda a 50 °C.</p>');
+    if (conSc) h += sdComuni();
     el.innerHTML = h;
   }
 

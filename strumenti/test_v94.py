@@ -87,7 +87,7 @@ def main():
                 salva(*xy)
             n = J('TR.lista.map(t=>t.n+"|"+t.key.split("\\u0001")[0]+"|"+t.L.toFixed(2)).join(",")')
             ok(n == 'Tratto 1|acqua fredda|0.30,Tratto 2|acqua fredda|0.50,Tratto 3|acqua fredda|1.55,Tratto 4|acqua fredda|2.52,Tratto 5|acqua fredda|0.30,Tratto 6|acqua fredda|4.30,Tratto 7|acqua fredda|0.65,Tratto 8|acqua calda|0.20,Tratto 9|acqua calda|1.64,Tratto 10|acqua calda|4.30', 'dieci tratti salvati sulle due reti', n)
-            ok('Di che acqua è questa rete?' in testo('#dxfCa'), 'la scheda chiede di che acqua è ogni rete')
+            ok('Che rete è?' in testo('#dxfCa'), 'la scheda chiede che rete è')
             ok(J('TR.lista.every(t=>t.st==="fare")'), 'finché la rete non è detta, i tratti restano «da fare»')
             # rete fredda
             premi('#dxfCa [data-car="0"][data-v="af"]'); g.wait_for_timeout(100)
