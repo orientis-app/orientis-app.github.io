@@ -5,14 +5,14 @@
    riaprendo il file si controlla che il disegno sia ancora quello, altrimenti il tratto diventa «da rivedere». */
 'use strict';
 
-  const TR = { reti: new Map(), app: null, lista: [], cur: null, al: false, arm: null };
+  const TR = { reti: new Map(), app: null, lista: [], cur: null, al: false, arm: null, imp: {} };
   const TR_ST = { fare: 'Da fare', calc: 'Calcolato', riv: 'Da rivedere' };
   DX.modo = 'e';
 
   /* ---------- memoria ---------- */
   function trMem() { try { const a = JSON.parse(localStorage.getItem('orientis.dxfTratti') || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.f === 'string' && Array.isArray(x.t)) : []; } catch (e) { return []; } }
   function trSalva() {
-    const r = { f: DX.nome, t: TR.lista };
+    const r = { f: DX.nome, t: TR.lista, imp: TR.imp };
     try { localStorage.setItem('orientis.dxfTratti', JSON.stringify([r].concat(trMem().filter((x) => x.f !== DX.nome)).slice(0, 20))); }
     catch (e) { toast('Non riesco a salvare i tratti in questo browser.', 3000); }
   }
@@ -34,7 +34,7 @@
     DX.pz.forEach((p) => {
       const e = DX.d.ent[p.e];
       if (e.t !== 'INSERT' || p.k === 't') return;
-      const b = M.get(p.e) || { n: e.nome, b: [Infinity, Infinity, -Infinity, -Infinity], l: e.l };
+      const b = M.get(p.e) || { n: e.nome, b: [Infinity, Infinity, -Infinity, -Infinity], l: e.l, e: p.e };
       b.b = [Math.min(b.b[0], p.bb[0]), Math.min(b.b[1], p.bb[1]), Math.max(b.b[2], p.bb[2]), Math.max(b.b[3], p.bb[3])];
       M.set(p.e, b);
     });
@@ -47,7 +47,7 @@
     const m = 0.05 / DX.scala;
     const a = trApp().filter((q) => !DX.off.has(q.l) && n.x >= q.b[0] - m && n.x <= q.b[2] + m && n.y >= q.b[1] - m && n.y <= q.b[3] + m)
       .sort((p, q) => (p.b[2] - p.b[0]) * (p.b[3] - p.b[1]) - (q.b[2] - q.b[0]) * (q.b[3] - q.b[1]))[0];
-    return a ? { k: 'app', b: a.n } : { k: 'lib' };
+    return a ? { k: 'app', b: a.n, e: a.e } : { k: 'lib' };
   }
   const trFineTx = (f) => f.k === 'T' ? (f.v === 3 ? 'T' : 'incrocio a ' + f.v + ' vie') : f.k === 'app' ? 'apparecchio «' + psE(f.b) + '»' : f.k === 'giro' ? 'giro chiuso' : 'estremo libero';
   function trCurveTx(C) {
@@ -71,6 +71,7 @@
     TR.reti.clear(); TR.app = null; TR.cur = null; TR.al = false; TR.arm = null;
     const m = trMem().find((x) => x.f === DX.nome);
     TR.lista = m ? m.t.filter((t) => t && Array.isArray(t.pt) && t.pt.length > 1) : [];
+    TR.imp = m && m.imp && typeof m.imp === 'object' && !Array.isArray(m.imp) ? m.imp : {};
     let cambiati = 0;
     TR.lista.forEach((t) => {
       const lv = t.key.split('\u0001')[0], ok = !!trLiv(lv) && trControlla(t);
@@ -150,10 +151,11 @@
       if (t.Lp * DX.k < 46) return;
       let s = 0; const h = t.Lp / 2; let m = t.pt[0];
       for (let i = 1; i < t.pt.length; i++) { const a = t.pt[i - 1], b = t.pt[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s + l >= h) { const u = l ? (h - s) / l : 0; m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; break; } s += l; }
-      const X = dxX(m[0]), Y = dxY(m[1]), w = g.measureText(t.n).width + 12;
+      const r = CA.tt.get(t.id), n = r && r.ok && r.a.di ? t.n + ' · Ø ' + adN(r.a.di, r.a.di % 1 ? 1 : 0) : t.n;
+      const X = dxX(m[0]), Y = dxY(m[1]), w = g.measureText(n).width + 12;
       if (X < -w || X > DX.W + w || Y < -20 || Y > DX.H + 20) return;
       g.fillStyle = trColSt(t.st); g.beginPath(); if (g.roundRect) g.roundRect(X - w / 2, Y - 9, w, 18, 9); else g.rect(X - w / 2, Y - 9, w, 18); g.fill();
-      g.fillStyle = dxTema() === 'dark' ? '#0A1C20' : '#FFFFFF'; g.textAlign = 'center'; g.fillText(t.n, X, Y + 0.5);
+      g.fillStyle = dxTema() === 'dark' ? '#0A1C20' : '#FFFFFF'; g.textAlign = 'center'; g.fillText(n, X, Y + 0.5);
     });
     g.restore();
   }
@@ -171,17 +173,19 @@
     let h = '<div class="dxHd"><span class="cdT">Tratto</span>' + (c ? '<button type="button" class="dxLk" data-tr="no">Togli</button>' : '') + '</div>';
     if (!c) h += '<p class="dxP">Tocca un tubo sul disegno: prendo il pezzo fino ai due incontri (una T, un apparecchio o la fine del tubo) e ti dico quanto è lungo e quante curve ha.</p>';
     else if (c.t) {
-      const t = c.t;
+      const t = c.t, r = CA.tt.get(t.id) || null;
       h += '<label class="dxNm"><span>Nome</span><input type="text" id="trNome" maxlength="30" autocomplete="off" value="' + psE(t.n) + '"></label>' +
         trKv({ lv: t.key.split('\u0001')[0], lt: t.key.split('\u0001')[1], L: t.L, curve: t.curve, fini: t.fini, tin: t.tin }) +
+        (r ? (t.camb && t.st === 'riv' ? '<p class="dxP av">Riaprendo il file, il disegno qui non tornava più: controlla il tratto.</p><button type="button" class="btO" data-trs="fare">Ho controllato</button>' : '') + caScheda(r) :
         '<p class="dxP"><b>A che punto è?</b></p><div class="dxSt">' + Object.keys(TR_ST).map((k) => '<button type="button" data-trs="' + k + '"' + (t.st === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><i style="background:' + trColSt(k) + '"></i>' + TR_ST[k] + '</button>').join('') + '</div>' +
         (t.camb && t.st === 'riv' ? '<p class="dxP av">Riaprendo il file, il disegno qui non tornava più: controlla il tratto, poi cambia lo stato.</p>' : '') +
-        '<p class="dxP">«Calcolato» per ora lo segni tu: quando il calcolo dell’adduzione sarà legato al disegno, si segnerà da solo.</p>' +
+        '<p class="dxP">Lo stato lo segni tu. Se la rete è di acqua fredda o calda (scheda «Calcolo dell’adduzione»), il tratto si calcola e si segna da solo.</p>') +
         '<button type="button" class="pjDel' + (TR.arm === t.id ? ' arm' : '') + '" data-tr="del">' + (TR.arm === t.id ? 'Tocca di nuovo per eliminare' : 'Elimina il tratto') + '</button>';
     } else {
       h += trKv({ lv: c.lv, lt: c.lt, L: c.a.L, curve: c.a.curve, fini: c.fini, tin: c.a.tin }) +
         (c.doppi ? '<p class="dxP">Su questa rete ci sono ' + c.doppi + ' tubi disegnati due volte: li conto una volta sola.</p>' : '') +
         (TR.al ? '<p class="dxP av"><b>Allunga:</b> tocca il tubo che continua questo tratto da uno dei suoi capi.</p>' : '') +
+        (function () { const r = caAnteprima(c); return r ? caScheda(r) : ''; })() +
         '<div class="btRow"><button type="button" class="btP" data-tr="salva">Salva tratto</button><button type="button" class="btO" data-tr="al">' + (TR.al ? 'Annulla' : 'Allunga') + '</button></div>';
     }
     $('dxfSel').innerHTML = h;
@@ -192,16 +196,16 @@
     if (!L.length) h += '<p class="dxP">Nessun tratto ancora. Sul disegno scegli <b>Tratti</b> e tocca un tubo.</p>';
     else {
       h += '<p class="dxP">' + n('fare') + ' da fare · ' + n('calc') + (n('calc') === 1 ? ' calcolato' : ' calcolati') + ' · ' + n('riv') + ' da rivedere</p><div class="dxTl">' +
-        L.map((t) => '<button type="button" data-tri="' + t.id + '"' + (TR.cur && TR.cur.t === t ? ' class="on"' : '') + '><i style="background:' + trColSt(t.st) + '" aria-hidden="true"></i><span><b>' + psE(t.n) + '</b><small>' + psE(t.key.split('\u0001')[0]) + ' · ' + trLen(t.L) + ' · curve ' + t.curve.length + '</small></span><em>' + TR_ST[t.st] + '</em></button>').join('') + '</div>';
+        L.map((t) => '<button type="button" data-tri="' + t.id + '"' + (TR.cur && TR.cur.t === t ? ' class="on"' : '') + '><i style="background:' + trColSt(t.st) + '" aria-hidden="true"></i><span><b>' + psE(t.n) + '</b><small>' + psE(t.key.split('\u0001')[0]) + ' · ' + trLen(t.L) + ' · curve ' + t.curve.length + (function () { const r = CA.tt.get(t.id); return r && r.ok && r.a.di ? ' · Ø ' + adN(r.a.di, r.a.di % 1 ? 1 : 0) + ' mm' : ''; })() + '</small></span><em>' + TR_ST[t.st] + '</em></button>').join('') + '</div>';
     }
     h += psCos('trcome', 'Come conto curve e T?', '<p>Una <b>curva</b> è un cambio di direzione di più di 5°, oppure un arco. Tra 35° e 55° la chiamo «a 45°», tra 80° e 100° «a 90°»; le altre le scrivo con i gradi.</p>' +
       '<p>Una <b>T</b> è un punto dove si incontrano tre o più tubi dello <b>stesso livello e dello stesso tipo di linea</b>. Due estremità più vicine di 1 cm le considero unite.</p>' +
       '<p>Un tubo che finisce dentro un simbolo del CAD, o a meno di 5 cm, finisce in quell’<b>apparecchio</b>.</p>' +
-      '<p>Sono regole dell’app per leggere il disegno, non valori di una norma. Le curve per ora sono solo contate: il loro peso nelle perdite di carico si sceglierà nel calcolo. Per la curva a 45° non c’è un valore con fonte: lo darà il catalogo del fornitore.</p>');
+      '<p>Sono regole dell’app per leggere il disegno, non valori di una norma. Il peso delle curve nelle perdite di carico si sceglie nella scheda «Calcolo dell’adduzione»: per la curva a 45° non c’è un valore con fonte, lo scrivi tu dal catalogo del fornitore.</p>');
     $('dxfTr').innerHTML = h;
   }
   function trModo() { document.querySelectorAll('#dxf .dxMd button').forEach((b) => { const on = b.dataset.dxm === DX.modo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
-  function trRender() { if (!DX.d) return; trModo(); trElenco(); if (DX.modo === 't') trCard(); }
+  function trRender() { if (!DX.d) return; caCalcola(); trModo(); trElenco(); caRender(); if (DX.modo === 't') trCard(); }
   function trSetModo(m) {
     if (DX.modo === m) return;
     DX.modo = m; DX.sel = null; TR.cur = null; TR.al = false; TR.arm = null;

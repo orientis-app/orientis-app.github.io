@@ -2624,5 +2624,37 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 /* telefono: prima l'elenco dei tratti, poi il disegno, poi le altre schede */
 @media (max-width: 899px) {
   #dxf .dxSide { display: contents; }
-  #dxfTr { order: 0; } #dxfV { order: 1; } #dxfSel { order: 2; } #dxfSc { order: 3; } #dxfLv { order: 4; } #dxfInfo { order: 5; }
+  #dxfTr { order: 0; } #dxfV { order: 1; } #dxfSel { order: 2; } #dxfCa { order: 3; } #dxfSc { order: 4; } #dxfLv { order: 5; } #dxfInfo { order: 6; }
 }
+
+/* v94: calcolo dell'adduzione nel Disegno DXF */
+.dxP.ok { padding: 9px 12px; border-radius: 12px; background: var(--s-tint); color: var(--tx); }
+div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
+.caUl { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.caRt { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--line); }
+.caN { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.caN i { flex: none; width: 12px; height: 12px; border-radius: 6px; box-shadow: 0 0 0 0.5px var(--tx2); }
+.caN span { color: var(--tx2); font-size: 14px; }
+.dxSc.caR3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.caR3 button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.2; padding: 4px; }
+.caR3 small { font-size: 11px; font-weight: 500; color: var(--tx2); }
+.caR3 button.on small { color: inherit; }
+.caX span { flex: none; }
+.caX input:disabled { opacity: .45; }
+.caSw { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 14px; text-align: left; color: var(--tx); }
+.caSw span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.3; }
+.caSw small { font-size: 12px; color: var(--tx2); }
+.caSw u { flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--tx3); text-decoration: none; }
+.caSw u::after { content: ''; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; transition: transform .15s; }
+.caSw[aria-checked="true"] u { background: var(--s-acc); }
+.caSw[aria-checked="true"] u::after { transform: translateX(16px); }
+.psSub.caSub { margin: 8px 0 0; }
+.caBl { display: flex; flex-direction: column; }
+.caBl label { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 0.5px solid var(--line); }
+.caBl label:first-child { border-top: 0; }
+.caBl label > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.caBl label b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.caBl label small { font-size: 12px; color: var(--tx2); }
+.caBl select { flex: none; width: 58%; max-width: 230px; height: 44px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 12px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; font-weight: 600; }
+.caSt .scRw:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .caSw u::after { transition: none; } }

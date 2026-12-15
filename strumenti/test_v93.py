@@ -8,7 +8,7 @@ from esempio_bagno import crea
 REPO, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 os.makedirs(os.path.join(OUT, 'cambiato'), exist_ok=True)
 BAGNO, CAMB = os.path.join(OUT, 'esempio-bagno.dxf'), os.path.join(OUT, 'cambiato', 'esempio-bagno.dxf')
-crea(BAGNO)
+crea(BAGNO, completo=False)
 # stesso nome, ma il tubo del lavabo spostato di 10 cm: il tratto che lo contiene deve diventare «da rivedere»
 open(CAMB, 'w', encoding='utf-8', newline='').write(open(BAGNO, encoding='utf-8', newline='').read())
 import ezdxf
