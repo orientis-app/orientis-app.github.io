@@ -66,6 +66,27 @@
       '<p class="sNota">Le descrizioni vengono dalla presentazione della norma per l’Ordine degli Ingegneri di Napoli e dalle altre fonti già usate dall’app. Il modo in cui ogni Paese usa un sistema sta negli allegati nazionali della norma, che non ho potuto leggere: <b>da riscontrare sulla norma UNI EN 12056-2</b>.</p></div></details>';
     return h;
   }
+  /* v91: perché senza ventilazione la diramazione va divisa */
+  function scPerche() {
+    const D = SC_DIR[SC.sis];
+    const mx = D && D.t ? D.t[D.t.length - 1] : null;
+    return '<details class="psCos" data-k="scperche"><summary>Perché senza ventilazione bisogna dividere?</summary><div>' +
+      '<p><b>Il motivo.</b> Un tubo di scarico non ventilato non ha aria che entra dietro l’acqua che scende. Se l’acqua riempie la sezione, spinge l’aria davanti e ne lascia il vuoto dietro: la pressione nel tubo oscilla. Quelle oscillazioni possono aspirare l’acqua dei sifoni (il tappo d’acqua che ferma gli odori) o spingerla fuori. Per questo la norma ammette il tubo non ventilato solo se resta poco pieno, corto e con poche curve.</p>' +
+      '<p><b>La formula.</b> Portata di calcolo: Q = K · √(somma delle UD), con K = ' + scN(SC.k, 1) + ' per l’uso scelto (UD = unità di scarico di ogni apparecchio). Se Q è sopra la portata massima che la tabella dà per il tubo più grande non ventilato' + (mx ? ' (' + scN(mx[0], 2) + ' l/s, DN ' + mx[1] + ')' : '') + ', un solo tubo non basta. Se la portata di un singolo apparecchio è più alta di Q, vale quella.</p>' +
+      '<p><b>Cosa fare.</b> Dividi gli apparecchi su due o più diramazioni: ognuna ha la sua Q, calcolata con la stessa formula ma con meno apparecchi, quindi più bassa. Oppure scegli il tubo ventilato, che accetta portate maggiori.</p>' +
+      '<p><b>I limiti del tubo non ventilato</b> (sistema ' + SC_SIS[SC.sis][0] + '): ' + (D ? D.lim.map((l) => l[0].toLowerCase() + ' ' + l[1]).join('; ') : '') + '.</p>' +
+      '<p class="sNota">Norma: UNI EN 12056-2, parte sulle diramazioni di scarico non ventilate. Il numero del paragrafo non è verificato, perché il testo della norma non è consultabile qui. Il motivo fisico è la spiegazione generale della ventilazione, non una citazione della norma. Valori delle tabelle da riscontrare sulla norma originale.</p></div></details>';
+  }
+  /* v91: tabella delle diramazioni consultabile, con la riga usata in evidenza */
+  function scTabD(vv, dn) {
+    const D = (vv ? SC_DIRV : SC_DIR)[SC.sis]; if (!D) return '';
+    const NT = { nowc: 'solo senza WC', wc2: 'al massimo 2 WC', wc1: 'al massimo 1 WC' };
+    const rows = D.t.map((x) => '<tr' + (x[1] === dn ? ' class="on"' : '') + '><td>' + scN(x[0], 2) + '</td><td>DN ' + x[1] + '</td>' + (vv ? '<td>DN ' + x[3] + '</td>' : '') + '<td>' + (NT[x[2]] || '') + '</td></tr>').join('');
+    return '<details class="psCos" data-k="sctd"><summary>Vedi la tabella usata</summary><div>' +
+      '<p>Diramazioni ' + (vv ? 'ventilate' : 'senza ventilazione') + ', sistema ' + SC_SIS[SC.sis][0] + '. Il tubo giusto è il primo con una portata massima uguale o più alta della portata di progetto' + (dn ? '; è evidenziato' : '') + '.</p>' +
+      '<div class="tbV"><table><thead><tr><th>Portata max l/s</th><th>Diametro</th>' + (vv ? '<th>Ventilazione</th>' : '') + '<th>Vincolo</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="sNota">Valori da riscontrare sulla norma originale (UNI EN 12056-2).</p></div></details>';
+  }
   const SC_K = [[0.5, 'Intermittente', 'Abitazioni, locande, uffici'], [0.7, 'Frequente', 'Ospedali, scuole, ristoranti, alberghi'],
     [1.0, 'Molto frequente', 'Bagni e docce aperti al pubblico'], [1.2, 'Speciale', 'Laboratori']];
   // diramazioni senza ventilazione: [Qmax l/s, DN, vincolo]; nowc = senza WC, wc2 = massimo due WC, wc1 = massimo un WC
@@ -384,7 +405,7 @@
       '<p class="sNota">' + (vv ? 'La diramazione ventilata ha un tubo in più che porta aria: porta più acqua a parità di diametro e non ha limiti di curve.' : 'Senza ventilazione la diramazione deve restare corta e con poche curve.') + '</p>';
     if (!D) return h + '<p class="sNota">Per il sistema ' + SC_SIS[SC.sis][0] + ' la tabella delle diramazioni' + (vv ? ' ventilate' : '') + ' non è ancora in app.</p></div>';
     const row = scPick(r).row;
-    if (!row) h += '<p>Oltre la tabella delle diramazioni ' + (vv ? 'ventilate' : 'senza ventilazione') + ' (' + scN(D.t[D.t.length - 1][0], 2) + ' l/s al massimo' + (r.wc ? ', con i vincoli sui WC' : '') + ').</p><p class="sNota">Dividi gli apparecchi su più diramazioni' + (vv ? '.' : ' o prova con la diramazione ventilata.') + '</p>';
+    if (!row) h += '<p>Oltre la tabella delle diramazioni ' + (vv ? 'ventilate' : 'senza ventilazione') + ' (' + scN(D.t[D.t.length - 1][0], 2) + ' l/s al massimo' + (r.wc ? ', con i vincoli sui WC' : '') + ').</p><p class="sNota">Dividi gli apparecchi su più diramazioni' + (vv ? '.' : ' o prova con la diramazione ventilata.') + '</p>' + (vv ? '' : scPerche());
     else {
       h += '<div class="pgBig"><span>Diramazione ' + (vv ? 'ventilata' : 'senza ventilazione') + '</span><b>' + scDN(row[1]) + '</b><span>Porta fino a ' + scN(row[0], 2) + ' l/s' + scNote(row[2]) + '</span></div>';
       if (vv) h += '<div class="sKv"><span>Tubo di ventilazione</span><b>DN ' + row[3] + '</b></div>';
@@ -392,7 +413,7 @@
       if (!vv && r.wc && row[1] < 100) h += '<p class="sNota">Con un WC su una diramazione senza ventilazione sotto DN 100: nessun altro apparecchio può essere collegato entro 1 m sopra il raccordo a un sistema ventilato.</p>';
       h += vv ? '<p class="sNota">I valori delle diramazioni ventilate vengono da due manuali di produttori (sistema II: da uno solo): da riscontrare sulla norma.</p>' : '<p class="sNota">Se la diramazione non rispetta questi limiti serve la ventilazione: tocca «Ventilata» qui sopra.</p>';
     }
-    return h + '</div>';
+    return h + '</div>' + scTabD(vv, row ? row[1] : 0);
   }
   function scCol(r) {
     const ang = SC.br === 'an', vv = scVent('c'), min = r.wc ? (SC.sis === 1 ? 80 : 100) : 0;
@@ -600,7 +621,8 @@
         '<div class="sKv"><span>Acqua da smaltire</span><b>' + scN(o.q, 2) + ' l/s</b></div>' +
         (o.pl > 200 ? '<p class="sNota"><b>Pluviale molto grande:</b> conviene dividere il tetto su più pluviali e fare un calcolo per ciascuno.</p>' : '') +
         '<p class="sNota">Il pluviale è dato come diametro <b>interno</b>. Il tubo a terra non è mai meno di DN 100 né meno del pluviale.</p></div>';
-      h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
+      if (SC.t === 'd') h += scTabD(scVent('d'), pk.dn || 0);
+    h += '<details class="psCos" data-k="cm"><summary>Come l’ho calcolato</summary><div>' +
         '<div class="sKv"><span>Area del tetto A' + (M.par ? ' (con metà muro)' : '') + '</span><b>' + scN(o.A, 1) + ' m²</b></div>' +
         '<div class="sKv"><span>Pioggia di progetto r' + (M.rv !== null && !(M.rmm > 0) ? ' = ' + scN(SM_R[M.rv], 3) + ' × ' + scN(M.fr, 1) : '') + '</span><b>' + scN(o.r, 4) + ' l/(s·m²)</b></div>' +
         (M.vu && M.rmm > 0 ? '<div class="sKv"><span>Pioggia da VAPI ' + (M.vu.r === 'p' ? 'Puglia, zona ' : 'Campania, area ') + M.vu.a + ', T ' + M.vu.T + ' anni' + (M.vu.z > 0 ? ', quota ' + scN(M.vu.z, 0) + ' m' : '') + '</span><b>da riscontrare</b></div>' : '') +
@@ -633,6 +655,7 @@
         '<div class="sKv"><span>Acqua da portare</span><b>' + scN(r.q, 2) + ' l/s</b></div>';
     }
     h += '</div>';
+    if (SC.t === 'd' && !pk.dn && !scVent('d') && SC_DIR[SC.sis]) h += scPerche();
     // regole da rispettare
     if (SC.t === 'd' && pk.dn) {
       const D = scVent('d') ? SC_DIRV[SC.sis] : SC_DIR[SC.sis];

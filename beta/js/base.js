@@ -277,3 +277,39 @@
     else if (near && near.d <= 3000) here = 'Vicino a ' + near.n + ' (' + fmtDist(near.d) + ')';
     else here = '';
   }
+
+/* Semicerchio dei titoli: distanza visiva uguale dal testo (conta l'ultima lettera) */
+(function () {
+  const GAP = 3.8;
+  let busy = false, tm = 0;
+  function fix() {
+    if (busy) return; busy = true;
+    try {
+      const cv = fix.cv || (fix.cv = document.createElement('canvas').getContext('2d'));
+      document.querySelectorAll('h1 > .luSun').forEach(function (el) {
+        const h = el.parentElement; const t = (h.textContent || '').trim();
+        if (!t) return;
+        const cs = getComputedStyle(h); cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        const m = cv.measureText(t.slice(-1)); const rb = m.width - m.actualBoundingBoxRight;
+        const ls = parseFloat(cs.letterSpacing) || 0;
+        const ml = Math.max(0, Math.round((GAP - ls - rb) * 10) / 10) + 'px';
+        if (el.style.marginLeft !== ml) el.style.marginLeft = ml;
+      });
+    } catch (e) {}
+    busy = false;
+  }
+  function later() { clearTimeout(tm); tm = setTimeout(fix, 60); }
+  document.addEventListener('DOMContentLoaded', function () {
+    later();
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  });
+})();
+
+/* Tabelle consultabili: all'apertura mostra la riga evidenziata */
+document.addEventListener('toggle', function (e) {
+  const d = e.target;
+  if (!d || !d.open || !d.querySelector) return;
+  const box = d.querySelector('.tbV'), on = box && box.querySelector('tr.on');
+  if (on) box.scrollTop = Math.max(0, on.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2);
+}, true);

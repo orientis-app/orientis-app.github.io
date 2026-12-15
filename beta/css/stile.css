@@ -2451,7 +2451,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .hmCard.s { --acc: var(--hm-s); --ln: var(--hm-sln); }
 .hmTop { display: grid; grid-template-columns: calc(44px * var(--k, 1)) 1fr; column-gap: calc(16px * var(--k, 1)); align-items: center; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
 .hmTop > svg { width: calc(44px * var(--k, 1)); height: calc(44px * var(--k, 1)); color: var(--acc); }
-.hmT { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hmT { display: flex; flex-direction: column; align-items: flex-start; gap: calc(12px * var(--k, 1)); }
 .hmW { font-family: "Oswald Orientis", Oswald, "Arial Narrow", sans-serif; font-weight: 500; font-size: calc(42px * var(--k, 1)); line-height: 0.9; letter-spacing: -0.054em; color: var(--hm-tx); white-space: nowrap; }
 .hmW svg { display: inline-block; width: 0.197em; height: 0.098em; margin-left: 0.084em; }
 .hmT small { font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif; font-weight: 400; font-size: calc(11px * var(--k, 1)); line-height: 1; text-transform: uppercase; letter-spacing: calc(0.30px * var(--k, 1)); margin-right: calc(-0.30px * var(--k, 1)); color: var(--acc); white-space: nowrap; }
@@ -2503,6 +2503,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .smR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 #adz { position: fixed; left: 0; right: 0; top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh)); z-index: 22; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx);
+  --acc: var(--s-acc); --acc-tx: var(--s-on); --tint: var(--s-tint); --pri: var(--s-acc); --pri-tx: var(--s-on); }
 #adz[hidden] { display: none; }
 #adz .stIn { box-sizing: border-box; width: 100%; }
 #adz .pgSup input { width: 72px; }
@@ -2511,3 +2512,9 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 #adz .sKv b { white-space: nowrap; }
 #adz .sKv span { min-width: 0; }
 #adz .pjName input { background: var(--fill); }
+/* v91: tabelle consultabili */
+.tbV { max-height: 260px; overflow: auto; border-radius: 12px; background: var(--fill, rgba(0,0,0,.04)); -webkit-overflow-scrolling: touch; }
+.tbV table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tbV th { position: sticky; top: 0; background: var(--sf); text-align: left; font-weight: 600; font-size: 12px; color: var(--tx2); padding: 8px 10px; }
+.tbV td { padding: 7px 10px; border-top: 0.5px solid var(--line); }
+.tbV tr.on td { background: color-mix(in srgb, var(--s-acc, #1f6b7a) 18%, transparent); font-weight: 700; }

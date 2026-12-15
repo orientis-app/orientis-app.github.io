@@ -140,9 +140,13 @@
       return h;
     }
     if (st === 'cont') {
-      h += psQ('Ci sono usi continui di acqua?', 'Irrigazione, raffreddamento di macchine, condizionatori ad acqua: usi che restano aperti a lungo e non seguono la contemporaneità.');
-      h += '<div class="sCard">' + adStp('data-adc', adN(AD.cont, 1) + ' l/s', 'Portata continua', 0, 50, 'Si somma alla portata degli apparecchi. Lascia 0 se non ce n’è') + '</div>';
-      h += psCos('adcc', 'Quanto è un litro al secondo?', 'Un rubinetto da giardino da 1/2 pollice aperto a fondo dà circa 0,3-0,4 l/s; un’irrigazione a pioggia di un giardino piccolo, circa 0,2-0,5 l/s. Se non conosci il dato, chiedi al fornitore della macchina.');
+      h += psQ('Ci sono usi continui di acqua?', 'Sono usi che restano aperti a lungo, senza fermarsi: per esempio l’irrigazione del giardino, il riempimento di una vasca, il raffreddamento di una macchina. Gli apparecchi normali (lavabo, WC, doccia) si aprono ogni tanto e non tutti insieme: per questo il calcolo ne conta solo una parte. Un uso continuo invece va contato per intero.');
+      h += '<div class="sCard">' + adStp('data-adc', adN(AD.cont, 1) + ' l/s', 'Portata continua', 0, 50, 'È l’acqua che l’uso continuo prende, in litri al secondo. Si somma a quella degli apparecchi. Lascia 0 se non ce n’è') + '</div>';
+      h += '<details class="psCos" data-k="adcv"><summary>Che valore metto?</summary><div>' +
+        '<p><b>Meglio il dato di targa.</b> Per una macchina (raffreddamento, lavaggio, caldaia di processo) usa la portata scritta sulla scheda tecnica o chiedila al fornitore. Per l’irrigazione, quella dell’impianto: somma gli irrigatori che lavorano nello stesso momento.</p>' +
+        '<p><b>Per fare un conto.</b> 1 l/s sono 3,6 m³ all’ora, cioè 60 litri al minuto. Se hai il dato in litri al minuto, dividilo per 60; se è in m³/h, dividilo per 3,6.</p>' +
+        '<p><b>Valori guida.</b> Rubinetto da giardino da 1/2 pollice aperto: 0,4 l/s (è il valore minimo che la UNI 9182 dà per questo apparecchio). Rubinetto da 3/4 di pollice: più alto, ma il valore non è nell’app, chiedilo al fornitore. Irrigatori e altri usi: nessun valore standard, ti servono i dati dell’impianto.</p>' +
+        '<p class="sNota">Valori da riscontrare sulla norma originale. Se non c’è un uso continuo, lascia 0.</p></div></details>';
       return h;
     }
     if (st === 'tr') {
@@ -185,6 +189,7 @@
       (pk ? '<div class="sKv"><span>Primo tubo in ' + M.n.toLowerCase() + ' che lo regge</span><b>' + pk.c[2] + '</b></div><div class="sKv"><span>Diametro interno di quel tubo</span><b>' + pk.c[3] + ' mm</b></div><div class="sKv"><span>Velocità reale</span><b>' + adN(r.q / 1000 / (Math.PI * Math.pow(pk.di / 1000, 2) / 4), 2) + ' m/s</b></div>'
         : '<p class="sNota">Nessun tubo di questa tabella ha un diametro interno così grande. Scegli un altro materiale o dividi la rete.</p>') + '</div>';
     if (r.sotto) h += '<p class="sNota"><b>Pochi apparecchi.</b> La tabella della norma parte da ' + AD_Q[(AD.ed === 'u' ? 'u' : 'a') + (r.flus ? 'f' : 'c')][0] + ' unità di carico. Sotto quel valore ho usato la somma delle portate minime degli apparecchi (' + adN(r.qmin, 2) + ' l/s), cioè come se fossero aperti tutti insieme: è una mia scelta prudente, non un valore della norma.' + (r.senzaQ ? ' Per ' + r.senzaQ + (r.senzaQ === 1 ? ' apparecchio' : ' apparecchi') + ' la norma non dà la portata minima e non li ho contati.' : '') + '</p>';
+    h += adTabQ(r);
     h += '<p class="psSub">Regole da rispettare</p><div class="sCard"><div class="sKv"><span>Velocità massima di questo tratto</span><b>' + v + ' m/s</b></div>' +
       '<div class="sKv"><span>Pressione in flusso al rubinetto più sfavorito</span><b>almeno 100 kPa</b></div><div class="sKv"><span>Pressione a rubinetto chiuso</span><b>al massimo 500 kPa</b></div>' +
       '<p class="sNota">Le perdite di carico (cadute di pressione lungo il tubo, con la quota e la temperatura dell’acqua) si verificano con il metodo «Perdite di carico e pressione» (primo passo, «Metodo»). Se la pressione non basta, si ingrandiscono i tubi o si aggiunge un sistema di sopraelevazione.</p></div>';
@@ -291,6 +296,7 @@
       const calc = adCalcD(), have = calc.cnt > 0 && !calc.sopra && calc.q > 0;
       const L = adListDi();
       h += psQ('I tratti del percorso', 'Prendi il percorso più lungo e sfavorito, dall’ingresso al rubinetto più lontano, e dividilo in tratti. Un tratto ha la stessa portata e lo stesso diametro dall’inizio alla fine.');
+      h += '<div class="sCard">' + adSchemaP() + '</div>';
       P.tr.forEach((t, i) => {
         const ix = L.findIndex((x) => Math.abs(x - t.di) < 0.01), dm = ix <= 0, dpl = ix >= L.length - 1 || ix < 0;
         h += '<p class="psSub">Tratto ' + (i + 1) + '</p><div class="sCard">' +
@@ -398,6 +404,39 @@
     if (d.ptadd) { if (P.tr.length < 8) { const l = P.tr[P.tr.length - 1]; P.tr.push({ l: 5, q: l.q, di: l.di, cv: 0, t: 0, vs: 0, vr: 0 }); adSave(); adRender(); } return true; }
     if (d.ptdel) { if (P.tr.length > 1) { P.tr.pop(); adSave(); adRender(); } return true; }
     return false;
+  }
+  /* v91: tabella UNI 9182 (UC → portata) consultabile, con la riga usata in evidenza */
+  function adTabQ(r) {
+    const key = (AD.ed === 'u' ? 'u' : 'a') + (r.flus ? 'f' : 'c'), tab = AD_Q[key];
+    if (!tab) return '';
+    let hi = -1;
+    if (r.uc > 0) { for (let i = 0; i < tab.length; i += 2) { if (tab[i] >= r.uc) { hi = i; break; } } if (hi < 0) hi = tab.length - 2; }
+    let rows = '';
+    for (let i = 0; i < tab.length; i += 2) rows += '<tr' + (i === hi ? ' class="on" id="adTabOn"' : '') + '><td>' + tab[i] + '</td><td>' + adN(tab[i + 1], 2) + '</td></tr>';
+    return '<details class="psCos" data-k="adtq"><summary>Vedi la tabella usata</summary><div>' +
+      '<p>Tabella UNI 9182 per ' + (AD.ed === 'u' ? 'edifici a uso non abitativo' : 'edifici abitativi') + (r.flus ? ', con flussometro' : ', con cassetta') + '. Le unità di carico (UC) sono nella prima colonna, la portata di calcolo in l/s nella seconda.' + (hi >= 0 ? ' La riga evidenziata è la prima che arriva a ' + adN(r.uc, 2) + ' UC; tra due righe l’app interpola.' : '') + '</p>' +
+      '<div class="tbV"><table><thead><tr><th>UC</th><th>Portata l/s</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="sNota">Valori da riscontrare sulla norma originale.</p></div></details>';
+  }
+  /* v91: schemino del percorso con i tratti del metodo «perdite di carico» */
+  function adSchemaP() {
+    const P = AD_P, n = P.tr.length, W = 300, x0 = 54, x1 = 246, H = 96, y = 44;
+    const seg = (x1 - x0) / n; let g = '';
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * seg, b = a + seg, t = P.tr[i];
+      g += '<line x1="' + a + '" y1="' + y + '" x2="' + b + '" y2="' + y + '" stroke="var(--s-acc, #1f6b7a)" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="' + a + '" cy="' + y + '" r="3.5" fill="var(--sf, #fff)" stroke="var(--tx2, #666)" stroke-width="1.5"/>' +
+        '<text x="' + (a + seg / 2) + '" y="' + (y - 12) + '" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + (i + 1) + '</text>' +
+        '<text x="' + (a + seg / 2) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="9" fill="var(--tx2, #666)">' + t.l + ' m</text>' +
+        '<text x="' + (a + seg / 2) + '" y="' + (y + 31) + '" text-anchor="middle" font-size="9" fill="var(--tx2, #666)">' + adN(t.q, 2) + ' l/s</text>';
+    }
+    g += '<rect x="14" y="' + (y - 11) + '" width="30" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="29" y="' + (y + 4) + '" text-anchor="middle" font-size="9" fill="currentColor">cont.</text>' +
+      '<line x1="44" y1="' + y + '" x2="' + x0 + '" y2="' + y + '" stroke="var(--s-acc, #1f6b7a)" stroke-width="5"/>' +
+      '<circle cx="' + x1 + '" cy="' + y + '" r="3.5" fill="var(--s-acc, #1f6b7a)"/><line x1="' + x1 + '" y1="' + y + '" x2="' + (x1 + 14) + '" y2="' + y + '" stroke="var(--s-acc, #1f6b7a)" stroke-width="5"/>' +
+      '<path d="M' + (x1 + 14) + ' ' + (y - 8) + ' h14 v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+      '<text x="' + (x1 + 22) + '" y="' + (y - 14) + '" text-anchor="middle" font-size="8" fill="var(--tx2, #666)">rubinetto</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Schema del percorso diviso in ' + n + ' tratti, dal contatore al rubinetto più sfavorito" style="width:100%;max-width:340px;display:block;margin:4px auto;color:var(--tx)">' + g + '</svg>' +
+      '<p class="sNota">Percorso dal contatore al rubinetto più lontano. Ogni numero è un tratto: cambia dove cambia la portata o il diametro.</p>';
   }
   function adOk(st) {
     if (st === 'app' && AD.met === 'd') return [adCalcD().cnt > 0, 'Aggiungi almeno un apparecchio con il tasto + per andare avanti.'];
