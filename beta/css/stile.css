@@ -2270,7 +2270,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .scSt b { min-width: 26px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
 .scRw.on .scSt b { color: var(--s-acc); }
 .scApp .sBtn { margin-top: 8px; }
-#sca .scSum { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); border: 0.5px solid var(--line); z-index: 2; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+#sca .scSum { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 14px); border: 0.5px solid var(--line); z-index: 2; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 #sca .scSum > div { display: flex; flex-direction: column; gap: 1px; }
 #sca .scSum > div:last-of-type { align-items: flex-end; }
 #sca .scSum span { font-size: 12px; color: var(--tx2); }
@@ -2518,3 +2518,6 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .tbV th { position: sticky; top: 0; background: var(--sf); text-align: left; font-weight: 600; font-size: 12px; color: var(--tx2); padding: 8px 10px; }
 .tbV td { padding: 7px 10px; border-top: 0.5px solid var(--line); }
 .tbV tr.on td { background: color-mix(in srgb, var(--s-acc, #1f6b7a) 18%, transparent); font-weight: 700; }
+
+/* v91: la pastiglia fissa di Scarichi non lascia scorrere testo sfocato tra la barra di stato e se stessa */
+#sca .scSum::before { content: ""; position: absolute; left: -50vw; right: -50vw; bottom: calc(100% - 4px); height: 120px; background: var(--bg); z-index: -1; pointer-events: none; }
