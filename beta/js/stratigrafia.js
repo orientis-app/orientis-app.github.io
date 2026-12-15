@@ -137,15 +137,35 @@
     if (t) { haptic(); const s = stState(), v0 = s.th[s.sel], dd = +t.dataset.dth;
       const step = dd < 0 ? (v0 <= 1 ? 0.1 : v0 <= 5 ? 0.5 : 1) : (v0 < 1 ? 0.1 : v0 < 5 ? 0.5 : 1); stSetTh(v0 + dd * step); }
   });
+  /* v99: selettore dei materiali ad elenco alfabetico con lettere fisse, indice delle lettere a destra e pastiglia flottante in basso (Categorie / Tutti) */
+  const stGN = (g) => (g === 'Base' ? 'Usati finora' : g === '*' ? 'Tutti i materiali' : g);
   function stPickRender() {
-    const A = ST.all, q = ST.pq.trim().toLowerCase();
+    const A = ST.all, q = ST.pq.trim().toLowerCase(), tutti = Object.keys(A).map((id) => A[id]);
     const groups = [];
-    Object.keys(A).forEach((id) => { if (groups.indexOf(A[id].g) < 0) groups.push(A[id].g); });
+    tutti.forEach((m) => { if (groups.indexOf(m.g) < 0) groups.push(m.g); });
     const gOrder = ['Base'].concat(groups.filter((g) => g !== 'Base' && g !== 'Miei'), groups.indexOf('Miei') >= 0 ? ['Miei'] : []);
-    if (gOrder.indexOf(ST.pg) < 0) ST.pg = gOrder[0];
-    $('sPickGr').innerHTML = gOrder.map((g) => '<button type="button" data-g="' + escHtml(g) + '" class="' + (g === ST.pg && !q ? 'on' : '') + '">' + (g === 'Base' ? 'Usati finora' : escHtml(g)) + '</button>').join('');
-    const items = Object.keys(A).map((id) => A[id]).filter((m) => q ? m.n.toLowerCase().indexOf(q) >= 0 : m.g === ST.pg);
-    $('sPickList').innerHTML = items.length ? items.map((m) => '<button type="button" class="stRow" data-id="' + escHtml(m.id) + '"><b>' + escHtml(m.n) + '</b><span>λ ' + stF(m.lam, m.lam < 0.1 ? 3 : 2) + ' · ρ ' + Math.round(m.r) + (m.R0 > 0 ? ' · spessore fisso ' + stF(m.t0, 1) + ' cm' : '') + '</span>' + (m.fl || m.f === 'X' ? '<small class="amb">da riscontrare</small>' : '') + '</button>').join('') : '<p class="phNone">Nessun materiale trovato.</p>';
+    if (ST.pg !== '*' && gOrder.indexOf(ST.pg) < 0) ST.pg = gOrder[0];
+    const nG = (g) => (g === '*' ? tutti.length : tutti.filter((m) => m.g === g).length);
+    const gr = $('sPickGr'), ls = $('sPickList'), ix = $('sPickIdx');
+    gr.hidden = !ST.cat; ls.hidden = !!ST.cat;
+    if (ST.cat) {
+      gr.innerHTML = '<p class="stCatT">Categorie</p><div class="stCats">' + ['*'].concat(gOrder).map((g) => '<button type="button" data-g="' + escHtml(g) + '" class="' + (g === ST.pg && !q ? 'on' : '') + '"><b>' + escHtml(stGN(g)) + '</b><span>' + nG(g) + '</span></button>').join('') + '</div>';
+      ix.innerHTML = ''; ix.hidden = true;
+    } else {
+      const items = tutti.filter((m) => q ? m.n.toLowerCase().indexOf(q) >= 0 : (ST.pg === '*' || m.g === ST.pg)).sort((a, b) => a.n.localeCompare(b.n, 'it', { sensitivity: 'base', numeric: true }));
+      const mostraG = q || ST.pg === '*', lett = [];
+      let h = '', cur = '';
+      items.forEach((m) => {
+        const L = (m.n.trim().charAt(0).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[A-Z]/) || ['#'])[0];
+        if (L !== cur) { cur = L; lett.push(L); h += '<div class="stLt" data-l="' + L + '">' + L + '</div>'; }
+        h += '<button type="button" class="stRow" data-id="' + escHtml(m.id) + '"><b>' + escHtml(m.n) + '</b><span>λ ' + stF(m.lam, m.lam < 0.1 ? 3 : 2) + ' · ρ ' + Math.round(m.r) + (m.R0 > 0 ? ' · spessore fisso ' + stF(m.t0, 1) + ' cm' : '') + (mostraG ? ' · ' + escHtml(stGN(m.g)) : '') + '</span>' + (m.fl || m.f === 'X' ? '<small class="amb">da riscontrare</small>' : '') + '</button>';
+      });
+      ls.innerHTML = items.length ? h : '<p class="phNone">Nessun materiale trovato.</p>';
+      ix.hidden = items.length < 12;
+      ix.innerHTML = lett.map((L) => '<button type="button" data-l="' + L + '" aria-label="Vai alla ' + L + '">' + L + '</button>').join('');
+    }
+    $('sPickBar').innerHTML = '<div class="stBar"><button type="button" data-bar="cat"' + (ST.cat ? ' class="on"' : '') + '>' + (ST.cat ? 'Chiudi le categorie' : 'Categorie · ' + escHtml(q ? 'ricerca' : stGN(ST.pg))) + '</button>' +
+      (!ST.cat && (q || ST.pg !== '*') ? '<button type="button" data-bar="all">Tutti A–Z</button>' : '') + '</div>';
   }
   function stOpen() {
     navPush('strat');
@@ -180,7 +200,7 @@
       stSetTh(v0 + d * step); return;
     }
     const a = e.target.closest('[data-a]');
-    if (a && a.dataset.a === 'cambia') { ST.pk = s.sel; ST.pg = s.layers[s.sel].g; ST.pq = ''; $('sPickQ').value = ''; stPickRender(); $('sPick').hidden = false; return; }
+    if (a && a.dataset.a === 'cambia') { ST.pk = s.sel; ST.pg = s.layers[s.sel].g; ST.cat = false; ST.pq = ''; $('sPickQ').value = ''; stPickRender(); $('sPick').hidden = false; return; }
     if (a && a.dataset.a === 'togli') {
       if (s.ids.length < 2) return;
       ST.mat[ST.el].splice(s.sel, 1); ST.th[ST.el].splice(s.sel, 1);
@@ -193,11 +213,22 @@
   $('sLay').addEventListener('change', (e) => { if (e.target.matches('.sTh input')) stSetTh(parseFloat(String(e.target.value).replace(',', '.'))); });
   $('sAdd').addEventListener('click', () => {
     if (ST.mat[ST.el].length >= 6) { ST.cap = true; stRender(); return; }
-    ST.cap = false; ST.pk = -1; ST.pg = 'Isolanti'; ST.pq = ''; $('sPickQ').value = ''; stPickRender(); $('sPick').hidden = false;
+    ST.cap = false; ST.pk = -1; ST.pg = 'Isolanti'; ST.cat = false; ST.pq = ''; $('sPickQ').value = ''; stPickRender(); $('sPick').hidden = false;
   });
   $('sPickX').addEventListener('click', () => { $('sPick').hidden = true; ST.pk = null; });
-  $('sPickQ').addEventListener('input', (e) => { ST.pq = e.target.value; stPickRender(); });
-  $('sPickGr').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; ST.pg = b.dataset.g; ST.pq = ''; $('sPickQ').value = ''; stPickRender(); });
+  $('sPickQ').addEventListener('input', (e) => { ST.pq = e.target.value; ST.cat = false; stPickRender(); });
+  $('sPickGr').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; ST.pg = b.dataset.g; ST.pq = ''; ST.cat = false; $('sPickQ').value = ''; stPickRender(); $('sPick').scrollTop = 0; });
+  $('sPickBar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bar]'); if (!b) return;
+    if (b.dataset.bar === 'cat') ST.cat = !ST.cat; else { ST.pg = '*'; ST.pq = ''; ST.cat = false; $('sPickQ').value = ''; }
+    stPickRender(); $('sPick').scrollTop = 0;
+  });
+  $('sPickIdx').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-l]'); if (!b) return;
+    const t = $('sPickList').querySelector('.stLt[data-l="' + b.dataset.l + '"]'); if (!t) return;
+    const hd = document.querySelector('#sPick .sPickHd').getBoundingClientRect().bottom;
+    $('sPick').scrollTop += t.getBoundingClientRect().top - hd - 2; haptic();
+  });
   $('sPickList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]'); if (!b || ST.pk === null) return;
     const m = ST.all[b.dataset.id], el = ST.el, s = stState();

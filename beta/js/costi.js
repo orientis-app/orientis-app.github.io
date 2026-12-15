@@ -23,7 +23,7 @@
     ['Riscaldamento e climatizzazione', 'radiatori, aria, condizionatori, scaldacqua', ['M07', 'M11', 'M12', 'C08']],
     ['Sicurezza e opere provvisionali', 'recinzioni, ponteggi, DPI', ['P01', 'P02', 'P03', 'P04']]
   ];
-  const CS = { tab: 'p', q: '', grp: null, cap: null, sub: null, sel: null, righe: [], sq: 3, n: '', edit: null, D: null, busy: false, err: '', idx: null };
+  const CS = { ord: (function () { try { return localStorage.getItem('orientis.costiOrdine') === 'c' ? 'c' : 'a'; } catch (e) { return 'a'; } })(), tab: 'p', q: '', grp: null, cap: null, sub: null, sel: null, righe: [], sq: 3, n: '', edit: null, D: null, busy: false, err: '', idx: null };
   try {
     const b = JSON.parse(localStorage.getItem('orientis.computoBozza') || 'null');
     if (b && Array.isArray(b.righe)) { CS.righe = b.righe.filter((r) => r && r.c); CS.sq = b.sq > 0 ? b.sq : 3; CS.n = b.n || ''; CS.edit = b.edit || null; }
@@ -74,6 +74,20 @@
       '<span>' + csE(v[0]) + ' · <strong>' + csEu(v[4]) + '/' + csE(csU(v[3])) + '</strong> · manodopera ' + csN(inc, 0) + '%</span></button>' +
       '<button type="button" class="csAdd' + (inC ? ' on' : '') + '" data-ca="' + csE(v[0]) + '" aria-label="' + (inC ? 'Già nel computo' : 'Aggiungi al computo') + '">' + (inC ? '✓' : '+') + '</button></div>';
   }
+  // v99: le voci si possono mettere in ordine alfabetico, con la lettera fissa in alto; «Codice» è l'ordine del prezzario
+  function csOrdine(L) {
+    const az = CS.ord !== 'c';
+    let h = '<div class="stBar csOrd" role="group" aria-label="Ordine delle voci"><button type="button" data-co="a"' + (az ? ' class="on"' : '') + ' aria-pressed="' + az + '">A–Z</button><button type="button" data-co="c"' + (az ? '' : ' class="on"') + ' aria-pressed="' + !az + '">Codice</button></div>';
+    if (!az) return h + '<div class="csList">' + L.map(csRowVoce).join('') + '</div>';
+    const V = L.slice().sort((x, y) => (x[1] || x[2]).localeCompare(y[1] || y[2], 'it', { sensitivity: 'base', numeric: true }));
+    let cur = ''; h += '<div class="csList">';
+    V.forEach((v) => {
+      const t = (v[1] || v[2]).trim(), l = (t.charAt(0).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Z]/) || ['#'])[0];
+      if (l !== cur) { cur = l; h += '<div class="stLt csLt">' + l + '</div>'; }
+      h += csRowVoce(v);
+    });
+    return h + '</div>';
+  }
   function csPrezzi() {
     const D = CS.D;
     let h = '<div class="sPickHd csQ"><input id="csQ" type="search" placeholder="Cerca: intonaco, cappotto, E16.040…" aria-label="Cerca una voce" autocomplete="off" value="' + csE(CS.q) + '"></div>';
@@ -106,7 +120,7 @@
     }
     const sub = D.sub.find((s) => s[0] === CS.sub);
     h += '<button type="button" class="csCrumb" data-cs="">‹ ' + csE(CS.cap + ' · ' + csCap(cap ? cap[1] : '')) + '</button>' +
-      '<h3>' + csE(CS.sub + ' · ' + csCap(sub ? sub[1] : '')) + '</h3><div class="csList">' + D.voci.filter((v) => v[0].indexOf(CS.sub + '.') === 0).map(csRowVoce).join('') + '</div>';
+      '<h3>' + csE(CS.sub + ' · ' + csCap(sub ? sub[1] : '')) + '</h3>' + csOrdine(D.voci.filter((v) => v[0].indexOf(CS.sub + '.') === 0));
     return h;
   }
 
@@ -228,6 +242,7 @@
     haptic();
     if (b.id !== 'csNew') CS.arm = false;
     if (d.ct) { CS.tab = d.ct; csRender(); $('cst').scrollTop = 0; return; }
+    if (d.co) { CS.ord = d.co; try { localStorage.setItem('orientis.costiOrdine', d.co); } catch (e) {} csRender(); return; }
     if (b.id === 'csRetry') { csLoad(); return; }
     if (d.cg !== undefined) { CS.grp = d.cg === '' ? null : +d.cg; CS.cap = null; CS.sub = null; csRender(); $('cst').scrollTop = 0; return; }
     if (d.cc !== undefined) { CS.cap = d.cc || null; CS.sub = null; csRender(); $('cst').scrollTop = 0; return; }

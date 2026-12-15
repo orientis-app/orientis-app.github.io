@@ -1391,9 +1391,6 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
 .sPickHd { display: flex; gap: 8px; align-items: center; }
 .sPickHd input { flex: 1; height: 44px; box-sizing: border-box; border: 0; border-radius: 12px; padding: 0 14px; background: var(--sf); color: var(--tx); font: inherit; font-size: 16px; }
 .sPickHd button { min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--acc); }
-#sPickGr { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-#sPickGr button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sf); color: var(--tx); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
-#sPickGr button.on { background: var(--pri); color: var(--pri-tx); }
 #sPickList { border-radius: 16px; background: var(--sf); overflow: hidden; }
 #sPickList .amb { margin: 2px 0 0; }
 
@@ -2676,3 +2673,34 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 .hmFill { flex: 1; min-height: 12px; }
 .hmFill.hmFill2 { flex: 2.6; min-height: 24px; }
 @media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.68; } .hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 33px)); } .hmCards { gap: 8px; } .hmFill.hmFill2 { flex: 2; min-height: 16px; } }
+
+/* v99: selettore dei materiali: elenco alfabetico con lettere fisse, indice a destra e pastiglia flottante */
+.sPickHd { position: sticky; top: var(--zs); z-index: 6; background: var(--bg); padding: 0 0 6px; }
+#sPickList { overflow: clip; padding-right: 0; }
+.stLt { position: sticky; top: calc(var(--zs) + 50px); z-index: 4; padding: 4px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--tx2); background: color-mix(in srgb, var(--sf) 92%, var(--bg)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 0.5px solid var(--line); }
+#sPickList .stRow { padding-right: 30px; }
+#sPickList { margin-bottom: 64px; }
+#sPickIdx { position: fixed; right: 2px; top: 50%; transform: translateY(-50%); z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 0; max-height: 60vh; padding: 3px 0; border-radius: 12px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#sPickIdx[hidden] { display: none; }
+#sPickIdx button { width: 22px; min-height: 17px; padding: 0; border: 0; background: none; font: inherit; font-size: 11px; font-weight: 700; color: var(--s-acc); line-height: 17px; }
+#sPickBar { position: sticky; bottom: 12px; z-index: 7; display: flex; justify-content: center; pointer-events: none; margin-top: -54px; }
+.stBar { pointer-events: auto; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--sf) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 0.5px var(--line), 0 8px 24px rgba(0,0,0,.18); }
+.stBar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--tx); white-space: nowrap; }
+.stBar button:first-child { background: var(--s-acc); color: #fff; }
+.stBar button.on { background: var(--sf); color: var(--tx); box-shadow: 0 0 0 1px var(--s-acc) inset; }
+.stCatT { margin: 6px 4px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx2); }
+.stCats { display: flex; flex-direction: column; border-radius: 16px; background: var(--sf); overflow: hidden; margin-bottom: 72px; }
+.stCats button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 16px; border: 0; border-top: 0.5px solid var(--line); background: none; font: inherit; color: var(--tx); text-align: left; }
+.stCats button:first-child { border-top: 0; }
+.stCats b { font-size: 15px; font-weight: 600; }
+.stCats span { font-size: 13px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.stCats button.on { background: color-mix(in srgb, var(--s-acc) 12%, transparent); }
+.stCats button.on b { color: var(--s-acc); }
+#sPickGr { display: block; }
+#sPickGr[hidden] { display: none; }
+/* v99: Costi, voci in ordine alfabetico con lettere fisse; i comandi di ordine sono una pastiglia */
+#cst .csList { overflow: clip; }
+.csLt { top: var(--zs); }
+.stBar.csOrd { align-self: flex-start; box-shadow: 0 0 0 0.5px var(--line); }
+.stBar.csOrd button:first-child { background: none; color: var(--tx); }
+.stBar.csOrd button.on { background: var(--s-acc); color: #fff; box-shadow: none; }
