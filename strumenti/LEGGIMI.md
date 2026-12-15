@@ -47,3 +47,4 @@
 - I test non cambiano: servono ancora gli stessi comandi, con MapLibre 4.7.1 (`npm install maplibre-gl@4.7.1`). Se un test fallisce con «Address already in use», c'è un altro test ancora acceso: chiuderlo e ripetere.
 
 - `test_v96.py`: prova gli scarichi nel Disegno DXF (rete «Scarico», colonna e uscita, DU, DN, limiti delle diramazioni, sistema II, ventilate, riapertura) su PC e telefono. Uso: `python3 strumenti/test_v96.py . <cartella>`. `esempio_bagno.py` dalla v96 mette anche il simbolo COLONNA.
+- `test_v100.py`: prova «I passi» (stati, salto, semafori) nelle sezioni guidate.

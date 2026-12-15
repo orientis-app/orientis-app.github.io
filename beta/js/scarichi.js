@@ -679,11 +679,20 @@
     h += '<details class="psCos" data-k="fo"><summary>Da dove vengono i numeri</summary><div>' + scFonti() + '</div></details>';
     return h;
   }
+  // v100: nomi dei passi ed esito del risultato per «I passi»
+  const SC_PLB = { cosa: 'Che cosa calcoli', uso: 'Tipo di edificio (K)', app: 'Apparecchi', rip: 'Quante volte si ripete', braga: 'Braga', vent: 'Ventilazione', pend: 'Pendenza e riempimento',
+    tetto: 'Misure del tetto', falda: 'Falda', pioggia: 'Pioggia', rischio: 'Rischio', gronda: 'Gronda', terra: 'Raccordo a terra', ris: 'Diametro' };
+  function scEsito(st) {
+    if (st !== 'ris' || SC.g === 'm') return null;
+    const pk = scPick(scCalc());
+    return pk.no ? 'ko' : scVent(SC.t) ? 'riv' : null;
+  }
   function scGuide() {
     const L = scSteps();
     if (L.indexOf(SC.gs) < 0) SC.gs = 'cosa';
     const i = L.indexOf(SC.gs), st = SC.gs, part = SC.g === 'm' ? 'm' : SC.t;
     let h = psModo() + (st === 'cosa' ? psTop(1, 0, '') : psTop(i + 1, L.length, SC_GNOM[part]));
+    h += psElenco({ key: 'sca-' + part, L: L, lab: SC_PLB, ok: scOk, cur: st, esito: scEsito });
     h += st === 'ris' ? scRis() : scStep(st);
     const ok = scOk(st);
     h += psNav({ back: i > 0, next: ok[0], why: ok[1], nextTx: st === 'ris' ? 'Calcola un altro tubo' : 'Avanti' });
@@ -739,6 +748,7 @@
     if (b.id === 'scNew' && SC.g === 'm') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.m = Object.assign({}, SM0); SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
     if (b.id === 'scNew') { if (!SC.arm) { SC.arm = true; scRender(); return; } SC.arm = false; SC.n[SC.t] = {}; SC.rep[SC.t] = 1; SC.qc[SC.t] = 0; SC.nm = ''; SC.edit = null; scSave(); scRender(); return; }
     if (d.psesp) { psSetEsp(d.psesp === '1'); scRender(); $('sca').scrollTop = 0; return; }
+    if (d.psto) { SC.gs = psSalta(scSteps(), scOk, d.psto); scSave(); scRender(); $('sca').scrollTop = 0; return; }
     if (d.psgo) {
       const L = scSteps(), i = Math.max(0, L.indexOf(SC.gs));
       if (+d.psgo > 0) {

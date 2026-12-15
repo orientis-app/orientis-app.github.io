@@ -51,3 +51,43 @@
     open.forEach((k) => { const d = el.querySelector('details[data-k="' + k + '"]'); if (d) d.open = true; });
     if (fid) { const e = document.getElementById(fid); if (e) { e.focus(); try { e.setSelectionRange(fo, fo); } catch (er) {} } }
   }
+
+  /* ---------- v100: «I passi» in cima alla parte guidata, con i semafori dell'app (sempre con la parola) ----------
+     Un passo è «Fatto» quando l'hai visto e il suo dato c'è; il risultato è «Fatto» quando tutti i passi prima sono a posto.
+     esito(passo) può dire 'ko' (verifica non superata: rosso «Non va») o 'riv' (usa valori da riscontrare: giallo).
+     I passi visti si ricordano nel browser (orientis.passiVisti), per strumento e variante. */
+  const PS_VIS = (function () { try { const o = JSON.parse(localStorage.getItem('orientis.passiVisti') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+  function psVisto(key, st) {
+    const a = PS_VIS[key] || (PS_VIS[key] = []);
+    if (a.indexOf(st) < 0) { a.push(st); try { localStorage.setItem('orientis.passiVisti', JSON.stringify(PS_VIS)); } catch (e) {} }
+  }
+  const PS_SEM = { ok: ['info', 'Fatto'], riv: ['media', 'Da riscontrare'], ko: ['alta', 'Non va'], fare: ['verifica', 'Da fare'] };
+  function psStati(key, L, okFn, esito) {
+    const vis = PS_VIS[key] || [];
+    let prima = true;
+    return L.map((st) => {
+      const ok = okFn(st)[0], ris = st === 'ris';
+      let s = 'fare';
+      if (prima && (ris || (ok && vis.indexOf(st) >= 0))) { const e = esito ? esito(st) : null; s = e === 'ko' ? 'ko' : e === 'riv' ? 'riv' : 'ok'; }
+      const r = { st: st, s: s, va: prima };
+      if (!ok) prima = false;
+      return r;
+    });
+  }
+  // o: { key, L (passi), lab (nomi), ok (funzione), cur (passo attuale), esito (facoltativa) }
+  function psElenco(o) {
+    psVisto(o.key, o.cur);
+    const S = psStati(o.key, o.L, o.ok, o.esito), fatti = S.filter((x) => x.s !== 'fare').length, ko = S.some((x) => x.s === 'ko');
+    const primo = o.cur === o.L[0];
+    return '<details class="psEl" data-k="psel-' + o.cur + '"' + (primo ? ' open' : '') + '><summary><b>I passi</b><span>' + fatti + ' di ' + S.length + ' fatti' + (ko ? ' · uno non va' : '') + '</span></summary><div class="psElL">' +
+      S.map((x) => { const t = PS_SEM[x.s]; return '<button type="button" data-psto="' + x.st + '"' + (x.st === o.cur ? ' class="on" aria-current="step"' : '') + (x.va ? '' : ' aria-disabled="true"') + '>' +
+        '<em class="tg ' + t[0] + '">' + t[1] + '</em><span>' + psE(o.lab[x.st] || x.st) + (x.st === o.cur ? '<small>sei qui</small>' : '') + '</span></button>'; }).join('') +
+      '</div><p class="psElN">Tocca un passo per andarci. Se un passo prima non è completo, ti porto lì.</p></details>';
+  }
+  // dove si arriva toccando un passo: lì, o al primo passo prima che non è completo
+  function psSalta(L, okFn, to) {
+    const i = L.indexOf(to); if (i < 0) return L[0];
+    for (let j = 0; j < i; j++) if (!okFn(L[j])[0]) return L[j];
+    return to;
+  }
+

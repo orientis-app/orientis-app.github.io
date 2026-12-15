@@ -62,6 +62,7 @@
     if (OB_STEPS.indexOf(OB.gs) < 0) OB.gs = 'caso';
     const st = OB.gs, i = OB_STEPS.indexOf(st);
     h = psModo() + psTop(i + 1, OB_STEPS.length, st === 'caso' ? '' : c.chip);
+    h += psElenco({ key: 'obb', L: OB_STEPS, lab: { caso: 'Tipo di intervento', pub: 'Edificio pubblico', sup: 'Superficie in pianta', ris: 'Risultato' }, ok: obOk, cur: st });
     if (st === 'caso') {
       h += psQ('Che intervento è?', 'La legge chiede le rinnovabili solo per alcuni interventi. Scegli il tuo.') + obCasoHtml(true) +
         psCos('gd', 'Non so che caso è', 'La Guida all’intervento te lo dice con qualche domanda.<button type="button" class="sBtn" data-oga="1">Apri la Guida all’intervento ›</button>');
@@ -263,6 +264,7 @@
     }
     return ckH + ch.filter((x) => x.k === undefined).map((x) => ckRow(x)).join('');
   }
+  const FV_PLB = { incl: 'Inclinazione del tetto', orient: 'Orientamento', sup: 'Superficie utile', freddo: 'Temperatura minima', moduli: 'Moduli', fasi: 'Allaccio', bat: 'Batteria', inv: 'Inverter', str: 'Stringhe', ctrl: 'Controlli', prod: 'Produzione', schema: 'Schema', ris: 'Riepilogo' };
   function fvGuide() {
     const D = ORI_FV, m = fvMod(), inv = fvInv(), tg = fvTg(), tot = fvTot(), kwp = tot * m.p / 1000;
     if (FV_STEPS.indexOf(FV.gs) < 0) FV.gs = 'incl';
@@ -271,6 +273,7 @@
     if (st === 'str') { const key = [FV.mod, FV.inv, FV.tg, FV.sup, FV.tMin].join('|'); if (FV.gKey !== key) { FV.gKey = key; fvProponi(); } }
     $('fvPj').classList.toggle('gdOff', st !== 'ris');
     let h = psModo() + psTop(i + 1, FV_STEPS.length, FV_SNOM[st]);
+    h += psElenco({ key: 'fvi', L: FV_STEPS, lab: FV_PLB, ok: fvOk, cur: st, esito: (x) => { if (x !== 'ctrl' && x !== 'ris') return null; const ch = fvChecks(); return ch.some((c) => c.lv === 'err') ? 'ko' : ch.some((c) => c.lv === 'warn') ? 'riv' : null; } });
     if (st === 'incl') {
       h += psQ('Quanto è inclinato il tetto?', 'L’angolo della falda rispetto all’orizzontale. Un tetto piano è 0°. Parto da 30°: metti quello del tuo tetto.') +
         '<div class="sCard">' + fvNum('ang', FV.ang, '°', 'Inclinazione') + '</div>' +
@@ -385,6 +388,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.psesp) { haptic(); psSetEsp(d.psesp === '1'); obbRender(); $('obb').scrollTop = 0; return; }
+    if (d.psto) { haptic(); OB.gs = psSalta(OB_STEPS, obOk, d.psto); obbRender(); $('obb').scrollTop = 0; return; }
     if (d.psgo) {
       haptic();
       const i = OB_STEPS.indexOf(OB.gs);
@@ -414,6 +418,7 @@
     if (d.fs) { const t = $('fs-' + d.fs); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     haptic();
     if (d.psesp) { psSetEsp(d.psesp === '1'); fviRender(); $('fvi').scrollTop = 0; return; }
+    if (d.psto) { FV.gs = psSalta(FV_STEPS, fvOk, d.psto); fviRender(); $('fvi').scrollTop = 0; return; }
     if (d.psgo) {
       const i = FV_STEPS.indexOf(FV.gs);
       if (+d.psgo > 0) { if (FV.gs === 'ris') { FV.gs = 'incl'; FV.edit = null; } else { if (!fvOk(FV.gs)[0]) return; FV.gs = FV_STEPS[Math.min(FV_STEPS.length - 1, i + 1)]; } }

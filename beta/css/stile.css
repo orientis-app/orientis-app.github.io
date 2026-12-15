@@ -2704,3 +2704,21 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 .stBar.csOrd { align-self: flex-start; box-shadow: 0 0 0 0.5px var(--line); }
 .stBar.csOrd button:first-child { background: none; color: var(--tx); }
 .stBar.csOrd button.on { background: var(--s-acc); color: #fff; box-shadow: none; }
+
+/* v100: «I passi» in cima alla parte guidata, con i semafori (stesse etichette di Luogo, sempre con la parola) */
+.psEl { margin: 2px 0 6px; border-radius: 16px; background: var(--sf); box-shadow: 0 0 0 0.5px var(--line); }
+.psEl > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 16px; list-style: none; cursor: pointer; }
+.psEl > summary::-webkit-details-marker { display: none; }
+.psEl > summary b { font-size: 15px; font-weight: 700; }
+.psEl > summary span { font-size: 13px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.psEl > summary span::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 2px 3px 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); vertical-align: middle; transition: transform .2s; }
+.psEl[open] > summary span::after { transform: rotate(-135deg); margin-bottom: -2px; }
+.psElL { display: flex; flex-direction: column; padding: 0 8px 4px; }
+.psElL button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 8px; border: 0; border-top: 0.5px solid var(--line); border-radius: 0; background: none; font: inherit; color: var(--tx); text-align: left; }
+.psElL button:first-child { border-top: 0; }
+.psElL button .tg { min-width: 126px; white-space: nowrap; }
+.psElL button span { display: flex; flex-direction: column; font-size: 14.5px; font-weight: 600; }
+.psElL button small { font-size: 12px; font-weight: 500; color: var(--s-acc); }
+.psElL button.on { background: color-mix(in srgb, var(--s-acc) 9%, transparent); border-radius: 10px; }
+.psElL button[aria-disabled="true"] span { color: var(--tx2); font-weight: 500; }
+.psElN { margin: 0; padding: 2px 16px 12px; font-size: 12px; color: var(--tx2); }

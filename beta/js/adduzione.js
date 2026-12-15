@@ -540,10 +540,20 @@
       '<p class="sNota"><b>Cosa manca.</b> La portata di progetto dalla curva di contemporaneità: le due fonti danno numeri diversi e non li uso. Mancano anche acciaio inox, PE-X, PB e PVC-C. La pressione si verifica con il metodo «Perdite di carico e pressione»; per il WC a flussometro e il resto c’è la UNI 9182 dettagliata.</p>' +
       '<p class="sNota"><b>Avvertenza.</b> È un predimensionamento: non sostituisce il progetto dell’impianto né i regolamenti locali.</p>';
   }
+  // v100: nomi dei passi ed esito del risultato per «I passi»
+  const AD_PLB = { cosa: 'Che cosa calcoli', met: 'Metodo', uso: 'Uso', app: 'Apparecchi', len: 'Lunghezza', mat: 'Materiale', ed: 'Edificio', fl: 'Acqua', cont: 'Usi continui', tr: 'Tipo di tubo', ric: 'Ricircolo',
+    pw: 'Acqua e pressione', pt: 'Tratti', pd: 'Contatore e riduttore', pr: 'Pompa di ricircolo', ris: 'Risultato' };
+  function adEsito(st) {
+    if (st !== 'ris') return null;
+    if (AD.met === 'p') return adPEsito().k === 'ok' ? null : 'ko';
+    if (AD.met === 'd') { const r = adCalcD(); if (!r.cnt) return null; if (r.sopra) return 'ko'; return adPipe(adDi(r.q, AD.tr === 'a' ? 4 : 2)) ? null : 'ko'; }
+    return adPick(adCalc()).c ? null : 'ko';
+  }
   function adGuide() {
     if (adSteps().indexOf(AD.gs) < 0) AD.gs = 'cosa';
     const i = adSteps().indexOf(AD.gs), st = AD.gs;
     let h = psModo() + (st === 'cosa' ? psTop(1, 0, '') : psTop(i + 1, adSteps().length, 'Adduzione'));
+    h += psElenco({ key: 'adz-' + AD.met, L: adSteps(), lab: AD_PLB, ok: adOk, cur: st, esito: adEsito });
     h += st === 'ris' ? adRis() : adStep(st);
     const ok = adOk(st);
     h += psNav({ back: i > 0, next: ok[0], why: ok[1], nextTx: st === 'ris' ? (AD.met === 'p' ? 'Ricomincia' : 'Calcola un altro tratto') : 'Avanti' });
@@ -570,6 +580,7 @@
     const d = b.dataset;
     haptic();
     if (d.psesp) { psSetEsp(d.psesp === '1'); adRender(); $('adz').scrollTop = 0; return; }
+    if (d.psto) { AD.gs = psSalta(adSteps(), adOk, d.psto); adRender(); $('adz').scrollTop = 0; return; }
     if (d.psgo) {
       const i = Math.max(0, adSteps().indexOf(AD.gs));
       if (+d.psgo > 0) {
