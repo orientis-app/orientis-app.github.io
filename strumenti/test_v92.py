@@ -201,7 +201,7 @@ def main():
                 ok(g.evaluate('$("dxf").scrollTop') == 0, 'sul disegno la pagina non scorre')
                 g.evaluate('$("dxf").scrollTop=600'); g.wait_for_timeout(80)
                 y = g.locator('#dxfBack').bounding_box()['y']
-                ok(abs(y - 73) < 1, 'tasto indietro fisso sotto la zona sfocata (59 + 14 px)', y)
+                ok(abs(y - 101) < 1, 'tasto indietro fisso sotto la zona sfocata (v95: margine 59 + 42 px)', y)
                 f = os.path.join(OUT, nome + '-scorso.png')
                 g.screenshot(path=f)
                 im = Image.open(f).convert('RGB')
