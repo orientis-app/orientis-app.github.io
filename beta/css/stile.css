@@ -2722,3 +2722,15 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 .psElL button.on { background: color-mix(in srgb, var(--s-acc) 9%, transparent); border-radius: 10px; }
 .psElL button[aria-disabled="true"] span { color: var(--tx2); font-weight: 500; }
 .psElN { margin: 0; padding: 2px 16px 12px; font-size: 12px; color: var(--tx2); }
+
+/* v101: dietro ai tasti «indietro» niente barra piena: sfocatura che parte dall'alto dello schermo, in continuità con la fascia di iOS, e svanisce sotto il tasto */
+#prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, #pjBack, #dxfBack, .daHd { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
+#prBack::before, #gdBack::before, #mBack::before, #obbBack::before, #fviBack::before, #sBack::before, #stBack::before, #pjBack::before, #dxfBack::before, .daHd::before, #lsub .lsBar::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 50%; width: 100vw; transform: translateX(-50%); top: calc(-1 * var(--zs)); bottom: -6px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 88%, transparent), color-mix(in srgb, var(--bg) 60%, transparent));
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+#lsub .lsBar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
+#lsub .lsBar::before { top: 0; }
