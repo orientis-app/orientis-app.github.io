@@ -2665,3 +2665,14 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 
 /* v97: soglia 95 pt (misurata sullo screenshot di Filippo, bordo alto dei tasti in testata); la striscia sopra la pastiglia di Scarichi c'è solo quando la pastiglia è incollata in alto (classe .stk, messa da scarichi.js), così non copre i comandi a pagina ferma */
 #sca .scSum.stk::before { display: block; height: var(--zs); }
+
+/* v98: home, pastiglie più sottili e più spazio vuoto sotto la seconda; il logo parte da 95 pt dall'alto (soglia della fascia sfocata, v97) */
+.hm { --k: 0.72; }
+.hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 33px)); }
+.hmCards { gap: 10px; }
+.hmCard { padding: calc(14px * var(--k, 1)) calc(20px * var(--k, 1)) calc(12px * var(--k, 1)); border-radius: 20px; }
+.hmHow { margin-top: calc(10px * var(--k, 1)); padding-top: calc(9px * var(--k, 1)); }
+.hmT { gap: calc(8px * var(--k, 1)); }
+.hmFill { flex: 1; min-height: 12px; }
+.hmFill.hmFill2 { flex: 2.6; min-height: 24px; }
+@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.68; } .hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 33px)); } .hmCards { gap: 8px; } .hmFill.hmFill2 { flex: 2; min-height: 16px; } }
