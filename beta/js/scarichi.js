@@ -815,3 +815,14 @@
     // nel modo guidato non si ridisegna: il tocco su «Avanti» subito dopo aver scritto deve arrivare al tasto
     if (PS.esp) scRender(); else { const ok = scOk(SC.gs); psNavSet($('scaBody'), ok[0], ok[1]); }
   });
+  // v97: la striscia sopra la pastiglia fissa si vede solo quando la pastiglia è incollata in alto
+  (function () {
+    const sca = $('sca'); if (!sca) return;
+    const agg = () => {
+      const e = sca.querySelector('.scSum'); if (!e) return;
+      const z = parseFloat(getComputedStyle(e).top) || 0;
+      e.classList.toggle('stk', e.getBoundingClientRect().top <= z + 0.5 && sca.scrollTop > 0);
+    };
+    sca.addEventListener('scroll', agg, { passive: true });
+    new MutationObserver(agg).observe(sca, { childList: true, subtree: true });
+  })();

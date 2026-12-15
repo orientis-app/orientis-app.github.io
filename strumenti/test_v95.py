@@ -1,13 +1,13 @@
 """Prova la fascia sfocata in alto (v95) su 390x844 con un margine di sicurezza simulato.
 Chromium non ha il margine sicuro dell'iPhone (env(safe-area-inset-top)): qui si sostituisce con 62 px, come sull'iPhone 16 Pro (402x874 pt).
-Per ogni pagina si cerca ogni elemento con testo o fondo (pastiglie, titoli, tasti) che entra nella fascia (i primi 104 px) a pagina ferma
+Per ogni pagina si cerca ogni elemento con testo o fondo (pastiglie, titoli, tasti) che entra nella fascia (i primi 95 px) a pagina ferma
 e dopo aver scorso: solo il testo che scorre e la mappa possono starci.
 Uso: python3 test_v95.py <cartella del repository> <cartella per gli screenshot> [--solo-elenco]"""
 import functools, http.server, os, re, sys, threading
 from playwright.sync_api import sync_playwright
 REPO, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 os.makedirs(OUT, exist_ok=True)
-INSET, SOGLIA = 62, 104
+INSET, SOGLIA = 62, 95
 PAGINE = ['mappa', 'guarda', 'punto', 'archivio', 'studio', 'strat', 'obb', 'fvi', 'guida', 'cst', 'sca', 'adz', 'dxf', 'prj']
 JS = """([soglia, scorso]) => {
   const out = [], vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };

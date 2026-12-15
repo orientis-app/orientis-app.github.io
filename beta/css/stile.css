@@ -1024,7 +1024,7 @@ body.hasmap .peek { padding-right: 100px; }
 #miniWrap.full #miniCenter { background: var(--glass-card); color: var(--tx); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--card-shadow); border-radius: 14px; }
 .ov { background: rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* ===== v30 – nuova struttura: Mappa · Guarda · Punto · Archivio ===== */
-:root { --zs: calc(env(safe-area-inset-top, 0px) + min(42px, env(safe-area-inset-top, 0px) * 100)); --tabh: 58px; --apph: 100vh; }   /* v62: --apph = altezza reale della finestra (da JS); barra e pagine ancorate dall'alto */
+:root { --zs: calc(env(safe-area-inset-top, 0px) + min(33px, env(safe-area-inset-top, 0px) * 100)); --tabh: 58px; --apph: 100vh; }   /* v62: --apph = altezza reale della finestra (da JS); barra e pagine ancorate dall'alto */
 #tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex;
   padding: 4px 6px min(env(safe-area-inset-bottom, 0px), 10px); min-height: 58px; box-sizing: border-box;
@@ -2520,7 +2520,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .tbV tr.on td { background: color-mix(in srgb, var(--s-acc, #1f6b7a) 18%, transparent); font-weight: 700; }
 
 /* v91: la pastiglia fissa di Scarichi non lascia scorrere testo sfocato tra la barra di stato e se stessa */
-#sca .scSum::before { content: ""; position: absolute; left: -50vw; right: -50vw; bottom: calc(100% - 4px); height: 120px; background: var(--bg); z-index: -1; pointer-events: none; }
+#sca .scSum::before { content: ""; display: none; position: absolute; left: -50vw; right: -50vw; bottom: calc(100% - 4px); height: 120px; background: var(--bg); z-index: -1; pointer-events: none; }
 
 /* v92: Disegno DXF. Telefono: una colonna che scorre, con il disegno in cima. PC (da 900 px): disegno a sinistra, comandi a destra, tutto in una schermata */
 #dxf { position: fixed; left: 0; right: 0; top: 0; bottom: auto; height: calc(var(--apph) - var(--tabh)); z-index: 22; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx);
@@ -2662,3 +2662,6 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 /* v95: fascia sfocata di iOS (circa 97 pt dall'alto, da riscontrare su pagina chiara): titoli, pastiglie e tasti fissi stanno sotto 104 pt; --zs = margine sicuro + 42 px (solo su iPhone). Nel testo che scorre e nella mappa si può entrare nella fascia. *//* v96: scarichi nel Disegno DXF */
 .dxSc.caR4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dxSc.caR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* v97: soglia 95 pt (misurata sullo screenshot di Filippo, bordo alto dei tasti in testata); la striscia sopra la pastiglia di Scarichi c'è solo quando la pastiglia è incollata in alto (classe .stk, messa da scarichi.js), così non copre i comandi a pagina ferma */
+#sca .scSum.stk::before { display: block; height: var(--zs); }
