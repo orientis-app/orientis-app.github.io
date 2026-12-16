@@ -2747,3 +2747,9 @@ body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { conten
 .pvVal .sNota { margin: 6px 0 0; }
 .pvSh { margin: 14px 0 4px; font-weight: 700; font-size: 15px; }
 .pvSug { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.4; }
+
+/* v105: disegno dello schema unifilare del fotovoltaico (foglio bianco anche in tema scuro) */
+.fvScV { margin: 10px 0 4px; border-radius: 10px; overflow: auto; background: #fff; border: 0.5px solid var(--line); cursor: zoom-in; -webkit-overflow-scrolling: touch; }
+.fvScV svg { display: block; width: 100%; height: auto; }
+.fvScV.big { cursor: zoom-out; max-height: 70vh; }
+.fvScV.big svg { width: 1400px; max-width: none; }

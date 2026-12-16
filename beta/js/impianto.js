@@ -188,7 +188,7 @@
       '<label class="pgTg"><span><b>Con accumulo (batteria)</b><small>Aggiunge il componente; serve un inverter adatto</small></span><input type="checkbox" id="fvBat"' + (FV.bat ? ' checked' : '') + '></label>' +
       '<div class="fvChain">' + L.map((x, i) => (i ? '<span class="fvLk ' + (x.c === 'dc' || (L[i - 1] && L[i - 1].c === 'dc' && x.id === 'inv') ? 'dc' : 'ac') + '" aria-hidden="true"></span>' : '') + '<button type="button" data-n="' + x.id + '" class="fvNd' + (x.id === sel ? ' on' : '') + '"><i>' + (i + 1) + '</i>' + escHtml(x.t) + '</button>').join('') + '</div>' +
       '<p class="sLeg"><i class="b" style="border-top-color:#C8902A;border-top-style:solid;margin-left:0"></i>continua (DC) <i class="a" style="border-top-color:var(--acc);margin-left:8px"></i>alternata (AC)</p>' +
-      '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>';
+      '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>' + fvSchemaHtml();
     // 7. posa e titolo
     h += '<h3 id="fs-n">7 · Posa e titolo edilizio</h3><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
       '<p class="sNota"><b>Verificato.</b> Posa: D.Lgs. 199/2021, Allegato III, Sezione C (GU n. 15 del 20/1/2026). Titolo: D.Lgs. 190/2024, art. 7 e Allegato A, vigente al 16/11/2026: attività libera se l’impianto è integrato nella copertura con la stessa inclinazione, o a servizio di un edificio fuori dalla zona A. Per alcuni vincoli paesaggistici basta l’autorizzazione (art. 7, c. 4–6).</p>' +
@@ -199,6 +199,66 @@
     $('fviBody').innerHTML = h;
     $('fvi').scrollTop = y;
     pjEditBar('fvPj', 'orientis.impianti', FV.edit);
+  }
+  /* v105: schema unifilare disegnato (js/fv-schema.js): anteprima, PDF A3 e DXF */
+  function fvSchemaDati() {
+    const m = fvMod(), inv = fvInv(), tg = fvTg(), tot = fvTot(), kwp = tot * m.p / 1000;
+    const ins = []; for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; if (c.s && c.n) ins.push({ k: k, n: c.n, s: c.s, voc: fvVerifica(m, inv, tg, c.n, c.s, { tMin: FV.tMin }, k).voc }); }
+    if (!ins.length) return null;
+    const vocMax = Math.max(0, ...ins.map((x) => x.voc)), iscMax = Math.max(0, ...ins.map((x) => x.s * m.isc));
+    const iac = inv.fasi === 1 ? tg.pac / 230 : tg.pac / (Math.sqrt(3) * 400), mt = [10, 16, 20, 25, 32, 40, 50, 63].find((a) => a >= iac) || 63;
+    const h = pjHere(), luogo = [h.name && h.name !== 'Qui' && (!h.com || h.name !== h.com.n) ? h.name : '', h.com ? h.com.n + (h.com.p ? ' (' + h.com.p + ')' : '') : '', h.cat].filter(Boolean).join(' · ');
+    const dirN = (FV_DIR.find((x) => x[0] === FV.asp) || [0, FV.asp + '°'])[1], P = FV.pv, okPv = P && Math.abs(P.kwp - kwp) <= 0.01 && (P.ang === undefined || (P.ang === FV.ang && P.asp === FV.asp));
+    const fasi = inv.fasi === 1 ? 'monofase 230 V' : 'trifase 400 V', oggi = new Date();
+    return {
+      kwpTx: fvK(kwp, 2), fasi: inv.fasi, bat: !!FV.bat, ins: ins, invNome: inv.marca + ' ' + tg.m, pacTx: fvK(tg.pac / 1000, 1),
+      batTx: inv.bat ? inv.bat : 'inverter non adatto alla batteria', mt: mt, qsA: fvK(iscMax * 1.25, 1), qsV: Math.ceil(vocMax / 50) * 50,
+      luogo: luogo || '—', data: String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear(),
+      ver: ((document.querySelector('.ver') || {}).textContent || 'beta').split(' · ')[0],
+      righe: [
+        ['Moduli', tot + ' × ' + m.p + ' Wp · ' + m.marca + ' ' + m.m],
+        ['Potenza di picco', fvK(kwp, 2) + ' kWp'],
+        ['Stringhe', ins.map((x) => 'ingresso ' + (x.k + 1) + ': ' + x.s + ' × ' + x.n + ' moduli in serie').join('; ')],
+        ['Tensione a vuoto max', fvK(vocMax, 0) + ' V a ' + FV.tMin + ' °C'],
+        ['Corrente di cortoc.', ins.map((x) => 'ingresso ' + (x.k + 1) + ': ' + fvK(x.s * m.isc, 2) + ' A').join('; ')],
+        ['Tetto', FV.ang + '° verso ' + dirN + ' · ' + fvK(FV.sup, 0) + ' m² utili'],
+        ['Inverter', inv.marca + ' ' + tg.m + ' · ' + fvK(tg.pac / 1000, 1) + ' kW · ' + fasi],
+        ['Uscita AC', fvK(iac, 1) + ' A; magnetotermico ' + mt + ' A (taglia subito sopra)'],
+        ['Sezionatore DC', 'almeno ' + fvK(iscMax * 1.25, 1) + ' A (1,25 × Isc) e ' + Math.ceil(vocMax / 50) * 50 + ' V'],
+        ['Fusibili di stringa', ins.some((x) => x.s > 2) ? 'da valutare (più di 2 stringhe in parallelo)' : 'non servono (al massimo 2 stringhe per ingresso)'],
+        ['Accumulo', FV.bat ? (inv.bat ? 'sì · ' + inv.bat : 'sì · inverter non adatto') : 'no'],
+        ['Produzione', okPv ? fmtInt(P.ey) + ' kWh/anno (PVGIS, perdite 14%)' + (P.ideal ? ' · voto ' + String(Math.round(Math.min(1, P.ey / P.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10' : '') : 'non calcolata']
+      ],
+      note: [
+        'Moduli e inverter sono esempi dalle schede dei produttori (raccolta del 9/12/2026): prima del progetto controllare le schede aggiornate dei componenti scelti.',
+        'Da riscontrare in progetto: tipo e sezione dei cavi AC; sezione dei cavi DC (4 o 6 mm²); curva e potere di interruzione degli interruttori; tipo e Id del differenziale; scaricatori; impianto di terra ed equipotenzialità (CEI 64-8 sez. 712, CEI 82-25, CEI 81-10, non lette).',
+        'Connessione secondo CEI 0-21: dispositivo generale (7.4.4) dell’utente; protezione di interfaccia integrata nell’inverter fino a 11,08 kW (8.2.2). Contatori a cura del distributore; quando serve M2: da riscontrare (regole ARERA).'
+      ]
+    };
+  }
+  function fvSchemaHtml() {
+    const d = fvSchemaDati();
+    if (!d) return '<div class="sCard"><p class="sNota">Per disegnare lo schema servono le stringhe: torna al passo Stringhe.</p></div>';
+    return '<div class="sCard fvSc"><div class="sHd"><div><b>Il disegno dello schema</b><span class="pgZ">A3 orizzontale · PDF e DXF</span></div></div>' +
+      '<div class="fvScV' + (FV.scBig ? ' big' : '') + '" id="fvScV" role="button" tabindex="0" aria-label="Ingrandisci lo schema">' + FVS.svg(FVS.modello(d)) + '</div>' +
+      '<p class="sNota">' + (FV.scBig ? 'Scorri per leggerlo; tocca per rimpicciolire.' : 'Tocca il disegno per ingrandirlo.') + '</p>' +
+      '<div class="btRow"><button type="button" class="btP" id="fvScPdf">Scarica PDF</button><button type="button" class="btO" id="fvScDxf">Scarica DXF</button></div>' +
+      '<p class="sNota">Simboli secondo l’uso della CEI EN 60617. Valori dai dati dell’app; quelli senza fonte sono scritti «da riscontrare». Il DXF è in millimetri, con un livello per tipo (DC, AC, terra, quadri, testi, cartiglio). Committente e progettista restano da compilare.</p></div>';
+  }
+  async function fvScScarica(tipo) {
+    const d = fvSchemaDati(); if (!d) return;
+    const el = FVS.modello(d), nome = 'Schema-unifilare-FV-' + d.kwpTx.replace(',', '-') + 'kWp.' + tipo;
+    const dati = tipo === 'pdf' ? FVS.pdf(el, 'Schema unifilare impianto fotovoltaico ' + d.kwpTx + ' kWp') : FVS.dxf(el);
+    const blob = new Blob([dati], { type: tipo === 'pdf' ? 'application/pdf' : 'application/dxf' });
+    const file = typeof File === 'function' ? new File([blob], nome, { type: blob.type }) : null;
+    const tel = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (tel && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: nome }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    toast(nome + ' scaricato', 2200);
   }
   // pannello del componente scelto nello schema: dati calcolati, scelte precise e una riga che spiega cosa cambia
   function fvPanel(id, L) {
@@ -336,7 +396,7 @@
       h += psQ('Com’è fatto l’impianto, pezzo per pezzo?', 'Lo schema unifilare: dai moduli alla rete. Tocca un pezzo per vedere cosa serve.') +
         '<div class="sCard"><div class="fvChain">' + L.map((x, k) => (k ? '<span class="fvLk ' + (x.c === 'dc' || (L[k - 1] && L[k - 1].c === 'dc' && x.id === 'inv') ? 'dc' : 'ac') + '" aria-hidden="true"></span>' : '') + '<button type="button" data-n="' + x.id + '" class="fvNd' + (x.id === sel ? ' on' : '') + '"><i>' + (k + 1) + '</i>' + escHtml(x.t) + '</button>').join('') + '</div>' +
         '<p class="sLeg"><i class="b" style="border-top-color:#C8902A;border-top-style:solid;margin-left:0"></i>continua (DC) <i class="a" style="border-top-color:var(--acc);margin-left:8px"></i>alternata (AC)</p>' +
-        '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>' +
+        '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>' + fvSchemaHtml() +
         psCos('dcac', 'Continua e alternata?', 'I moduli danno corrente continua (DC): dai moduli all’inverter. L’inverter la trasforma in alternata (AC), quella delle prese di casa e della rete.');
     } else {
       h += psQ('Ecco il tuo impianto', 'Riepilogo, regole di posa e pratica edilizia. Poi salvalo nel progetto.') +
@@ -452,7 +512,9 @@
     if (e.target.id === 'obSup') { OB.sup = obSupRead(e.target.value); if (PS.esp) obbRender(); }
   });
   $('fviBody').addEventListener('click', (e) => {
+    if (e.target.closest('#fvScV')) { FV.scBig = !FV.scBig; const v = $('fvScV'); v.classList.toggle('big', FV.scBig); v.nextElementSibling.textContent = FV.scBig ? 'Scorri per leggerlo; tocca per rimpicciolire.' : 'Tocca il disegno per ingrandirlo.'; return; }
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'fvScPdf' || b.id === 'fvScDxf') { haptic(); fvScScarica(b.id === 'fvScPdf' ? 'pdf' : 'dxf'); return; }
     const d = b.dataset;
     if (d.fs) { const t = $('fs-' + d.fs); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     haptic();
