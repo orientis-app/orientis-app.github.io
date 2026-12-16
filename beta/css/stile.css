@@ -395,7 +395,7 @@ body.aligning .panel { display: none; }
 #sunLegend .r { border-color: #ff9f1c; }
 #sunLegend .s { border-color: #e4572e; }
 #sunLegend .w { width: 22px; height: 10px; border: 0; background: rgba(255, 209, 102, 0.55); }
-#miniWrap.full #sunLegend.on { display: block; }
+/* v103: la legenda del percorso del sole non galleggia più sulla mappa: sta nel tasto «i» */
 #sdInfo { font-size: 0.85rem; color: var(--soft); line-height: 1.35; }
 
 /* ===== Versione B: filtri, etichette compatte, pannello che scorre ===== */

@@ -314,6 +314,9 @@
       row('background:rgba(10,132,255,.18);border:1px solid #0a84ff;border-radius:50%', '<b>Cerchio azzurro</b>: l’errore possibile del GPS attorno alla tua posizione.') +
       row('background:rgba(255,201,40,.5);border:1px solid #e0a800', '<b>Cono giallo</b>: dove guarda la fotocamera; la fascia celeste è l’incertezza della bussola. Si spegne con «Cono».') +
       row('background:#fff;border:1px solid #888', '<b>Catasto</b> (Agenzia delle Entrate): indicativo, può essere spostato di alcuni metri rispetto alla mappa. Non ha valore di certificato.') +
+      row('border-top:3px dashed #ff9f1c;height:0;border-radius:0;margin-top:9px', '<b>Alba</b> (linea arancione tratteggiata): dove sorge il sole oggi, per il punto scelto.') +
+      row('border-top:3px dashed #e4572e;height:0;border-radius:0;margin-top:9px', '<b>Tramonto</b> (linea rossa tratteggiata): dove tramonta il sole oggi.') +
+      row('background:rgba(255,209,102,.55);border:1px solid #e0a800', '<b>Percorso del sole nel giorno</b>: la fascia gialla tra alba e tramonto.') +
       row('background:#d9480f', '<b>Frane e alluvioni</b>: mosaicatura nazionale dei PAI (ISPRA), indicativa: fanno fede il piano dell’Autorità di bacino e le sue norme.') +
       row('background:var(--line)', 'Mappa © OpenStreetMap contributors · rilievo Terrarium (Mapzen/AWS).') +
       row('background:#3d5a40', satAttr() + '. Comuni e confini: ISTAT.') +
