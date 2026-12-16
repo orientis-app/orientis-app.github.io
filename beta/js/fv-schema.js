@@ -112,7 +112,7 @@ const FVS = (function () {
       t(18.5, y + 0.8, '+', { s: 2.2, a: 'c' });
       g.l(xs[xs.length - 1] + 5, y, 126, y, { ly: DC });
       tacche(g, 96, y, 2, DC);
-      if (i === 0) t(84, y - 2.6, 'H1Z2Z2-K', { s: 1.9 });
+      if (i === 0) t(84, y - 2.6, d.cDc || 'H1Z2Z2-K', { s: 1.9 });
     });
 
     // quadro di campo
@@ -158,14 +158,14 @@ const FVS = (function () {
     t(238, yc - 21, 'QAC · QUADRO IN ALTERNATA', { s: 2.6, b: 1 });
     interr(g, 246, yc, 'mt', AC);
     t(246, yc - 12, 'Q1 magnetotermico', { s: 2.1, a: 'c' }); t(246, yc - 8.4, 'In ' + d.mt + ' A', { s: 2.1, a: 'c', b: 1 });
-    t(246, yc + 7, 'curva e Icn:', { s: 1.9, a: 'c' }); t(246, yc + 9.8, 'da riscontrare', { s: 1.9, a: 'c' });
+    if (d.icn) { t(246, yc + 7, d.icn, { s: 1.9, a: 'c' }); t(246, yc + 9.8, 'curva: da riscontrare', { s: 1.9, a: 'c' }); } else { t(246, yc + 7, 'curva e Icn:', { s: 1.9, a: 'c' }); t(246, yc + 9.8, 'da riscontrare', { s: 1.9, a: 'c' }); }
     g.l(250, yc, 266, yc, { ly: AC });
     interr(g, 270, yc, 'id', AC);
     t(270, yc - 12, 'Q2 differenziale', { s: 2.1, a: 'c' });
-    t(273, yc + 14.5, 'tipo e Id secondo il', { s: 1.9, a: 'c' }); t(273, yc + 17.3, 'costruttore dell’inverter', { s: 1.9, a: 'c' });
+    if (d.rcd) { t(273, yc + 14.5, d.rcd + ' · Id secondo il', { s: 1.9, a: 'c' }); } else t(273, yc + 14.5, 'tipo e Id secondo il', { s: 1.9, a: 'c' }); t(273, yc + 17.3, 'costruttore dell’inverter', { s: 1.9, a: 'c' });
     g.l(274, yc, 310.5, yc, { ly: AC });
-    spd(g, 288, yc, AC, PE); t(291, yc + 5, 'SPD tipo 2 AC', { s: 1.9 });
-    t(270, yc + 23.5, 'Linea AC: tipo e sezione dei cavi da riscontrare', { s: 1.9, a: 'c' });
+    spd(g, 288, yc, AC, PE); t(291, yc + 5, d.t1 ? 'SPD tipo 2 AC (+ tipo 1 all’origine)' : 'SPD tipo 2 AC', { s: 1.9 });
+    t(270, yc + 23.5, d.cAc || 'Linea AC: tipo e sezione dei cavi da riscontrare', { s: 1.9, a: 'c' });
 
     // misura e connessione
     contatore(g, 316, yc, AC); t(316, yc - 7.5, 'M2', { s: 2.3, a: 'c', b: 1 });
@@ -247,7 +247,7 @@ const FVS = (function () {
 
   /* ---------- PDF (A3 orizzontale, Helvetica, WinAnsi) ---------- */
   const CP = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '−': 0x2d };
-  function cp1252(s) { let o = ''; for (const ch of String(s)) { const c = ch.charCodeAt(0); o += String.fromCharCode(CP[ch] !== undefined ? CP[ch] : c < 256 ? c : 63); } return o; }
+  function cp1252(s) { let o = ''; for (const ch of String(s).replace(/≥/g, '>=').replace(/≤/g, '<=')) { const c = ch.charCodeAt(0); o += String.fromCharCode(CP[ch] !== undefined ? CP[ch] : c < 256 ? c : 63); } return o; }
   function pdf(el, titolo) {
     const k = 72 / 25.4, f = (x) => (Math.round(x * 1000) / 1000).toString(), Y = (y) => H - y;
     let c = '1 J 1 j ' + f(k) + ' 0 0 ' + f(k) + ' 0 0 cm\n';

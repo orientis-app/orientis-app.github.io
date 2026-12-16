@@ -49,3 +49,4 @@
 - `test_v96.py`: prova gli scarichi nel Disegno DXF (rete «Scarico», colonna e uscita, DU, DN, limiti delle diramazioni, sistema II, ventilate, riapertura) su PC e telefono. Uso: `python3 strumenti/test_v96.py . <cartella>`. `esempio_bagno.py` dalla v96 mette anche il simbolo COLONNA.
 - `test_v100.py`: prova «I passi» (stati, salto, semafori) nelle sezioni guidate.
 - `test_v105.py <cartella>`: schema unifilare del Fotovoltaico (v105): anteprima, PDF e DXF in tre casi (base, con batteria, quattro stringhe), testi fuori dal foglio o sovrapposti, tasto Scarica. Il DXF si controlla anche con ezdxf (audit).
+- `test_v106.py <cartella>`: cavi e protezioni del Fotovoltaico (v106): passi Cavi e Protezioni, Avanti acceso scrivendo, sezioni DC e AC con i numeri, fusibili, Icn della CEI 0-21, scaricatori, schema e PDF aggiornati, caso trifase, modo esperto, salvataggio.
