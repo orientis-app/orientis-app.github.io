@@ -2737,3 +2737,13 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 
 /* v102: tolta la fascia alta di 33 px (il problema era «Riduci trasparenza» di Safari): contenuti di nuovo vicino alla Dynamic Island; barra in basso di nuovo ancorata al fondo; striscia sotto la Dynamic Island dello stesso colore della pagina (non in Guarda e Mappa) */
 body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 45; pointer-events: none; }
+
+/* v103: valutazione della produzione del fotovoltaico (voto sul caso ideale e suggerimenti) */
+.pvH { margin: 16px 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); }
+.pvVal { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--fill, rgba(120,120,128,.1)); }
+.pvVoto { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 74px; }
+.pvVoto b { font-size: 34px; line-height: 1; font-weight: 700; color: var(--tx); }
+.pvVoto span { font-size: 12px; color: var(--tx2); margin-top: 2px; }
+.pvVal .sNota { margin: 6px 0 0; }
+.pvSh { margin: 14px 0 4px; font-weight: 700; font-size: 15px; }
+.pvSug { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.4; }

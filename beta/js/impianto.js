@@ -179,7 +179,7 @@
       '<div class="btRow"><button type="button" class="btP" id="fvPvgis"' + (FV.pvBusy || !tot ? ' disabled' : '') + '>' + (FV.pvBusy ? 'Chiedo a PVGIS…' : 'Calcola la produzione') + '</button></div>' +
       (FV.pvErr ? '<p class="pvErr">' + escHtml(FV.pvErr) + '</p>' : '') +
       (FV.pv ? '<div class="pvBig"><div><b>' + fmtInt(FV.pv.ey) + '</b><span>kWh all’anno</span></div><div><b>' + fmtInt(FV.pv.ey / FV.pv.kwp) + '</b><span>kWh per kWp</span></div></div>' +
-        (Math.abs(FV.pv.kwp - kwp) > 0.01 ? '<p class="sNota">Calcolato per ' + fvK(FV.pv.kwp, 2) + ' kWp: ricalcola dopo le modifiche.</p>' : '') : '') +
+        (Math.abs(FV.pv.kwp - kwp) > 0.01 ? '<p class="sNota">Calcolato per ' + fvK(FV.pv.kwp, 2) + ' kWp: ricalcola dopo le modifiche.</p>' : '') + fvValuta(kwp, tot) : '') +
       '<p class="sitSrc">PVGIS © Unione europea, JRC. <a href="https://re.jrc.ec.europa.eu/pvg_tools/it/" target="_blank" rel="noopener">Apri PVGIS ›</a></p></div>';
     // 6. schema unifilare: in alto la catena, sotto il pannello del componente scelto
     const L = D.ALL.filter((x) => FV.bat || x.id !== 'bat'), sel = L.some((x) => x.id === FV.sel) ? FV.sel : 'mod';
@@ -328,7 +328,7 @@
         '<div class="btRow"><button type="button" class="btP" id="fvPvgis"' + (FV.pvBusy || !tot ? ' disabled' : '') + '>' + (FV.pvBusy ? 'Chiedo a PVGIS…' : 'Calcola la produzione') + '</button></div>' +
         (FV.pvErr ? '<p class="pvErr">' + escHtml(FV.pvErr) + '</p>' : '') +
         (FV.pv ? '<div class="pvBig"><div><b>' + fmtInt(FV.pv.ey) + '</b><span>kWh all’anno</span></div><div><b>' + fmtInt(FV.pv.ey / FV.pv.kwp) + '</b><span>kWh per kWp</span></div></div>' +
-          (Math.abs(FV.pv.kwp - kwp) > 0.01 ? '<p class="sNota">Calcolato per ' + fvK(FV.pv.kwp, 2) + ' kWp: ricalcola dopo le modifiche.</p>' : '') : '') +
+          (Math.abs(FV.pv.kwp - kwp) > 0.01 ? '<p class="sNota">Calcolato per ' + fvK(FV.pv.kwp, 2) + ' kWp: ricalcola dopo le modifiche.</p>' : '') + fvValuta(kwp, tot) : '') +
         '<p class="sitSrc">PVGIS © Unione europea, JRC. <a href="https://re.jrc.ec.europa.eu/pvg_tools/it/" target="_blank" rel="noopener">Apri PVGIS ›</a></p></div>';
     } else if (st === 'schema') {
       const L = D.ALL.filter((x) => FV.bat || x.id !== 'bat'), sel = L.some((x) => x.id === FV.sel) ? FV.sel : 'mod';
@@ -344,6 +344,7 @@
         '<div class="sKv"><span>Inverter</span><b>' + escHtml(tg.m) + '</b></div><div class="sKv"><span>Tetto</span><b>' + FV.ang + '° verso ' + escHtml(dirN) + '</b></div>' +
         '<div class="sKv"><span>Batteria</span><b>' + (FV.bat ? 'sì' : 'no') + '</b></div>' +
         (FV.pv ? '<div class="sKv"><span>Produzione (PVGIS)</span><b>' + fmtInt(FV.pv.ey) + ' kWh/anno</b></div>' : '') +
+        (FV.pv && FV.pv.ideal && FV.pv.ang === FV.ang && FV.pv.asp === FV.asp && Math.abs(FV.pv.kwp - kwp) <= 0.01 ? '<div class="sKv"><span>Voto della produzione</span><b>' + String(Math.round(Math.min(1, FV.pv.ey / FV.pv.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10</b></div>' : '') +
         (function () { const n = fvChecks().filter((x) => x.lv === 'err').length; return n ? '<p class="sNota"><b>' + (n === 1 ? 'Un controllo non è superato' : n + ' controlli non sono superati') + ':</b> guarda il passo dei controlli.</p>' : ''; })() + '</div>' +
         '<p class="psSub">Posa e titolo edilizio</p><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
         '<button type="button" class="sBtn" id="fvToObb">Quanta potenza chiede la legge</button></div>' +
@@ -358,16 +359,54 @@
     $('fvi').scrollTop = y;
     if (st === 'ris') pjEditBar('fvPj', 'orientis.impianti', FV.edit);
   }
+  // v103: valutazione della produzione, come l'edificio di riferimento: stesso impianto (stessi kWp) con angoli ottimali del luogo
+  function fvDirTx(a) {
+    const n = Math.abs(a), l = a < 0 ? 'Est' : 'Ovest';
+    return n <= 22 ? 'sud' : n <= 67 ? (a < 0 ? 'sud-est' : 'sud-ovest') : n <= 112 ? l.toLowerCase() : n <= 157 ? (a < 0 ? 'nord-est' : 'nord-ovest') : 'nord';
+  }
+  const fvSg = (a) => (a > 0 ? '+' : a < 0 ? '−' : '') + Math.abs(Math.round(a)) + '°';
+  function fvValuta(kwp, tot) {
+    const P = FV.pv; if (!P) return '';
+    if (!P.ideal) return '<p class="sNota">Per la valutazione serve il confronto con il caso ideale: tocca «Calcola la produzione» di nuovo.</p>';
+    if (P.ang !== FV.ang || P.asp !== FV.asp || Math.abs(P.kwp - kwp) > 0.01) return '<p class="sNota">Hai cambiato tetto o moduli dopo il calcolo: ricalcola la produzione per aggiornare la valutazione.</p>';
+    const ey = P.ey, id = P.ideal, r = Math.min(1, ey / id.ey), pc = Math.round(r * 100);
+    const voto = String(Math.round(r * 100) / 10).replace('.', ',');
+    const cl = r >= 0.9 ? ['info', r >= 0.95 ? 'Ottimo' : 'Buono'] : r >= 0.8 ? ['media', 'Discreto'] : ['alta', 'Da migliorare'];
+    const tEy = P.tilt ? Math.max(ey, Math.min(id.ey, P.tilt.ey)) : ey, perI = Math.round(tEy - ey), perO = Math.round(id.ey - tEy);
+    let h = '<h5 class="pvH">Valutazione della produzione</h5><div class="pvVal"><div class="pvVoto"><b>' + voto + '</b><span>su 10</span></div><div><span class="tg ' + cl[0] + '">' + cl[1] + '</span><p class="sNota">Produci il <b>' + pc + '%</b> del caso ideale: lo stesso impianto (' + fvK(kwp, 2) + ' kWp) con ' + Math.round(id.ang) + '° di inclinazione verso ' + fvDirTx(id.asp) + ' (' + fvSg(id.asp) + '), che renderebbe ' + fmtInt(id.ey) + ' kWh all’anno.</p></div></div>';
+    const su = [];
+    if (perI + perO >= 0.01 * ey) su.push('Rispetto al caso ideale perdi circa ' + fmtInt(perI + perO) + ' kWh all’anno' + (perI > 0 && perO > 0 ? ': ' + fmtInt(perI) + ' per l’inclinazione e ' + fmtInt(perO) + ' per l’orientamento.' : perI > 0 ? ', tutti per l’inclinazione.' : ', tutti per l’orientamento.'));
+    if (P.tilt && Math.abs(FV.ang - P.tilt.ang) >= 5 && P.tilt.ey - ey >= 0.01 * ey) {
+      const g = Math.round(P.tilt.ey - ey);
+      su.push(FV.ang < 8
+        ? 'Il tetto è piano: inclinando i moduli di ' + Math.round(P.tilt.ang) + '° con dei supporti (restando verso ' + fvDirTx(FV.asp) + ') guadagni circa ' + fmtInt(g) + ' kWh all’anno (+' + Math.round(g / ey * 100) + '%). Con l’inclinazione le file si fanno ombra: servono distanze tra le file e sul tetto stanno meno moduli. Il calcolo non lo considera: da riscontrare.'
+        : 'Con l’inclinazione ottimale di ' + Math.round(P.tilt.ang) + '° (restando verso ' + fvDirTx(FV.asp) + ') guadagneresti circa ' + fmtInt(g) + ' kWh all’anno (+' + Math.round(g / ey * 100) + '%). Su una falda l’inclinazione è quella del tetto: si cambia solo con strutture di supporto.');
+    }
+    if (perO >= 0.01 * ey && Math.abs(FV.asp - id.asp) >= 20) su.push('La falda guarda a ' + fvDirTx(FV.asp) + ' (' + fvSg(FV.asp) + '): il lato migliore qui è ' + fvDirTx(id.asp) + '. Se hai un’altra falda più rivolta a sud, valuta di metterci i moduli.');
+    const m = fvMod(), tg = fvTg(), mx = Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
+    if (tot && mx > tot) {
+      const kx = mx * m.p / 1000, gx = Math.round(ey * kx / kwp - ey), okInv = kx * 1000 <= tg.pdc && fvDcAc(m, mx, tg) <= FX.regole.dcacMax;
+      su.push('Sul tetto ci stanno ancora fino a ' + mx + ' moduli (' + fvK(kx, 2) + ' kWp), cioè ' + (mx - tot) + ' in più: la produzione crescerebbe di circa ' + fmtInt(gx) + ' kWh all’anno (+' + Math.round(gx / ey * 100) + '%, in proporzione ai kWp). ' + (okInv ? 'Poi controlla stringhe e inverter.' : 'Con l’inverter scelto sarebbe troppo: servirebbe un inverter più grande.'));
+    } else if (tot) su.push('I moduli occupano già tutta la superficie utile indicata: più kWp si ottengono solo con moduli di potenza maggiore o con altra superficie.');
+    if (perI + perO < 0.01 * ey) su.unshift('L’impianto è già molto vicino al caso ideale.');
+    h += '<p class="pvSh">Come migliorare</p><ul class="pvSug">' + su.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+      '<p class="sNota">Il voto è la produzione rispetto al caso ideale (stessi kWp, angoli ottimali di PVGIS per il luogo): 9,4 vuol dire il 94%. Le parole (Ottimo dal 95%, Buono dal 90%, Discreto dall’80%) sono una scelta dell’app, da riscontrare: nessuna norma le fissa. Non considera consumi di casa, ombre vicine, neve e distanze tra le file.</p>';
+    return h;
+  }
   async function fvPvgis() {
     const h = pjHere(); if (h.lat == null) { FV.pvErr = 'Serve un luogo: apri il progetto da un punto sulla mappa.'; fviRender(); return; }
     const kwp = fvTot() * fvMod().p / 1000;
     FV.pvBusy = true; FV.pvErr = ''; fviRender();
-    try {
-      const q = new URLSearchParams({ lat: h.lat.toFixed(5), lon: h.lon.toFixed(5), peakpower: String(Math.round(kwp * 100) / 100), loss: '14', angle: String(FV.ang), aspect: String(FV.asp), usehorizon: '1' });
-      const r = await fetch(CAT_BASE + '/pvgis?' + q.toString()); const j = await r.json();
-      const T = j && j.outputs && j.outputs.totals && j.outputs.totals.fixed;
+    const base = { lat: h.lat.toFixed(5), lon: h.lon.toFixed(5), peakpower: String(Math.round(kwp * 100) / 100), loss: '14', usehorizon: '1' };
+    const chiedi = async (extra) => {
+      const r = await fetch(CAT_BASE + '/pvgis?' + new URLSearchParams({ ...base, ...extra }).toString()); const j = await r.json();
+      const T = j && j.outputs && j.outputs.totals && j.outputs.totals.fixed, F = j && j.inputs && j.inputs.mounting_system && j.inputs.mounting_system.fixed;
       if (!r.ok || !T) throw new Error('risposta non valida');
-      FV.pv = { ey: T.E_y, kwp: kwp };
+      return { ey: T.E_y, ang: F && F.slope ? +F.slope.value : null, asp: F && F.azimuth ? +F.azimuth.value : null };
+    };
+    try {
+      const [a, b, c] = await Promise.all([chiedi({ angle: String(FV.ang), aspect: String(FV.asp) }), chiedi({ optimalangles: '1' }).catch(() => null), chiedi({ optimalinclination: '1', aspect: String(FV.asp) }).catch(() => null)]);
+      FV.pv = { ey: a.ey, kwp: kwp, ang: FV.ang, asp: FV.asp, ideal: b && b.ang !== null && b.asp !== null ? b : null, tilt: c && c.ang !== null ? c : null };
     } catch (e) { FV.pvErr = 'Calcolo non riuscito: ' + describeError(e) + '. Riprova tra poco.'; }
     FV.pvBusy = false; fviRender();
   }
