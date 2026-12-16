@@ -1024,7 +1024,7 @@ body.hasmap .peek { padding-right: 100px; }
 #miniWrap.full #miniCenter { background: var(--glass-card); color: var(--tx); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--card-shadow); border-radius: 14px; }
 .ov { background: rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* ===== v30 – nuova struttura: Mappa · Guarda · Punto · Archivio ===== */
-:root { --zs: calc(env(safe-area-inset-top, 0px) + min(33px, env(safe-area-inset-top, 0px) * 100)); --tabh: 58px; --apph: 100vh; }   /* v62: --apph = altezza reale della finestra (da JS); barra e pagine ancorate dall'alto */
+:root { --zs: env(safe-area-inset-top, 0px); --tabh: 58px; --apph: 100vh; }   /* v62: --apph = altezza reale della finestra (da JS); barra e pagine ancorate dall'alto */
 #tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex;
   padding: 4px 6px min(env(safe-area-inset-bottom, 0px), 10px); min-height: 58px; box-sizing: border-box;
@@ -1327,7 +1327,7 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
 /* v43: pagina Studio, tasto indietro e pagine recenti */
 #studio { position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabh); z-index: 21; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); }
 #studio[hidden] { display: none; }
-.stIn { max-width: 560px; margin: 0 auto; padding: var(--zs) 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.stIn { max-width: 560px; margin: 0 auto; padding: calc(8px + var(--zs)) 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 #stBack { align-self: flex-start; min-height: 44px; min-width: 44px; margin-left: -8px; padding: 0 12px 0 8px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--acc); display: flex; align-items: center; gap: 6px; }
 #stTitle { margin: 0 4px; font-size: 32px; font-weight: 700; letter-spacing: -0.025em; }
 #stSub { margin: -6px 4px 0; font-size: 13px; color: var(--tx2); line-height: 1.4; }
@@ -1526,7 +1526,7 @@ body[data-tab="mappa"] #miniWrap.full #lyNote:not([hidden]) { display: block; po
 }
 
 /* barra in basso come nelle tavole: fondo pieno, riga sottile, voce attiva colorata */
-#tabs { padding: 2px 12px min(env(safe-area-inset-bottom, 0px), 12px); height: 58px; max-height: 58px; top: calc(var(--apph) - 58px); bottom: auto; background: var(--nv); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-top: 1px solid var(--line); }
+#tabs { padding: 2px 12px min(env(safe-area-inset-bottom, 0px), 12px); height: 58px; max-height: 58px; top: auto; bottom: 0; background: var(--nv); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-top: 1px solid var(--line); }
 #tabs button { font-size: 11px; font-weight: 600; gap: 4px; padding-top: 6px; }
 #tabs button svg { width: 24px; height: 24px; stroke-width: 1.8; }
 #tabs button[aria-selected="true"] { color: var(--e-acc); }
@@ -1652,7 +1652,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 /* Sottopagine del Luogo */
 #lsub { position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabh); z-index: 21; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); }
 #lsub[hidden] { display: none; }
-#lsub .stIn { padding: var(--zs) 20px 20px; gap: 14px; }
+#lsub .stIn { padding: calc(8px + var(--zs)) 20px 20px; gap: 14px; }
 .bkLink { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--acc); }
 .lsHd { display: flex; flex-direction: column; gap: 2px; }
 .lsHd .stH { margin: 0; }
@@ -1802,7 +1802,7 @@ div.ibRow { cursor: default; }
 /* Guida all'intervento */
 #guida { position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabh); z-index: 22; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); }
 #guida[hidden] { display: none; }
-#guida .stIn { padding: var(--zs) 20px 20px; gap: 16px; }
+#guida .stIn { padding: calc(8px + var(--zs)) 20px 20px; gap: 16px; }
 .gdB { display: flex; flex-direction: column; gap: 14px; }
 #guida .sg3 { background: var(--sf); border-radius: 14px; }
 #guida .sg3 button { min-height: 40px; }
@@ -1854,7 +1854,7 @@ div.ibRow { cursor: default; }
 /* Archivio */
 #arch { position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabh); z-index: 19; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); }
 #arch[hidden] { display: none; }
-#arch .stIn { padding: var(--zs) 20px 20px; gap: 14px; }
+#arch .stIn { padding: calc(14px + var(--zs)) 20px 20px; gap: 14px; }
 .arHd { display: flex; align-items: center; justify-content: space-between; }
 .arHd .stH { margin: 0; }
 .arHd .lgS { height: 22px; width: 71.4px; display: block; color: var(--tx); }
@@ -1902,7 +1902,7 @@ div.ibRow { cursor: default; }
 #prof, #dati { position: fixed; inset: 0; z-index: 60; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--tx); --acc: var(--ar-sl); --acc-tx: var(--ar-on); }
 #dati { z-index: 61; }
 #prof[hidden], #dati[hidden], #tuto[hidden] { display: none; }
-#prof .stIn, #dati .stIn { padding: var(--zs) 20px calc(28px + env(safe-area-inset-bottom, 0px)); gap: 14px; }
+#prof .stIn, #dati .stIn { padding: calc(10px + var(--zs)) 20px calc(28px + env(safe-area-inset-bottom, 0px)); gap: 14px; }
 #prof .bkLink, #dati .bkLink { color: var(--tx); }
 .daHd { display: flex; align-items: center; justify-content: space-between; }
 .prB { display: flex; flex-direction: column; gap: 14px; }
@@ -2065,21 +2065,21 @@ div.ibRow { cursor: default; }
 /* v53: la fascia nera sotto la barra prende il colore della pagina (resta nera solo in Guarda) */
 html:has(body[data-tab]:not([data-tab="guarda"])), body[data-tab]:not([data-tab="guarda"]) { background: var(--bg); }
 /* v53: i tasti indietro stanno sotto la sfocatura di iOS vicino alla fotocamera */
-#prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, #pjBack, .daHd { top: var(--zs); }
-#lsub .lsBar { padding-top: var(--zs); }
+#prBack, #gdBack, #mBack, #obbBack, #fviBack, #sBack, #stBack, #pjBack, .daHd { top: calc(var(--zs) + 14px); }
+#lsub .lsBar { padding-top: calc(var(--zs) + 14px); }
 /* v55: terreno e Comune al centro del mirino */
 #aimTer { display: block; margin-top: 2px; font-size: 0.86rem; font-weight: 600; color: var(--soft); }
 #aimTer:empty { display: none; }
 .panel.open #aimTer { color: var(--tx); }
 /* v56 fase 4b: Fotovoltaico in una pagina, guidato */
-.fvStep { position: sticky; top: calc(var(--zs) + 42px); z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 8px 20px; background: var(--bg); scrollbar-width: none; }
+.fvStep { position: sticky; top: calc(var(--zs) + 56px); z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 8px 20px; background: var(--bg); scrollbar-width: none; }
 .fvStep::-webkit-scrollbar { display: none; }
 .fvStep button { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 6px; border: 0; border-radius: 17px; background: var(--sf); color: var(--tx); font: inherit; font-size: 13.5px; font-weight: 600; }
 .fvStep button i { font-style: normal; width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: var(--s-tint); color: var(--s-acc); }
 .fvStep button.ok i { background: var(--ok-bg); color: var(--ok-tx); }
 .fvStep button.warn i { background: rgba(255, 159, 10, .2); color: #b86e00; }
 .fvStep button.err i { background: rgba(255, 59, 48, .16); color: #d70015; }
-#fviBody h3 { scroll-margin-top: calc(var(--zs) + 48px); }
+#fviBody h3 { scroll-margin-top: calc(var(--zs) + 60px); }
 .fvSum .sKv b { text-align: right; }
 .fvNum { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
 .fvNum > span { font-size: 14.5px; }
@@ -2267,7 +2267,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 .scSt b { min-width: 26px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
 .scRw.on .scSt b { color: var(--s-acc); }
 .scApp .sBtn { margin-top: 8px; }
-#sca .scSum { position: sticky; top: var(--zs); border: 0.5px solid var(--line); z-index: 2; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+#sca .scSum { position: sticky; top: calc(var(--zs) + 8px); border: 0.5px solid var(--line); z-index: 2; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 #sca .scSum > div { display: flex; flex-direction: column; gap: 1px; }
 #sca .scSum > div:last-of-type { align-items: flex-end; }
 #sca .scSum span { font-size: 12px; color: var(--tx2); }
@@ -2525,7 +2525,7 @@ body[data-tab="mappa"] #miniWrap.full #mapCard:not([hidden]) { position: fixed; 
 #dxf[hidden], #dxf [hidden] { display: none !important; }
 #dxf .stIn { box-sizing: border-box; width: 100%; padding-left: 20px; padding-right: 20px; }
 /* tasto indietro fisso sotto la zona sfocata di iOS; la striscia piena sopra non lascia passare il disegno */
-#dxfBack { position: sticky; top: var(--zs); z-index: 6; width: 100%; margin: 0; padding: 4px 0; background: var(--bg); text-align: left; }
+#dxfBack { position: sticky; top: calc(var(--zs) + 8px); z-index: 6; width: 100%; margin: 0; padding: 4px 0; background: var(--bg); text-align: left; }
 #dxfBack::before { content: ""; position: absolute; left: -20px; right: -20px; bottom: calc(100% - 4px); height: 120px; background: var(--bg); pointer-events: none; }
 .dxDrop { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 20px; border: 1.5px dashed var(--s-acc); border-radius: 22px; background: var(--sf); text-align: center; }
 .dxDrop svg { color: var(--s-acc); }
@@ -2661,23 +2661,23 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 .dxSc.caR2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* v97: soglia 95 pt (misurata sullo screenshot di Filippo, bordo alto dei tasti in testata); la striscia sopra la pastiglia di Scarichi c'è solo quando la pastiglia è incollata in alto (classe .stk, messa da scarichi.js), così non copre i comandi a pagina ferma */
-#sca .scSum.stk::before { display: block; height: var(--zs); }
+#sca .scSum.stk::before { display: block; height: calc(var(--zs) + 8px); }
 
 /* v98: home, pastiglie più sottili e più spazio vuoto sotto la seconda; il logo parte da 95 pt dall'alto (soglia della fascia sfocata, v97) */
 .hm { --k: 0.72; }
-.hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 33px)); }
+.hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 14px)); }
 .hmCards { gap: 10px; }
 .hmCard { padding: calc(14px * var(--k, 1)) calc(20px * var(--k, 1)) calc(12px * var(--k, 1)); border-radius: 20px; }
 .hmHow { margin-top: calc(10px * var(--k, 1)); padding-top: calc(9px * var(--k, 1)); }
 .hmT { gap: calc(8px * var(--k, 1)); }
 .hmFill { flex: 1; min-height: 12px; }
 .hmFill.hmFill2 { flex: 2.6; min-height: 24px; }
-@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.68; } .hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 33px)); } .hmCards { gap: 8px; } .hmFill.hmFill2 { flex: 2; min-height: 16px; } }
+@media (max-height: 800px), (max-width: 374px) { .hm { --k: 0.68; } .hmIn { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 14px)); } .hmCards { gap: 8px; } .hmFill.hmFill2 { flex: 2; min-height: 16px; } }
 
 /* v99: selettore dei materiali: elenco alfabetico con lettere fisse, indice a destra e pastiglia flottante */
-.sPickHd { position: sticky; top: var(--zs); z-index: 6; background: var(--bg); padding: 0 0 6px; }
+.sPickHd { position: sticky; top: calc(var(--zs) + 8px); z-index: 6; background: var(--bg); padding: 0 0 6px; }
 #sPickList { overflow: clip; padding-right: 0; }
-.stLt { position: sticky; top: calc(var(--zs) + 50px); z-index: 4; padding: 4px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--tx2); background: color-mix(in srgb, var(--sf) 92%, var(--bg)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 0.5px solid var(--line); }
+.stLt { position: sticky; top: calc(var(--zs) + 58px); z-index: 4; padding: 4px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--tx2); background: color-mix(in srgb, var(--sf) 92%, var(--bg)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 0.5px solid var(--line); }
 #sPickList .stRow { padding-right: 30px; }
 #sPickList { margin-bottom: 64px; }
 #sPickIdx { position: fixed; right: 2px; top: 50%; transform: translateY(-50%); z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 0; max-height: 60vh; padding: 3px 0; border-radius: 12px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -2700,7 +2700,7 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 #sPickGr[hidden] { display: none; }
 /* v99: Costi, voci in ordine alfabetico con lettere fisse; i comandi di ordine sono una pastiglia */
 #cst .csList { overflow: clip; }
-.csLt { top: var(--zs); }
+.csLt { top: calc(var(--zs) + 8px); }
 .stBar.csOrd { align-self: flex-start; box-shadow: 0 0 0 0.5px var(--line); }
 .stBar.csOrd button:first-child { background: none; color: var(--tx); }
 .stBar.csOrd button.on { background: var(--s-acc); color: #fff; box-shadow: none; }
@@ -2734,3 +2734,6 @@ div.dxP.av { display: flex; flex-direction: column; gap: 4px; }
 }
 #lsub .lsBar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 #lsub .lsBar::before { top: 0; }
+
+/* v102: tolta la fascia alta di 33 px (il problema era «Riduci trasparenza» di Safari): contenuti di nuovo vicino alla Dynamic Island; barra in basso di nuovo ancorata al fondo; striscia sotto la Dynamic Island dello stesso colore della pagina (non in Guarda e Mappa) */
+body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 45; pointer-events: none; }

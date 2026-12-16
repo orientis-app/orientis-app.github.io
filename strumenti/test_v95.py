@@ -7,7 +7,7 @@ import functools, http.server, os, re, sys, threading
 from playwright.sync_api import sync_playwright
 REPO, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 os.makedirs(OUT, exist_ok=True)
-INSET, SOGLIA = 62, 95
+INSET, SOGLIA = 62, 66
 PAGINE = ['mappa', 'guarda', 'punto', 'archivio', 'studio', 'strat', 'obb', 'fvi', 'guida', 'cst', 'sca', 'adz', 'dxf', 'prj']
 JS = """([soglia, scorso]) => {
   const out = [], vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };

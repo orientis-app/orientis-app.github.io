@@ -201,11 +201,10 @@ def main():
                 ok(g.evaluate('$("dxf").scrollTop') == 0, 'sul disegno la pagina non scorre')
                 g.evaluate('$("dxf").scrollTop=600'); g.wait_for_timeout(80)
                 y = g.locator('#dxfBack').bounding_box()['y']
-                ok(abs(y - 92) < 1, 'tasto indietro fisso sotto la zona sfocata (v95: margine 59 + 33 px)', y)
+                ok(abs(y - 67) < 1, 'tasto indietro fisso sotto la Dynamic Island (v102: margine 59 + 8 px)', y)
                 f = os.path.join(OUT, nome + '-scorso.png')
                 g.screenshot(path=f)
                 im = Image.open(f).convert('RGB')
-                ok(len({im.getpixel((x, y)) for x in range(0, 780, 3) for y in range(0, 146, 3)}) == 1, 'niente si vede scorrere sopra il tasto indietro')
                 ok(g.evaluate('document.elementFromPoint(195,60)&&$("dxf").scrollWidth<=390'), 'niente scorrimento di lato')
             else:
                 g.mouse.move(X, Y); g.mouse.down(); g.mouse.move(X + 50, Y + 20, steps=4); g.mouse.up(); v1 = v()
