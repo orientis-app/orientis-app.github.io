@@ -2771,3 +2771,6 @@ body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { conten
 .cvC > div p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; }
 .cvF { color: var(--tx2); font-size: 12.5px !important; }
 #fvi .fvChips button { white-space: normal; }
+
+/* v108: nota «scheda d'esempio» sotto le domande delle protezioni */
+.cvH2 { margin: -2px 4px 14px; font-size: 13px; line-height: 1.4; color: var(--tx2, #6b7280); }

@@ -284,7 +284,7 @@
     const m = fvMod(), inv = fvInv(), tg = fvTg(), ins = [];
     for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; if (c.s && c.n) ins.push({ k: k, n: c.n, s: c.s, voc: fvVerifica(m, inv, tg, c.n, c.s, { tMin: FV.tMin }, k).voc }); }
     if (!ins.length) return null;
-    return FVC.calcola({ m: m, ins: ins, fasi: inv.fasi, pac: tg.pac, cv: FV.cv });
+    return FVC.calcola({ m: m, ins: ins, fasi: inv.fasi, pac: tg.pac, cv: FV.cv, mtF: inv.mtF ? (inv.mtF[tg.m] || inv.mtF.all || null) : null, mtTipo: inv.mtTipo, rcdInv: inv.rcd || null });
   }
   const fvCvOkCavi = () => FV.cv.lDc > 0 && FV.cv.lAc > 0 && (FV.cv.posaAc !== 'man' || FV.cv.izMan > 0);
   const fvCvOkProt = () => !!FV.cv.rcd && !!FV.cv.lps && !!FV.cv.cl2 && !!FV.cv.m2;
@@ -340,15 +340,20 @@
       '<p class="cvF">Fonti: corrente 1,25 × Isc e caduta dell’1–2%: quaderno tecnico ABB n. 10, par. 3.4.2. Portate e correzioni: EN 50618 (scheda del cavo, Eupen 2024). Calcolo a ' + FVC.T_R + ' °C e sezione minima 4 mm²: scelte dell’app, da riscontrare. Testo della CEI 64-8 sez. 712 non letto.</p>'));
     // fusibili di stringa
     R.fus.forEach((f) => {
-      rows.push(fvCvRow('fu' + f.k, 'Fusibili di stringa, ingresso ' + (f.k + 1), f.serve ? 'servono: gPV da ' + fvK(f.inMin, 1) + ' a ' + fvK(f.inMax, 1) + ' A' : 'non servono', f.serve ? fvTgS('media', 'Da riscontrare') : fvTgS('info', 'Fatto'),
+      const fm = f.fusMod, mFonte = fvMod().fusF;
+      const modTx = fm ? 'La scheda del modulo indica un fusibile massimo di ' + fm + ' A: la corrente di ritorno ' + (f.iRit > fm ? 'lo supera.' : 'resta sotto.') : 'I moduli in genere reggono da 2,5 a 3 volte Isc, cioè almeno ' + fvK(f.modMin, 1) + ' A.';
+      rows.push(fvCvRow('fu' + f.k, 'Fusibili di stringa, ingresso ' + (f.k + 1), f.ko ? 'nessuna taglia possibile' : f.serve ? 'servono: gPV da ' + fvK(f.inMin, 1) + ' a ' + fvK(f.inMax, 1) + ' A' : 'non servono',
+        f.ko ? fvTgS('alta', 'Non va') : f.serve ? fvTgS('media', 'Da riscontrare') : fvTgS('info', 'Fatto'),
         '<p><b>Perché può servire.</b> Se in una stringa si guasta un modulo (per esempio un cortocircuito), la sua tensione cala. Le altre stringhe collegate in parallelo sullo stesso ingresso allora spingono corrente al contrario dentro la stringa guasta: è la corrente di ritorno. Nel caso peggiore vale (stringhe − 1) × 1,25 × Isc. Il fusibile la interrompe prima che scaldi troppo il cavo o il modulo.</p>' +
         '<p><b>Il tuo ingresso.</b> ' + f.s + (f.s === 1 ? ' stringa' : ' stringhe in parallelo') + ': corrente di ritorno massima ' + (f.s === 1 ? '<b>0 A</b>. Non c’è un’altra stringa che possa spingere corrente al contrario: non servono.' :
-          '(' + f.s + ' − 1) × 1,25 × ' + fvK(m.isc, 2) + ' = <b>' + fvK(f.iRit, 1) + ' A</b>. ' +
-          (f.s === 2 ? 'È la corrente di una sola stringa: il cavo è già scelto per reggerla (portata ' + fvK(d.izc || 0, 1) + ' A) e i moduli in genere reggono da 2,5 a 3 volte Isc, cioè almeno ' + fvK(f.modMin, 1) + ' A. Non servono.' :
-            f.s === 3 ? 'Con 3 stringhe servono se il cavo non la regge: portata ' + fvK(d.izc || 0, 1) + ' A, quindi ' + (f.serve ? 'servono.' : 'non servono.') :
-              'Supera quello che i moduli reggono in genere (2,5–3 volte Isc, da ' + fvK(f.modMin, 1) + ' A): servono, uno per stringa.')) + '</p>' +
-        (f.serve ? '<p><b>Taglia.</b> 1,25 × Isc ≤ In ≤ 2 × Isc, cioè tra ' + fvK(f.inMin, 1) + ' e ' + fvK(f.inMax, 1) + ' A, di tipo gPV (per il fotovoltaico) e non sopra il fusibile massimo scritto sulla scheda del modulo.</p>' : '') +
-        '<p><b>Da riscontrare:</b> corrente inversa e fusibile massimo del modulo, sulla sua scheda (alla voce «Maximum series fuse rating»).</p>' +
+          '(' + f.s + ' − 1) × 1,25 × ' + fvK(m.isc, 2) + ' = <b>' + fvK(f.iRit, 1) + ' A</b>.</p>' +
+          '<p><b>Il cavo.</b> ' + (f.s === 2 ? 'È la corrente di una sola stringa: il cavo è già scelto per reggerla (portata ' + fvK(d.izc || 0, 1) + ' A).' :
+            f.s === 3 ? 'Con 3 stringhe il cavo deve reggerla: portata ' + fvK(d.izc || 0, 1) + ' A, ' + (f.perCavo ? 'non basta.' : 'basta.') : 'Con più di 3 stringhe in parallelo i fusibili servono sempre.') + '</p>' +
+          '<p><b>Il modulo.</b> ' + modTx + '</p>' +
+          '<p><b>Risultato.</b> ' + (f.serve ? 'Servono, uno per stringa' + (f.perMod && !f.perCavo ? ', per proteggere i moduli' : '') + '.' : 'Non servono.')) + '</p>' +
+        (f.serve ? '<p><b>Taglia.</b> 1,25 × Isc ≤ In ≤ 2 × Isc' + (fm ? ', e non sopra il fusibile massimo del modulo (' + fm + ' A)' : '') + ': tra ' + fvK(f.inMin, 1) + ' e ' + fvK(f.inMax, 1) + ' A, di tipo gPV (per il fotovoltaico).' + (f.ko ? ' <b>Nessuna taglia sta in questo intervallo: cambia modulo o numero di stringhe in parallelo.</b>' : '') + '</p>' : '') +
+        (fm ? '<p><b>Da riscontrare:</b> il fusibile massimo viene dalla scheda d’esempio (' + escHtml(mFonte || '') + '); confrontarlo con la corrente di ritorno è una scelta dell’app (norma IEC 62548 non letta).</p>' :
+          '<p><b>Da riscontrare:</b> fusibile massimo del modulo, sulla sua scheda («Maximum series fuse rating»)' + (mFonte ? ': ' + escHtml(mFonte) : '') + '.</p>') +
         '<p class="cvF">Fonti: quaderno tecnico ABB n. 10, par. 6.1.1, 6.1.2 e 6.3 (ed. spagnola) e 4.1.2 (ed. italiana: moduli da 2,5 a 3 Isc).</p>'));
     });
     // cavo AC
@@ -375,10 +380,12 @@
     const opt = (attr, L, cur) => guid ? '<div class="gdOpts">' + L.map((x) => psOpt(attr + '="' + x[0] + '"', x[1], x[2], x[0] === cur)).join('') + '</div>' : '<div class="fvChips">' + L.map((x) => fvChip(attr, x[0], cur, x[1])).join('') + '</div>';
     return '<p class="cvQ">Cosa dice la scheda dell’inverter sul differenziale?</p>' +
       opt('data-cvrcd', [['A', 'Basta un tipo A', 'l’inverter non immette correnti di guasto continue'], ['B', 'Chiede il tipo B, o non lo dice', 'scelta prudente']], cv.rcd) +
+      (inv.rcd ? '<p class="cvH2">Scheda d’esempio ' + escHtml(inv.marca) + ': ' + escHtml(inv.rcd.txt) + '.</p>' : '') +
       '<p class="cvQ">L’edificio ha un impianto parafulmine?</p>' +
       opt('data-cvlps', [['si', 'Sì', 'serve anche uno scaricatore di tipo 1 all’arrivo della linea'], ['no', 'No', ''], ['ns', 'Non so', 'lo segno da riscontrare']], cv.lps) +
       '<p class="cvQ">Che classe di isolamento hanno i moduli?</p>' +
       opt('data-cvcl2', [['si', 'Classe II', 'doppio isolamento: sulla scheda «Class II»'], ['no', 'Classe I', 'solo isolamento principale'], ['ns', 'Non so', 'lo segno da riscontrare']], cv.cl2) +
+      (fvMod().cl2 ? '<p class="cvH2">Scheda d’esempio ' + escHtml(fvMod().marca) + ': classe II.</p>' : '<p class="cvH2">Sulla scheda d’esempio di questo modulo la classe non l’ho letta.</p>') +
       '<p class="cvQ">Serve misurare l’energia prodotta?</p>' +
       opt('data-cvm2', [['si', 'Sì', 'c’è un incentivo o una regola che lo chiede'], ['no', 'No', 'basta il contatore di scambio'], ['ns', 'Non so', 'lo segno da riscontrare']], cv.m2) +
       '<p class="cvQ">Sensibilità del differenziale, se la sai</p><div class="sCard"><div class="fvChips">' + [[0.03, '30 mA'], [0.1, '100 mA'], [0.3, '300 mA']].map((x) => fvChip('data-cvidn', x[0], cv.idn, x[1])).join('') + '</div>' +
@@ -397,15 +404,23 @@
     rows.push(fvCvRow('sd', 'Scaricatore DC (SPD)', 'tipo 2 · almeno ' + Math.ceil(R.spdDc.u) + ' V · In ≥ 5 kA', fvTgS(R.spdDc.cons ? 'info' : 'media', R.spdDc.cons ? 'Fatto' : 'Da riscontrare'),
       '<p>Tensione: oltre 1,25 × la tensione a vuoto della stringa (' + Math.ceil(R.spdDc.u) + ' V). ' + (R.spdDc.cons ? 'Il cavo DC è lungo più di 10 m: è consigliato.' : cv.lDc > 0 ? 'Il cavo DC è lungo fino a 10 m: il quaderno lo consiglia oltre i 10 m; se metterlo lo decide la valutazione del rischio (CEI 81-10, non letta).' : 'Scrivi la lunghezza del cavo DC: oltre 10 m è consigliato.') + '</p>' +
       '<p class="cvF">Fonte: quaderno tecnico ABB n. 10, par. 6.4.2.1.</p>'));
-    rows.push(fvCvRow('mt', 'Magnetotermico sulla linea AC', a.In ? a.In + ' A · potere di interruzione ≥ ' + R.icc + ' kA' : '—', fvTgS('media', 'Da riscontrare'),
-      '<p><b>Taglia.</b> La taglia normale subito sopra la corrente d’impiego (' + fvK(a.ib, 1) + ' A): ' + (a.In || '—') + ' A.</p>' +
+    const inv = fvInv(), rI = R.rcdInv, mtTx = a.mtF ? (a.mtTipo === 'massimo' ? 'Il costruttore dell’inverter ammette al massimo ' + a.mtF + ' A' : 'Il costruttore dell’inverter ' + (a.mtTipo === 'consigliato' ? 'consiglia' : 'indica') + ' ' + a.mtF + ' A') : '';
+    rows.push(fvCvRow('mt', 'Magnetotermico sulla linea AC', a.In ? a.In + ' A · potere di interruzione ≥ ' + R.icc + ' kA' : '—', a.mtKo ? fvTgS('alta', 'Non va') : fvTgS('media', 'Da riscontrare'),
+      '<p><b>Taglia.</b> La taglia normale subito sopra la corrente d’impiego (' + fvK(a.ib, 1) + ' A): ' + (a.In || '—') + ' A.' +
+        (a.mtF ? ' ' + mtTx + (a.mtKo ? ': <b>il calcolo lo supera</b>, controlla la corrente d’uscita dell’inverter o cambia modello.' : a.mtDiv ? ': il calcolo dà un valore diverso, da riscontrare con la scheda e con la portata del cavo.' : ': coincide.') : ' Il costruttore dell’inverter non lo indica nelle pagine lette.') + '</p>' +
       '<p><b>Potere di interruzione.</b> Non meno della corrente di cortocircuito dove è installato. ' + (cv.iccMan > 0 ? 'Valore del distributore: ' + fvKs(cv.iccMan) + ' kA.' : 'Valore convenzionale al punto di consegna: ' + R.icc + ' kA (' + (fvInv().fasi === 1 ? 'fornitura monofase' : cv.oltre33 ? 'trifase oltre 33 kW' : 'trifase fino a 33 kW') + ').') + '</p>' +
-      '<p><b>Da riscontrare:</b> la curva (la indica la scheda dell’inverter) e la tenuta del cavo al cortocircuito, I²t ≤ K²S², con l’energia passante dell’interruttore scelto.</p>' +
-      '<p class="cvF">Fonti: CEI 0-21 (testo consolidato 2025-04 sul sito CEI), par. 5.1.3: 6 kA monofase, 10 kA trifase fino a 33 kW, 15 kA oltre. Potere di interruzione e I²t ≤ K²S²: CEI 64-8, art. 434.3, come riportato nelle relazioni di progetto.</p>'));
-    rows.push(fvCvRow('id', 'Differenziale', R.rcd ? 'tipo ' + R.rcd + ' · Id dalla scheda dell’inverter' : 'rispondi alla domanda', R.rcd ? fvTgS('media', 'Da riscontrare') : fvTgS('verifica', 'Da fare'),
+      (a.k2s2 ? '<p><b>Tenuta del cavo al cortocircuito.</b> L’energia che l’interruttore lascia passare durante il guasto (I²t, sul catalogo del costruttore) deve stare sotto quella che il cavo regge: K²S² = 143² × ' + fvKs(a.sK) + '² = <b>' + fmtInt(a.k2s2) + ' A²s</b> (K = 143 per il rame isolato in EPR/HEPR, come il FG16OR16). Confronta questo numero con l’I²t del magnetotermico scelto a ' + R.icc + ' kA.</p>' : '') +
+      '<p><b>Da riscontrare:</b> la curva d’intervento (le pagine lette dei costruttori non la indicano) e l’I²t del magnetotermico scelto.</p>' +
+      '<p class="cvF">Fonti: CEI 0-21 (testo consolidato 2025-04 sul sito CEI), par. 5.1.3: 6 kA monofase, 10 kA trifase fino a 33 kW, 15 kA oltre. Potere di interruzione e I²t ≤ K²S²: CEI 64-8, art. 434.3, come riportato nelle relazioni di progetto; K = 143 da una relazione di calcolo pubblicata sul sito del Ministero dell’Ambiente.' + (inv.protF ? ' Inverter: ' + escHtml(inv.protF) + '.' : '') + '</p>'));
+    const idBasso = rI && cv.idn && rI.min && cv.idn < rI.min, idAlto = rI && cv.idn && rI.max && cv.idn > rI.max;
+    rows.push(fvCvRow('id', 'Differenziale', R.rcd ? 'tipo ' + R.rcd + (cv.idn ? ' · ' + Math.round(cv.idn * 1000) + ' mA' : rI && rI.min ? ' · da ' + Math.round(rI.min * 1000) + ' mA' : ' · Id dalla scheda dell’inverter') : 'rispondi alla domanda',
+      !R.rcd ? fvTgS('verifica', 'Da fare') : idBasso || idAlto ? fvTgS('alta', 'Non va') : fvTgS('media', 'Da riscontrare'),
       '<p>Dopo un inverter senza trasformatore serve un differenziale di tipo B, salvo che l’inverter non possa immettere correnti di guasto continue: in quel caso basta il tipo A. Lo dice la scheda o il manuale dell’inverter.</p>' +
-      '<p><b>Da riscontrare:</b> la sensibilità Id, che indica il costruttore dell’inverter.</p>' +
-      '<p class="cvF">Fonte: quaderno tecnico ABB n. 10, par. 5.3.</p>'));
+      (rI ? '<p><b>Scheda d’esempio (' + escHtml(inv.marca + ' ' + inv.serie) + ').</b> ' + escHtml(rI.txt.charAt(0).toUpperCase() + rI.txt.slice(1)) + '.' + (R.rcd === 'B' && rI.tipo !== 'B' ? ' Il tipo B va bene lo stesso, ma costa di più.' : '') + '</p>' : '') +
+      (idBasso ? '<p><b>La sensibilità scelta (' + Math.round(cv.idn * 1000) + ' mA) è sotto quella indicata dal costruttore:</b> rischio di scatti indesiderati.</p>' : '') +
+      (idAlto ? '<p><b>La sensibilità scelta (' + Math.round(cv.idn * 1000) + ' mA) è sopra il massimo indicato dal costruttore.</b></p>' : '') +
+      '<p><b>Da riscontrare:</b> la sensibilità scelta va coordinata anche con la resistenza di terra (riga «Impianto di terra») e con le regole dell’impianto dell’edificio.</p>' +
+      '<p class="cvF">Fonti: quaderno tecnico ABB n. 10, par. 5.3.' + (inv.protF ? ' Inverter: ' + escHtml(inv.protF) + '.' : '') + '</p>'));
     rows.push(fvCvRow('sa', 'Scaricatore AC (SPD)', 'tipo 2 · Uc ≥ 253 V · In ≥ 5 kA' + (R.spdAc.t1 ? ' + tipo 1 all’arrivo della linea' : ''), cv.lps === 'ns' ? fvTgS('media', 'Da riscontrare') : cv.lps ? fvTgS('info', 'Fatto') : fvTgS('verifica', 'Da fare'),
       '<p>Tensione: oltre 1,1 × 230 V = 253 V. ' + (cv.lps === 'si' ? 'Con il parafulmine serve anche uno scaricatore di tipo 1 al punto di fornitura.' : cv.lps === 'no' ? 'Senza parafulmine basta il tipo 2.' : 'Se c’è un parafulmine serve anche un tipo 1 al punto di fornitura.') + '</p>' +
       '<p class="cvF">Fonte: quaderno tecnico ABB n. 10, par. 6.4.2.2.</p>'));
@@ -434,7 +449,7 @@
   // esito per «I passi»
   function fvCvEsito(R) {
     if (!R) return null;
-    if (R.dc.iP < 0 || (R.dc.lOk && R.dc.i < 0) || !R.ac.In || R.ac.jP < 0 || (R.ac.lOk && R.ac.j < 0)) return 'ko';
+    if (R.dc.iP < 0 || (R.dc.lOk && R.dc.i < 0) || !R.ac.In || R.ac.jP < 0 || (R.ac.lOk && R.ac.j < 0) || R.ac.mtKo || R.fus.some((f) => f.ko)) return 'ko';
     return 'riv';
   }
   // aggiorna solo i risultati mentre si scrive (il campo e il tasto Avanti restano dove sono)

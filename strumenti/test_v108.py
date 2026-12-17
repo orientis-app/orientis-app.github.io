@@ -1,0 +1,67 @@
+"""Prova i dati delle schede d'esempio nelle protezioni del Fotovoltaico (v108). Uso: python3 strumenti/test_v108.py <cartella per le immagini> (dal repository)."""
+import functools, http.server, os, sys, threading
+from playwright.sync_api import sync_playwright
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '/tmp/v108'); os.makedirs(OUT, exist_ok=True)
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=os.getcwd())); threading.Thread(target=srv.serve_forever, daemon=True).start()
+ko = []
+def ok(c, m, x=''):
+    print(('OK   ' if c else 'NO   ') + m, '' if c else x)
+    if not c: ko.append(m)
+def txt(g, sel): return g.locator(sel).text_content()
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2); g = c.new_page()
+    errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
+    g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
+    g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
+    ok('v108' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
+    g.evaluate("navGo('fvi')"); g.wait_for_timeout(300)
+    # Huawei L1 6 kW + JA 440 (fusibile massimo 30 A, classe II)
+    g.evaluate("FV.mod='ja-440'; FV.inv='hw-l1'; FV.fasi=1; FV.tg=3; FV.bat=false; FV.sup=40; FV.supOk=true; FV.cfg=[{n:8,s:1},{n:8,s:1}]; FV.cv.lDc=20; FV.cv.lAc=15; FV.gs='cavi'; fviRender()"); g.wait_for_timeout(250)
+    g.evaluate("FV.inv='sma-sb'; FV.cfg=[{n:8,s:2},{n:8,s:1}]; fviRender()"); g.wait_for_timeout(200)
+    f = txt(g, '#fvCvRc details[data-k="cv-fu0"]')
+    g.evaluate("FV.inv='hw-l1'; FV.cfg=[{n:8,s:1},{n:8,s:1}]; fviRender()"); g.wait_for_timeout(200)
+    ok('fusibile massimo di 30 A: la corrente di ritorno resta sotto' in f and 'JAM54D40' in f, 'fusibili: fusibile massimo del modulo dalla scheda (30 A)', f[:700])
+    g.evaluate("FV.gs='prot'; fviRender()"); g.wait_for_timeout(250)
+    h = g.locator('.cvH2').all_text_contents()
+    ok(any('Huawei' in x and '100 mA' in x for x in h) and any('JA Solar' in x and 'classe II' in x for x in h), 'sotto le domande: note dalle schede d’esempio', h)
+    g.locator('[data-cvrcd="A"]').tap(); g.locator('[data-cvlps="no"]').tap(); g.locator('[data-cvcl2="si"]').tap(); g.locator('[data-cvm2="no"]').tap(); g.wait_for_timeout(150)
+    mt = txt(g, '#fvCvRp details[data-k="cv-mt"]')
+    ok('consiglia 32 A: coincide' in mt, 'magnetotermico: il costruttore consiglia 32 A, coincide', mt[:500])
+    ok('736.164 A²s' in mt and '143² × 6²' in mt, 'tenuta al cortocircuito: K²S² = 143² × 6² = 736.164 A²s', mt[:900])
+    g.locator('[data-cvidn="0.03"]').tap(); g.wait_for_timeout(150)
+    idr = g.locator('#fvCvRp .cvR').nth(3)
+    ok('non va' in idr.inner_text().lower() and 'sotto quella indicata' in idr.text_content(), 'differenziale da 30 mA con Huawei (consigliati 100 mA): «Non va»', idr.text_content()[:500])
+    g.locator('[data-cvidn="0.1"]').tap(); g.wait_for_timeout(150)
+    ok('non va' not in g.locator('#fvCvRp .cvR').nth(3).inner_text().lower(), 'con 100 mA va bene')
+    g.evaluate("document.querySelector('#fvCvRp .cvR:nth-child(3)').scrollIntoView()"); g.wait_for_timeout(100)
+    g.locator('#fvCvRp details[data-k="cv-mt"] summary').tap(); g.wait_for_timeout(150)
+    g.screenshot(path=os.path.join(OUT, 'magnetotermico.png'))
+    # SMA 6.0: protezione massima 32 A; con 33 A dalla scheda servirebbero 40 A → «Non va»
+    g.evaluate("FV.inv='sma-sb'; FV.tg=4; FV.cv.iacMan=33; fviRender()"); g.wait_for_timeout(200)
+    mt = txt(g, '#fvCvRp details[data-k="cv-mt"]')
+    ok('al massimo 32 A' in mt and 'il calcolo lo supera' in mt and 'non va' in g.locator('#fvCvRp .cvR').nth(2).inner_text().lower(), 'SMA: 40 A oltre il massimo ammesso di 32 A → «Non va»', mt[:500])
+    ok(g.evaluate("fvCvEsito(fvCv())") == 'ko', 'elenco dei passi: esito rosso')
+    g.evaluate("FV.cv.iacMan=0; fviRender()"); g.wait_for_timeout(150)
+    ok('coincide' in txt(g, '#fvCvRp details[data-k="cv-mt"]'), 'SMA 6.0 con 26,1 A: 32 A, coincide')
+    # ZCS monofase 6 kW: il costruttore indica 25 A, il calcolo 32 A
+    g.evaluate("FV.inv='zcs-hp'; FV.tg=5; FV.cfg=[{n:8,s:1},{n:8,s:1}]; fviRender()"); g.wait_for_timeout(200)
+    mt = txt(g, '#fvCvRp details[data-k="cv-mt"]')
+    ok('indica 25 A' in mt and 'valore diverso' in mt, 'ZCS: costruttore 25 A, calcolo 32 A → da riscontrare', mt[:500])
+    # Trina (fusibile massimo 20 A, classe non letta) con 4 stringhe in parallelo
+    g.evaluate("FV.mod='tr-455'; FV.inv='hw-m1'; FV.fasi=3; FV.tg=1; FV.cfg=[{n:8,s:4},{n:7,s:0}]; FV.gs='cavi'; fviRender()"); g.wait_for_timeout(200)
+    f = txt(g, '#fvCvRc details[data-k="cv-fu0"]')
+    ok('non sopra il fusibile massimo del modulo (20 A)' in f and 'tra 13,5 e 20 A' in f, 'Trina, 4 stringhe: fusibili tra 13,5 e 20 A', f[:900])
+    g.evaluate("FV.gs='prot'; fviRender()"); g.wait_for_timeout(200)
+    ok(any('non l’ho letta' in x for x in g.locator('.cvH2').all_text_contents()), 'Trina: classe di isolamento non letta, detto chiaramente')
+    ok('consiglia 16 A' in txt(g, '#fvCvRp details[data-k="cv-mt"]'), 'Huawei M1 6 kW trifase: consigliati 16 A')
+    # tutti i moduli e inverter d'esempio: nessun errore
+    bad = g.evaluate("""(()=>{const out=[]; for(const m of FV_ESEMPI.moduli) for(const i of FV_ESEMPI.inverter){FV.mod=m.id; FV.inv=i.id; FV.fasi=i.fasi; FV.tg=0; FV.cfg=[{n:8,s:1},{n:8,s:1}]; try{const R=fvCv(); fvCvRisCavi(R); fvCvRisProt(R); fvCvDomProt(true);}catch(e){out.push(m.id+'/'+i.id+': '+e.message)}} return out})()""")
+    ok(not bad, 'tutte le combinazioni d’esempio senza errori', bad[:5])
+    g.emulate_media(color_scheme='dark'); g.evaluate("FV.mod='ja-440'; FV.inv='hw-l1'; FV.fasi=1; FV.tg=3; psSetEsp(true); fviRender()"); g.wait_for_timeout(250)
+    g.evaluate("document.querySelector('.cvH2').scrollIntoView()"); g.wait_for_timeout(100); g.screenshot(path=os.path.join(OUT, 'esperto-scuro.png'))
+    ok(not errs, 'nessun errore JavaScript', errs)
+    b.close()
+print('\nTUTTO OK' if not ko else '\nDA CORREGGERE: ' + '; '.join(ko)); raise SystemExit(1 if ko else 0)

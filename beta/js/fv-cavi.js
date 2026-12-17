@@ -36,7 +36,12 @@
    - ARERA, delibera 595/2014, Allegato A: 2.1 la misura dell'energia prodotta si fa quando una norma o una regola la richiede;
      3.1 se coincide con l'energia immessa si usa il contatore di scambio; 4.1 in bassa tensione installa e mantiene il contatore il
      gestore di rete (tranne impianti oltre 20 kW entrati in esercizio prima del 27/8/2012); 6.2 il più vicino possibile all'inverter,
-     accessibile in sicurezza. Regole poi riunite nel TIME: versione in vigore da riscontrare. */
+     accessibile in sicurezza. Regole poi riunite nel TIME: versione in vigore da riscontrare.
+   v108 (17/12/2026): dati delle schede d'esempio (fv-esempi.js): fusibile massimo dei moduli, interruttore e differenziale
+   indicati dai costruttori degli inverter. Scelta dell'app, da riscontrare (IEC 62548 non letta): la corrente di ritorno
+   ((stringhe − 1) × 1,25 × Isc) non deve superare il fusibile massimo del modulo, altrimenti servono i fusibili, e il fusibile
+   di stringa non va sopra quel valore. Tenuta al cortocircuito: I²t ≤ K²S² (CEI 64-8 art. 434.3) con K = 143 per cavi in rame
+   isolati in EPR/HEPR (valore riportato in una relazione di calcolo pubblicata sul sito del Ministero dell'Ambiente). */
 'use strict';
 
 const FVC = (function () {
@@ -79,9 +84,10 @@ const FVC = (function () {
       r: iV >= 0 ? rCaldo(DC.r20[iV]) : null, nMin: nMin, lOk: cv.lDc > 0 };
     // fusibili di stringa, ingresso per ingresso
     R.fus = p.ins.map((x) => {
-      const izS = R.dc.izc || 0, lim = (x.s - 1) * 1.25 * m.isc;
-      const serve = x.s > 3 || (x.s === 3 && izS < lim);
-      return { k: x.k, s: x.s, serve: serve, lim: lim, inMin: 1.25 * m.isc, inMax: 2 * m.isc };
+      const izS = R.dc.izc || 0, lim = (x.s - 1) * 1.25 * m.isc, fm = m.fus > 0 ? m.fus : null;
+      const perCavo = x.s > 3 || (x.s === 3 && izS < lim), perMod = !!fm && x.s > 1 && lim > fm;
+      const inMin = 1.25 * m.isc, inMax = fm ? Math.min(2 * m.isc, fm) : 2 * m.isc;
+      return { k: x.k, s: x.s, serve: perCavo || perMod, perCavo: perCavo, perMod: perMod, lim: lim, fusMod: fm, inMin: inMin, inMax: inMax, ko: (perCavo || perMod) && inMax < inMin };
     });
     // sezionatore e scaricatore DC
     R.qs = { a: Math.max(...p.ins.map((x) => 1.25 * x.s * m.isc)), v: Math.max(...p.ins.map((x) => x.voc)) };
@@ -100,6 +106,12 @@ const FVC = (function () {
       iz: jV >= 0 && cv.posaAc !== 'man' ? AC.iz[cv.posaAc === 'aria' ? 'aria' : 'tubo'][nc][jV] : null, izc: jV >= 0 ? izA(jV) : null,
       dv: jV >= 0 ? dvA(jV) : null, dvP: jP >= 0 ? dvA(jP) : null, r: jV >= 0 ? rCaldo(AC.r20[jV]) : null, lOk: cv.lAc > 0,
       sigla: jV >= 0 ? 'FG16OR16 ' + (p.fasi === 1 ? '3G' : '5G') + String(AC.S[jV]).replace('.', ',') : null };
+    // v108: interruttore indicato dal costruttore dell'inverter e tenuta del cavo al cortocircuito
+    R.ac.mtF = p.mtF > 0 ? p.mtF : null; R.ac.mtTipo = p.mtTipo || null;
+    R.ac.mtKo = !!(R.ac.mtF && R.ac.In && R.ac.mtTipo === 'massimo' && R.ac.In > R.ac.mtF);
+    R.ac.mtDiv = !!(R.ac.mtF && R.ac.In && R.ac.mtTipo !== 'massimo' && R.ac.In !== R.ac.mtF);
+    const sK = R.ac.s || R.ac.sP; R.ac.k2s2 = sK ? 143 * 143 * sK * sK : null; R.ac.sK = sK || null;
+    R.rcdInv = p.rcdInv || null;
     R.icc = cv.iccMan > 0 ? cv.iccMan : p.fasi === 1 ? 6 : cv.oltre33 ? 15 : 10;
     R.rcd = cv.rcd === 'A' ? 'A' : cv.rcd === 'B' ? 'B' : null;
     R.spdAc = { u: 1.1 * 230, t1: cv.lps === 'si' };
