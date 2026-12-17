@@ -133,7 +133,7 @@
   }
   function fvStepHtml() {
     const ch = fvChecks(), err = ch.some((x) => x.lv === 'err'), warn = ch.some((x) => x.lv === 'warn');
-    const st = [['t', 'Tetto'], ['m', 'Moduli'], ['i', 'Inverter'], ['c', err ? 'Controlli ✗' : warn ? 'Controlli !' : 'Controlli ✓'], ['p', 'Produzione'], ['k', 'Cavi'], ['s', 'Schema'], ['n', 'Norme']];
+    const st = [['t', 'Tetto'], ['m', 'Moduli'], ['i', 'Inverter'], ['c', err ? 'Controlli ✗' : warn ? 'Controlli !' : 'Controlli ✓'], ['p', 'Produzione'], ['k', 'Cavi'], ['s', 'Schema'], ['e', 'Costi'], ['n', 'Norme']];
     return '<div class="fvStep" role="navigation" aria-label="Passi">' + st.map((x, i) => '<button type="button" data-fs="' + x[0] + '"' + (x[0] === 'c' ? ' class="' + (err ? 'err' : warn ? 'warn' : 'ok') + '"' : '') + '><i>' + (i + 1) + '</i>' + x[1] + '</button>').join('') + '</div>';
   }
   const fvNum = (key, v, unit, lab) => '<div class="fvNum"><span>' + lab + '</span><div><button type="button" data-fn="' + key + '" data-d="-1" aria-label="Meno">−</button><b>' + v + (unit ? ' ' + unit : '') + '</b><button type="button" data-fn="' + key + '" data-d="1" aria-label="Più">+</button></div></div>';
@@ -193,8 +193,10 @@
       '<div class="fvChain">' + L.map((x, i) => (i ? '<span class="fvLk ' + (x.c === 'dc' || (L[i - 1] && L[i - 1].c === 'dc' && x.id === 'inv') ? 'dc' : 'ac') + '" aria-hidden="true"></span>' : '') + '<button type="button" data-n="' + x.id + '" class="fvNd' + (x.id === sel ? ' on' : '') + '"><i>' + (i + 1) + '</i>' + escHtml(x.t) + '</button>').join('') + '</div>' +
       '<p class="sLeg"><i class="b" style="border-top-color:#C8902A;border-top-style:solid;margin-left:0"></i>continua (DC) <i class="a" style="border-top-color:var(--acc);margin-left:8px"></i>alternata (AC)</p>' +
       '<div class="fvPanel" id="fvPanel">' + fvPanel(sel, L) + '</div></div>' + fvSchemaHtml();
-    // 7. posa e titolo
-    h += '<h3 id="fs-n">8 · Posa e titolo edilizio</h3><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
+    // 8. quanto costa (v110)
+    h += '<h3 id="fs-e">8 · Quanto costa</h3>' + fvCoHtml();
+    // 9. posa e titolo
+    h += '<h3 id="fs-n">9 · Posa e titolo edilizio</h3><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
       '<p class="sNota"><b>Verificato.</b> Posa: D.Lgs. 199/2021, Allegato III, Sezione C (GU n. 15 del 20/1/2026). Titolo: D.Lgs. 190/2024, art. 7 e Allegato A, vigente al 16/11/2026: attività libera se l’impianto è integrato nella copertura con la stessa inclinazione, o a servizio di un edificio fuori dalla zona A. Per alcuni vincoli paesaggistici basta l’autorizzazione (art. 7, c. 4–6).</p>' +
       '<button type="button" class="sBtn" id="fvToObb">Quanta potenza chiede la legge</button></div>' +
       '<button type="button" class="sBtn pri" id="fvSave">' + (FV.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
@@ -617,6 +619,7 @@
         (FV.pv ? '<div class="sKv"><span>Produzione (PVGIS)</span><b>' + fmtInt(FV.pv.ey) + ' kWh/anno</b></div>' : '') +
         (FV.pv && FV.pv.ideal && FV.pv.ang === FV.ang && FV.pv.asp === FV.asp && Math.abs(FV.pv.kwp - kwp) <= 0.01 ? '<div class="sKv"><span>Voto della produzione</span><b>' + String(Math.round(Math.min(1, FV.pv.ey / FV.pv.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10</b></div>' : '') +
         (function () { const n = fvChecks().filter((x) => x.lv === 'err').length; return n ? '<p class="sNota"><b>' + (n === 1 ? 'Un controllo non è superato' : n + ' controlli non sono superati') + ':</b> guarda il passo dei controlli.</p>' : ''; })() + '</div>' +
+        '<p class="psSub">Quanto costa</p>' + fvCoHtml() +
         '<p class="psSub">Posa e titolo edilizio</p><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
         '<button type="button" class="sBtn" id="fvToObb">Quanta potenza chiede la legge</button></div>' +
         '<button type="button" class="sBtn pri" id="fvSave">' + (FV.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +

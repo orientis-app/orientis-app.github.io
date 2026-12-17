@@ -2778,3 +2778,16 @@ body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { conten
 .fvCp { display: grid; gap: 10px; margin: 10px 0 4px; }
 .fvCp label { display: grid; gap: 4px; font-size: 13px; color: var(--tx2, #6b7280); }
 .fvCp input { height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; padding: 0 12px; }
+/* v110: costi del Fotovoltaico e nuovi prezzi nel computo */
+#fvCo .skDet { padding-left: 0; }
+#fvCo .amb { margin-left: 0; }
+#fvCo .skRw small.sNota { margin: 0; padding-left: 0; font-size: 12.5px; line-height: 1.4; }
+.csNpB { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--s-acc, #1F6B78); background: var(--fill); border-radius: 6px; padding: 2px 8px; margin-bottom: 6px; }
+.csNpR .csRowT { display: flex; flex-direction: column; gap: 8px; }
+.csNpL { display: grid; gap: 4px; font-size: 12.5px; color: var(--tx2, #6b7280); }
+.csNpL textarea, .csNpL input { box-sizing: border-box; width: 100%; border: 0; border-radius: 10px; background: var(--fill); color: var(--tx); font: inherit; font-size: 16px; padding: 10px 12px; }
+.csNpL textarea { resize: vertical; min-height: 96px; line-height: 1.35; }
+.csNpL input { height: 44px; }
+.csNpG { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.csNpE { display: flex; align-items: center; gap: 6px; color: var(--tx); font-size: 15px; }
+.csNpE input { text-align: right; }

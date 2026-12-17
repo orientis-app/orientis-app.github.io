@@ -14,7 +14,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v106', 'v107', 'v108', 'v109')), 'etichetta della versione (dalla v107 servono anche classe dei moduli e contatore)')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v106', 'v107', 'v108', 'v109', 'v110')), 'etichetta della versione (dalla v107 servono anche classe dei moduli e contatore)')
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('fvi')"); g.wait_for_timeout(300)
     # caso base: Huawei L1 6 kW monofase, JA 440, due ingressi da 8

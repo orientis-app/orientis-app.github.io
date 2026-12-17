@@ -7,7 +7,10 @@
    voci: [codice, nome breve, descrizione, unità, prezzo, costo tecnico netto, manodopera netta, incidenza sicurezza %, [[indice risorsa, quantità]…]]
    ris:  [codice, descrizione, unità, prezzo netto]
    - orientis.computi: [{ id, n, righe:[{c,q}], sq, tot, mo, ore, d, pj }]
-   - orientis.computoBozza: il computo in corso, per non perderlo chiudendo l'app. */
+   - orientis.computoBozza: il computo in corso, per non perderlo chiudendo l'app.
+   v110: «nuovi prezzi» (NP) per ciò che il prezzario non ha o ha superato: righe { c: 'NP.n', q, np: { d, u, p, rif, k } }
+   con descrizione, unità e prezzo scritti da chi fa il computo; rif = voce del prezzario mostrata solo come riferimento;
+   k = chi l'ha proposta (es. 'fv'). Entrano nell'importo, non nelle ore di manodopera. */
 'use strict';
 
   /* categorie: raggruppano i capitoli del prezzario per tipo di lavoro (nome, esempi, codici dei capitoli) */
@@ -57,8 +60,14 @@
     } catch (e) { CS.err = 'Non riesco a caricare il prezzario: ' + (typeof describeError === 'function' ? describeError(e) : e.message) + '.'; }
     CS.busy = false; csRender();
     if (typeof skAfter === 'function') skAfter();
+    if (typeof fvCoAfter === 'function') fvCoAfter();
   }
   const csV = (c) => CS.D && CS.D.byC[c] !== undefined ? CS.D.voci[CS.D.byC[c]] : null;
+  // nuovi prezzi: codice NP.1, NP.2… (il primo libero)
+  function csNpCode() { let n = 0; CS.righe.forEach((r) => { const m = /^NP\.(\d+)$/.exec(r.c); if (m) n = Math.max(n, +m[1]); }); return 'NP.' + (n + 1); }
+  function csNpAdd(np, q) { const r = { c: csNpCode(), q: q > 0 ? q : 0, np: { d: np.d || '', u: np.u || 'cad', p: np.p > 0 ? np.p : 0, rif: np.rif || '', k: np.k || '' } }; CS.righe.push(r); return r; }
+  const csNpRiga = (r) => ({ c: r.c, q: r.q > 0 ? r.q : 0, np: { d: r.np.d || '', u: r.np.u || 'cad', p: r.np.p > 0 ? r.np.p : 0, rif: r.np.rif || '', k: r.np.k || '' } });
+  window.csNpAdd = csNpAdd;
   // ore di manodopera per unità, per qualifica (solo le risorse RU in ore), dall'analisi della voce
   function csOre(v) {
     const o = {}; let t = 0;
@@ -162,19 +171,23 @@
   /* ---------- Computo sommario ---------- */
   function csTot() {
     let tot = 0, mo = 0, ore = 0; const per = {};
+    let np = 0, npV = 0;
     CS.righe.forEach((r) => {
+      if (r.np) { const qn = r.q > 0 ? r.q : 0; np++; if (r.np.p > 0) tot += r.np.p * qn; else npV++; return; }
       const v = csV(r.c); if (!v) return;
       const q = r.q > 0 ? r.q : 0, o = csOre(v);
       tot += v[4] * q; mo += v[6] * q; ore += o.tot * q;
       Object.keys(o.per).forEach((k) => { per[k] = (per[k] || 0) + o.per[k] * q; });
     });
-    return { tot: tot, mo: mo, ore: ore, per: per, ug: ore / 8 };
+    return { tot: tot, mo: mo, ore: ore, per: per, ug: ore / 8, np: np, npV: npV };
   }
   function csComputo() {
     const D = CS.D;
     let h = '<div id="csPj" class="pjBar"></div>';
-    if (!CS.righe.length) return h + '<div class="sCard"><p>Il computo è vuoto. In <b>Prezzi</b> tocca <b>+</b> accanto a una voce per aggiungerla.</p><button type="button" class="btO stu" data-ct="p">Vai ai prezzi ›</button></div>';
+    if (!CS.righe.length) return h + '<div class="sCard"><p>Il computo è vuoto. In <b>Prezzi</b> tocca <b>+</b> accanto a una voce per aggiungerla.</p><button type="button" class="btO stu" data-ct="p">Vai ai prezzi ›</button>' +
+      '<button type="button" class="sBtn" id="csNp">+ Nuovo prezzo (voce che non c’è nel prezzario)</button></div>';
     h += '<h3>Lavorazioni · ' + CS.righe.length + '</h3>' + CS.righe.map((r, i) => {
+      if (r.np) return csNpCard(r, i);
       const v = csV(r.c);
       if (!v) return '<div class="sCard"><p>' + csE(r.c) + ': voce non più nel prezzario.</p><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div>';
       const u = csU(v[3]), q = r.q > 0 ? r.q : 0;
@@ -182,8 +195,10 @@
         '<div class="csQty"><label><input type="text" inputmode="decimal" data-cq="' + i + '" value="' + (q ? csN(q, q % 1 ? 2 : 0) : '') + '" placeholder="0" aria-label="Quantità in ' + csE(u) + '"><span>' + csE(u) + '</span></label><b>' + csEu(v[4] * q) + '</b></div>' +
         '<div class="csRowF"><span>' + (!v[8].length ? 'Senza analisi: ore non contate' : q ? csN(csOre(v).tot * q, 1) + ' h di manodopera' : 'Scrivi la quantità') + '</span><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div></div>';
     }).join('');
+    h += '<button type="button" class="sBtn" id="csNp">+ Nuovo prezzo (voce che non c’è nel prezzario)</button>';
     const t = csTot();
-    h += '<h3>Totali</h3><div class="pgBig pgBox"><span>Importo dei lavori</span><b>' + csN(t.tot, 2) + ' <small>€</small></b><span>prezzi del prezzario, con spese generali e utile; IVA esclusa</span></div><div class="sCard">' +
+    h += '<h3>Totali</h3><div class="pgBig pgBox"><span>Importo dei lavori</span><b>' + csN(t.tot, 2) + ' <small>€</small></b><span>' + (t.np ? 'prezzi del prezzario e nuovi prezzi scritti da te' : 'prezzi del prezzario') + ', con spese generali e utile; IVA esclusa</span></div>' +
+      (t.npV ? '<p class="psWhy">' + (t.npV === 1 ? 'Un nuovo prezzo è' : t.npV + ' nuovi prezzi sono') + ' ancora senza prezzo: l’importo è incompleto.</p>' : '') + '<div class="sCard">' +
       '<div class="sKv"><span>Manodopera netta</span><b>' + csEu(t.mo) + '</b></div>' +
       '<div class="sKv"><span>Manodopera con spese generali e utile</span><b>' + csEu(t.mo * CS_K) + '</b></div>' +
       '<div class="sKv"><span>Incidenza della manodopera</span><b>' + csN(t.tot ? t.mo / t.tot * 100 : 0, 1) + '%</b></div></div>';
@@ -194,6 +209,7 @@
       '<div class="pgBig"><span>Uomini/giorno</span><b>' + csN(t.ug, 1) + '</b><span>ore ÷ 8 ore di lavoro al giorno</span></div>' +
       '<p class="sNota">Operai in squadra</p><div class="pgSup"><button type="button" data-csq="-1" aria-label="Un operaio in meno">−</button><span><input type="text" inputmode="numeric" id="csSq" value="' + CS.sq + '" aria-label="Operai in squadra"> operai</span><button type="button" data-csq="1" aria-label="Un operaio in più">+</button></div>' +
       '<div class="pgBig"><span>Giorni lavorativi indicativi</span><b>' + csN(gg, 1) + '</b><span>' + csN(t.ug, 1) + ' uomini/giorno ÷ ' + CS.sq + (CS.sq === 1 ? ' operaio' : ' operai') + ' · circa ' + Math.ceil(gg / 5 - 1e-9) + (Math.ceil(gg / 5 - 1e-9) === 1 ? ' settimana' : ' settimane') + ' da 5 giorni</span></div>' +
+      (t.np ? '<p class="sNota">I nuovi prezzi non hanno un’analisi: le loro ore non sono contate.</p>' : '') +
       '<p class="sNota">Le ore vengono dalle analisi del prezzario (ore di operaio per unità × quantità). Non contano tempi di attesa, asciugature, meteo, forniture e lavori in sequenza: la durata vera del cantiere è più lunga.</p></div>';
     h += '<h3>Salva</h3><div class="sCard"><label class="pjName"><span>Nome del computo</span><input id="csN" type="text" value="' + csE(CS.n) + '" placeholder="Computo sommario" autocomplete="off"></label>' +
       '<button type="button" class="sBtn pri" id="csSave">' + (CS.edit ? 'Salva le modifiche' : 'Salva nel progetto') + '</button>' +
@@ -201,6 +217,17 @@
     return h;
   }
 
+  // riga di un nuovo prezzo: descrizione, unità e prezzo si scrivono qui
+  function csNpCard(r, i) {
+    const n = r.np, q = r.q > 0 ? r.q : 0, rv = n.rif ? csV(n.rif) : null;
+    return '<div class="sCard csRow csNpR"><div class="csRowT"><span class="csNpB">' + csE(r.c) + ' · nuovo prezzo</span>' +
+      '<label class="csNpL"><span>Descrizione</span><textarea rows="4" data-cnpd="' + i + '" placeholder="Che cosa: fornitura e posa di…" aria-label="Descrizione del nuovo prezzo">' + csE(n.d) + '</textarea></label>' +
+      '<div class="csNpG"><label class="csNpL"><span>Unità</span><input type="text" data-cnpu="' + i + '" value="' + csE(n.u) + '" maxlength="12" autocomplete="off"></label>' +
+      '<label class="csNpL"><span>Prezzo per ' + csE(csU(n.u)) + '</span><span class="csNpE"><input type="text" inputmode="decimal" data-cnpp="' + i + '" value="' + (n.p > 0 ? csN(n.p, 2) : '') + '" placeholder="da scrivere"> €</span></label></div>' +
+      (rv ? '<small class="sNota">Nel prezzario c’è solo ' + csE(rv[0]) + ' · ' + csE((rv[1] || '').slice(0, 90)) + ' · ' + csEu(rv[4]) + '/' + csE(csU(rv[3])) + ': voce superata, solo come riferimento.</small>' : '') + '</div>' +
+      '<div class="csQty"><label><input type="text" inputmode="decimal" data-cq="' + i + '" value="' + (q ? csN(q, q % 1 ? 2 : 0) : '') + '" placeholder="0" aria-label="Quantità in ' + csE(csU(n.u)) + '"><span>' + csE(csU(n.u)) + '</span></label><b>' + (n.p > 0 ? csEu(n.p * q) : '—') + '</b></div>' +
+      '<div class="csRowF"><span>' + (n.p > 0 ? 'Prezzo tuo: comprendi spese generali e utile, come le voci del prezzario' : 'Scrivi il prezzo da un preventivo o da un listino') + '</span><button type="button" class="csDel" data-cd="' + i + '">Togli</button></div></div>';
+  }
   function csRender() {
     const T = [['p', 'Prezzi'], ['a', 'Analisi'], ['c', 'Computo' + (CS.righe.length ? ' · ' + CS.righe.length : '')]];
     let h = '<div class="stCasi csSeg" role="group" aria-label="Parte">' + T.map((x) => '<button type="button" data-ct="' + x[0] + '"' + (x[0] === CS.tab ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>').join('') + '</div>';
@@ -230,7 +257,7 @@
     csRender();
   }
   function csLoadRec(x) {
-    CS.righe = (x.righe || []).map((r) => ({ c: r.c, q: r.q })); CS.sq = x.sq > 0 ? x.sq : 3; CS.n = x.n || ''; CS.edit = x.id; if (CS.righe.length) CS.tab = 'c'; csBozza();
+    CS.righe = (x.righe || []).map((r) => r.np ? csNpRiga(r) : ({ c: r.c, q: r.q })); CS.sq = x.sq > 0 ? x.sq : 3; CS.n = x.n || ''; CS.edit = x.id; if (CS.righe.length) CS.tab = 'c'; csBozza();
   }
   window.csLoadRec = csLoadRec;
   window.csOpen = csOpen;
@@ -250,12 +277,13 @@
     if (d.cv) { CS.sel = d.cv; CS.tab = 'a'; csRender(); $('cst').scrollTop = 0; return; }
     if (d.ca) { const was = CS.righe.some((r) => r.c === d.ca); csAdd(d.ca); if (was) $('cst').scrollTop = 0; return; }
     if (d.cd !== undefined) { CS.righe.splice(+d.cd, 1); csBozza(); csRender(); return; }
+    if (b.id === 'csNp') { csNpAdd({ d: '', u: 'cad' }, 1); csBozza(); csRender(); const t = document.querySelectorAll('[data-cnpd]'); if (t.length) t[t.length - 1].focus(); return; }
     if (d.csq) { CS.sq = Math.max(1, Math.min(50, CS.sq + +d.csq)); csBozza(); csRender(); return; }
     if (b.id === 'csNew') { if (!CS.arm) { CS.arm = true; csRender(); return; } CS.arm = false; CS.righe = []; CS.n = ''; CS.edit = null; csBozza(); csRender(); return; }
     if (b.id === 'csSave') {
       const t = csTot();
       if (!CS.righe.length) return;
-      const rec = { id: 'c' + Date.now().toString(36), n: CS.n.trim() || 'Computo sommario', righe: CS.righe.map((r) => ({ c: r.c, q: r.q > 0 ? r.q : 0 })), sq: CS.sq,
+      const rec = { id: 'c' + Date.now().toString(36), n: CS.n.trim() || 'Computo sommario', righe: CS.righe.map((r) => r.np ? csNpRiga(r) : ({ c: r.c, q: r.q > 0 ? r.q : 0 })), sq: CS.sq,
         tot: Math.round(t.tot * 100) / 100, mo: Math.round(t.mo * 100) / 100, ore: Math.round(t.ore * 10) / 10, fonte: 'Prezzario Campania 2026', d: new Date().toISOString().slice(0, 10) };
       const id = pjSaveItem('orientis.computi', rec, CS.edit);
       if (id) { CS.edit = id; CS.n = rec.n; csBozza(); }
@@ -264,13 +292,22 @@
   });
   $('cstBody').addEventListener('input', (e) => {
     if (e.target.id === 'csQ') { CS.q = e.target.value; clearTimeout(CS.qT); CS.qT = setTimeout(csRender, 180); return; }
-    if (e.target.id === 'csN') { CS.n = e.target.value; csBozza(); }
+    if (e.target.id === 'csN') { CS.n = e.target.value; csBozza(); return; }
+    const t = e.target.dataset;
+    if (t.cnpd !== undefined) { CS.righe[+t.cnpd].np.d = String(e.target.value).slice(0, 400); csBozza(); return; }
+    if (t.cnpu !== undefined) { CS.righe[+t.cnpu].np.u = String(e.target.value).trim().slice(0, 12) || 'cad'; csBozza(); }
   });
   $('cstBody').addEventListener('change', (e) => {
     const i = e.target.dataset.cq;
     if (i !== undefined) {
       const s = String(e.target.value).trim(), v = parseFloat(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s);
       CS.righe[+i].q = isFinite(v) && v > 0 ? Math.round(v * 1000) / 1000 : 0; csBozza(); csRender(); return;
+    }
+    if (e.target.dataset.cnpu !== undefined) { csRender(); return; }
+    const ip = e.target.dataset.cnpp;
+    if (ip !== undefined) {
+      const s = String(e.target.value).trim(), v = parseFloat(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s);
+      CS.righe[+ip].np.p = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; csBozza(); csRender(); return;
     }
     if (e.target.id === 'csSq') { const v = parseInt(e.target.value, 10); if (isFinite(v)) CS.sq = Math.max(1, Math.min(50, v)); csBozza(); csRender(); }
   });
