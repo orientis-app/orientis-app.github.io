@@ -47,20 +47,37 @@
     if (R.L && R.L.n) note.push(R.L.n);
     if (R.nE) note.push(R.nE);
     if (x.f === 'U') note.push('Materiale tuo: voce del materiale da cui l’hai creato.');
-    let def = null, fam = null;
+    let def = null, fam = null, ext = [];
+    const fc = (n) => String(n).replace('.', ',');
     if (sp && sp.f) {
       fam = sp.f;
       const vs = skFam(fam).filter((v) => skTh(v) !== null).sort((a, b) => skTh(a) - skTh(b));
       const ok = vs.find((v) => skTh(v) >= t - 1e-6);
-      if (ok) { def = ok[0]; if (Math.abs(skTh(ok) - t) > 1e-6) note.push('Spessore ' + stF(t, Number.isInteger(t) ? 0 : 1) + ' cm: nel prezzario c’è ' + String(skTh(ok)).replace('.', ',') + ' cm, preso quello subito superiore.'); }
-      else if (vs.length) note.push('Il prezzario arriva a ' + String(skTh(vs[vs.length - 1])).replace('.', ',') + ' cm: scegli tu la voce.');
+      if (ok) { def = ok[0]; if (Math.abs(skTh(ok) - t) > 1e-6) note.push('Spessore ' + stF(t, Number.isInteger(t) ? 0 : 1) + ' cm: nel prezzario c’è ' + fc(skTh(ok)) + ' cm, preso quello subito superiore.'); }
+      else if (vs.length) {
+        // più spesso della voce più grossa: due (o più) voci, la più grossa e poi quella subito superiore al resto (scelta di Filippo, 17/12)
+        const big = vs[vs.length - 1], parts = [];
+        let rest = t;
+        for (let g = 0; g < 4 && rest > 1e-6; g++) {
+          const o = vs.find((v) => skTh(v) >= rest - 1e-6) || big;
+          const p = Math.min(rest, skTh(o));
+          parts.push({ v: o, p: p });
+          rest -= skTh(o);
+        }
+        def = parts[0].v[0];
+        ext = parts.slice(1).map((q) => q);
+        parts[0].p = Math.min(parts[0].p, skTh(parts[0].v));
+        note.push('Spessore ' + stF(t, Number.isInteger(t) ? 0 : 1) + ' cm: il prezzario arriva a ' + fc(skTh(big)) + ' cm. Uso più voci: ' + parts.map((q) => fc(skTh(q.v))).join(' + ') + ' cm' + (parts.reduce((a, q) => a + skTh(q.v), 0) - t > 1e-6 ? ' (l’ultima è la subito superiore al resto, da riscontrare)' : '') + '. Se hai un prezzo migliore, cambia voce qui sotto.');
+        sp = { f: sp.f, piu: sp.piu, oltre: sp.oltre, _parts: parts };
+      }
     } else if (sp && sp.c) { def = sp.c; fam = skFamOf(sp.c); }
     const ov = ST.co.ov[key];
     const c = ov !== undefined ? ov : def;
     const v = c ? csV(c) : null;
     const lines = [];
     if (v) {
-      lines.push({ c: c, k: skK(v, t) });
+      if (c === def && sp && sp._parts) sp._parts.forEach((q) => lines.push({ c: q.v[0], k: skK(q.v, q.p) }));
+      else lines.push({ c: c, k: skK(v, t) });
       if (c === def && sp && sp.piu) sp.piu.forEach((p) => { const pv = csV(p); if (pv) lines.push({ c: p, k: skK(pv, t) }); });
       // intonaco interno sotto un solaio o una copertura: compenso per soffitti
       if (c === 'E16.020.030.B' && c === def && (s.el === 'Solaio' || s.el === 'Copertura') && i === s.layers.length - 1 && csV('E16.020.030.E')) { lines.push({ c: 'E16.020.030.E', k: 1 }); note.push('Sul soffitto: aggiunto il compenso per soffitti.'); }

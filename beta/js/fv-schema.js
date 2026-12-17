@@ -224,7 +224,7 @@ const FVS = (function () {
     const campo = (x, yy, lab, val, o) => { ct(x + 1.5, yy + 2.6, lab, { s: 1.7 }); if (val) ct(x + 1.5, yy + 7, val, Object.assign({ s: 2.5 }, o || {})); };
     ct(kx + 1.5, ky + 4.2, 'Oggetto', { s: 1.7 }); ct(kx + 1.5, ky + 8.8, 'Impianto fotovoltaico ' + d.kwpTx + ' kWp · Schema unifilare', { s: 3.1, b: 1 });
     campo(kx, 249, 'Luogo', d.luogo);
-    campo(kx, 258, 'Committente', ''); campo(kx + 80, 258, 'Progettista', '');
+    campo(kx, 258, 'Committente', d.committente || ''); campo(kx + 80, 258, 'Progettista', d.progettista || '');
     campo(kx, 267, 'Tavola', 'FV-01', { b: 1 }); campo(kx + 40, 267, 'Scala', 'non in scala'); campo(kx + 80, 267, 'Formato', 'A3'); campo(kx + 115, 267, 'Data', d.data);
     ct(kx + 1.5, 279.6, 'Disegnato con Orientis (' + d.ver + '). Schema indicativo: non sostituisce il progetto (DM 37/2008, art. 5).', { s: 1.75 });
     return g.el;

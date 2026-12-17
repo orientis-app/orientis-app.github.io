@@ -221,7 +221,7 @@
       cDc: dcOk ? 'H1Z2Z2-K 1×' + R.dc.s + ' mm²' : 'H1Z2Z2-K',
       cAc: acOk ? 'Linea AC: ' + R.ac.sigla + ' mm² · ' + fvKs(cv.lAc) + ' m · caduta ' + fvK(R.ac.dv, 1) + '%' : 'Linea AC: tipo e sezione dei cavi da riscontrare',
       m2: R ? R.m2 : null, icn: R ? 'Icn ≥ ' + R.icc + ' kA' : '', rcd: R && R.rcd ? 'tipo ' + R.rcd : '', t1: R && R.spdAc.t1, qsA: fvK(iscMax * 1.25, 1), qsV: Math.ceil(vocMax / 50) * 50,
-      luogo: luogo || '—', data: String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear(),
+      luogo: luogo || '—', committente: FV.cv.committente || '', progettista: FV.cv.progettista || '', data: String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear(),
       ver: ((document.querySelector('.ver') || {}).textContent || 'beta').split(' · ')[0],
       righe: [
         ['Moduli', tot + ' × ' + m.p + ' Wp · ' + m.marca + ' ' + m.m],
@@ -255,9 +255,10 @@
     if (!d) return '<div class="sCard"><p class="sNota">Per disegnare lo schema servono le stringhe: torna al passo Stringhe.</p></div>';
     return '<div class="sCard fvSc"><div class="sHd"><div><b>Il disegno dello schema</b><span class="pgZ">A3 orizzontale · PDF e DXF</span></div></div>' +
       '<div class="fvScV' + (FV.scBig ? ' big' : '') + '" id="fvScV" role="button" tabindex="0" aria-label="Ingrandisci lo schema">' + FVS.svg(FVS.modello(d)) + '</div>' +
+      '<div class="fvCp"><label>Committente<input type="text" id="fvScCom" maxlength="60" autocomplete="off" value="' + escHtml(FV.cv.committente || '') + '" placeholder="facoltativo"></label><label>Progettista<input type="text" id="fvScPro" maxlength="60" autocomplete="off" value="' + escHtml(FV.cv.progettista || '') + '" placeholder="facoltativo"></label></div>' +
       '<p class="sNota">' + (FV.scBig ? 'Scorri per leggerlo; tocca per rimpicciolire.' : 'Tocca il disegno per ingrandirlo.') + '</p>' +
       '<div class="btRow"><button type="button" class="btP" id="fvScPdf">Scarica PDF</button><button type="button" class="btO" id="fvScDxf">Scarica DXF</button></div>' +
-      '<p class="sNota">Simboli secondo l’uso della CEI EN 60617. Valori dai dati dell’app; quelli senza fonte sono scritti «da riscontrare». Il DXF è in millimetri, con un livello per tipo (DC, AC, terra, quadri, testi, cartiglio). Committente e progettista restano da compilare.</p></div>';
+      '<p class="sNota">Simboli secondo l’uso della CEI EN 60617. Valori dai dati dell’app; quelli senza fonte sono scritti «da riscontrare». Il DXF è in millimetri, con un livello per tipo (DC, AC, terra, quadri, testi, cartiglio). Committente e Progettista li scrivi qui sopra: compaiono nel cartiglio.</p></div>';
   }
   async function fvScScarica(tipo) {
     const d = fvSchemaDati(); if (!d) return;
@@ -277,7 +278,7 @@
   /* ---------- v106: cavi e protezioni (calcolo in js/fv-cavi.js) ----------
      Domande: lunghezze, posa, temperatura, cavi insieme, limiti di caduta; differenziale dalla scheda dell'inverter, parafulmine,
      potenza disponibile (trifase), valori facoltativi del distributore e della scheda. Ogni risultato ha la sua spiegazione. */
-  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, lps: null, rcd: null, oltre33: false, iccMan: 0, cl2: null, idn: 0, m2: null };
+  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, lps: null, rcd: null, oltre33: false, iccMan: 0, cl2: null, idn: 0, m2: null, committente: '', progettista: '' };
   FV.cv = Object.assign({}, FV_CV0);
   const fvKs = (x) => String(x).replace('.', ',');
   function fvCv() {
@@ -792,6 +793,11 @@
   $('fviBody').addEventListener('input', (e) => {
     const kk = FV_CVIN[e.target.id];
     if (kk) { const v = parseFloat(String(e.target.value).replace(',', '.')); FV.cv[kk] = isFinite(v) && v > 0 ? Math.min(kk === 'lDc' || kk === 'lAc' ? 500 : 999, v) : 0; fvCvAggiorna(); return; }
+    if (e.target.id === 'fvScCom' || e.target.id === 'fvScPro') {
+      FV.cv[e.target.id === 'fvScCom' ? 'committente' : 'progettista'] = String(e.target.value).slice(0, 60);
+      const d = fvSchemaDati(), v = $('fvScV'); if (d && v) v.innerHTML = FVS.svg(FVS.modello(d));
+      return;
+    }
     if (e.target.id !== 'fvSupIn') return;
     const v = parseFloat(String(e.target.value).replace(',', '.'));
     FV.supOk = isFinite(v) && v > 0; FV.sup = FV.supOk ? Math.max(1, Math.min(2000, v)) : 0;

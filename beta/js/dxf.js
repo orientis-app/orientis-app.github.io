@@ -298,6 +298,16 @@
       (DX.inc.troppi ? '<p class="dxP av">Il disegno è troppo grande: ne vedi solo una parte.</p>' : '') +
       '<p class="dxP">Il file resta su questo dispositivo. Se chiudi l’app va riaperto; scala e livelli spenti restano ricordati.</p>';
   }
+  // regole per tutti gli impianti (v109): consigli, non obblighi; l'app associa comunque livelli e blocchi a mano
+  const DX_REGOLE =
+    '<p>Queste regole valgono per tutti gli impianti. Sono consigli: se il tuo disegno è fatto in un altro modo, l’app te lo fa associare a mano (livelli, blocchi, scala).</p>' +
+    '<p><b>1. Formato e scala</b></p><ul><li>Salva da AutoCAD come DXF (non DWG).</li><li>Disegna nello spazio modello, in pianta, 1 unità = 1 m (o 1 cm, o 1 mm): la scala la scegli nell’app. Il file deve essere in scala 1:1.</li><li>Tieni il disegno vicino all’origine, se puoi.</li></ul>' +
+    '<p><b>2. Tubi</b></p><ul><li>Linee o polilinee, ARCHI per le curve. Un livello per tipo di rete: acqua fredda, acqua calda, ricircolo, scarico (di solito tratteggiato).</li><li>I tubi vanno disegnati veri, collegati: due tubi si considerano uniti se si toccano a meno di 1 cm.</li><li>Dove un tubo parte o arriva a un apparecchio, deve finire dentro il simbolo o a meno di 5 cm.</li><li>Le quote verticali (colonne, risalite) non si leggono dalla pianta: le scrivi tu nell’app.</li></ul>' +
+    '<p><b>3. Apparecchi, contatore, bollitore, colonna</b></p><ul><li>Un blocco (INSERT) per ogni simbolo, con un nome chiaro (per esempio LAVABO, WC, DOCCIA). Blocchi dentro altri blocchi, riferimenti esterni (xref) e polilinee 3D non si leggono.</li><li>Ogni nome di blocco lo associ una volta agli apparecchi dell’app e l’app lo ricorda.</li></ul>' +
+    '<p><b>4. Fotovoltaico: il tetto</b></p><ul><li>Ogni falda è una polilinea chiusa, su un livello suo (per esempio FV-FALDA-1, FV-FALDA-2): le falde si leggono dai livelli.</li><li>Camini, abbaini e altri ostacoli: polilinee chiuse su un livello a parte (FV-OSTACOLI). Il nord: una freccia su un livello FV-NORD.</li><li>Il disegno in pianta dà le misure orizzontali; l’inclinazione di ogni falda la scrivi tu, oppure l’altezza del colmo e della gronda.</li><li><b>Il caricamento del tetto nell’app non c’è ancora</b>: queste regole sono già pronte per quando lo faremo.</li></ul>' +
+    '<p><b>5. Cosa non si legge</b></p><ul><li>Si leggono LINE, LWPOLYLINE, CIRCLE, ARC, TEXT, MTEXT e blocchi. Tratteggi (HATCH), quote, spline e il resto vengono contati e dichiarati, ma non disegnati.</li></ul>' +
+    '<p><a class="dxLk" href="dati/modello-impianti.dxf" download="modello-impianti.dxf">Scarica il modello DXF di partenza (facoltativo)</a></p>' +
+    '<p class="sNota">Il modello ha i livelli già pronti e alcuni simboli: è solo un aiuto, non è richiesto. Se un valore o una regola non è sicuro, lo scrivo «da riscontrare» nell’app.</p>';
   function dxRender() {
     const on = !!DX.d;
     $('dxf').classList.toggle('on', on);
@@ -308,6 +318,7 @@
       '<div class="dxDrop"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + STU_IC.dxf + '"></path></svg>' +
       '<b>Scegli il tuo disegno</b><span>Serve un file che finisce in .dxf. Al computer puoi anche trascinarlo qui.</span><button type="button" class="btP" data-dx="apri">Scegli il file DXF</button></div>' +
       psCos('dxfcos', 'Cos’è un DXF e come lo ottengo?', '<p>È il formato con cui i programmi CAD si scambiano i disegni. L’app non apre i DWG.</p><p>In AutoCAD: <b>Salva con nome</b>, poi alla voce del tipo di file scegli <b>DXF</b>.</p>') +
+      psCos('dxfreg', 'Come preparare il disegno (consigli, non obblighi)', DX_REGOLE) +
       '<p class="sNota">Il file si legge sul tuo dispositivo e non viene inviato a nessuno.</p>';
   }
   function dxOpen() {
