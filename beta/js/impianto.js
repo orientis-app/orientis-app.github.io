@@ -220,7 +220,7 @@
       batTx: inv.bat ? inv.bat : 'inverter non adatto alla batteria', mt: R && R.ac.In ? R.ac.In : mt,
       cDc: dcOk ? 'H1Z2Z2-K 1×' + R.dc.s + ' mm²' : 'H1Z2Z2-K',
       cAc: acOk ? 'Linea AC: ' + R.ac.sigla + ' mm² · ' + fvKs(cv.lAc) + ' m · caduta ' + fvK(R.ac.dv, 1) + '%' : 'Linea AC: tipo e sezione dei cavi da riscontrare',
-      icn: R ? 'Icn ≥ ' + R.icc + ' kA' : '', rcd: R && R.rcd ? 'tipo ' + R.rcd : '', t1: R && R.spdAc.t1, qsA: fvK(iscMax * 1.25, 1), qsV: Math.ceil(vocMax / 50) * 50,
+      m2: R ? R.m2 : null, icn: R ? 'Icn ≥ ' + R.icc + ' kA' : '', rcd: R && R.rcd ? 'tipo ' + R.rcd : '', t1: R && R.spdAc.t1, qsA: fvK(iscMax * 1.25, 1), qsV: Math.ceil(vocMax / 50) * 50,
       luogo: luogo || '—', data: String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear(),
       ver: ((document.querySelector('.ver') || {}).textContent || 'beta').split(' · ')[0],
       righe: [
@@ -238,14 +238,15 @@
         ['Cavo AC', acOk ? R.ac.sigla + ' mm² · ' + fvKs(cv.lAc) + ' m · caduta ' + fvK(R.ac.dv, 1) + '%' : 'da calcolare (passo Cavi)'],
         ['Protezioni AC', R ? 'magnetotermico ' + (R.ac.In || '—') + ' A, Icn ≥ ' + R.icc + ' kA · differenziale ' + (R.rcd ? 'tipo ' + R.rcd : 'da scegliere') : '—'],
         ['Scaricatori', R ? 'DC tipo 2 ≥ ' + Math.ceil(R.spdDc.u) + ' V · AC tipo 2 Uc ≥ 253 V' + (R.spdAc.t1 ? ' + tipo 1 all’origine' : '') : '—'],
+        ['Terra e misura', R ? (R.terra.cl2 === 'si' ? 'cornici in classe II non a terra' : R.terra.cl2 === 'no' ? 'cornici e strutture a terra' : 'classe dei moduli da riscontrare') + (R.terra.reMax ? ' · Re ≤ ' + fmtInt(R.terra.reMax) + ' Ω' : '') + ' · M2 ' + (R.m2 === 'si' ? 'sì, del distributore' : R.m2 === 'no' ? 'non richiesto' : 'da riscontrare') : '—'],
         ['Accumulo', FV.bat ? (inv.bat ? 'sì · ' + inv.bat : 'sì · inverter non adatto') : 'no'],
         ['Produzione', okPv ? fmtInt(P.ey) + ' kWh/anno (PVGIS, perdite 14%)' + (P.ideal ? ' · voto ' + String(Math.round(Math.min(1, P.ey / P.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10' : '') : 'non calcolata']
       ],
       note: [
         'Moduli e inverter sono esempi dalle schede dei produttori (raccolta del 9/12/2026): prima del progetto controllare le schede aggiornate dei componenti scelti.',
         (dcOk && acOk ? 'Cavi calcolati dall’app su portata (1,25 × Isc lato DC; Ib ≤ In ≤ Iz lato AC) e caduta di tensione (limiti ' + cv.dvDc + '% DC e ' + cv.dvAc + '% AC), con portate da schede dei produttori (EN 50618; IEC 60364-5-52): da riscontrare con la CEI-UNEL 35024/1. ' : 'Da riscontrare in progetto: tipo e sezione dei cavi (passo Cavi non completato). ') +
-          'Da riscontrare: curva degli interruttori e tenuta dei cavi al cortocircuito (I²t ≤ K²S²); Id del differenziale; impianto di terra ed equipotenzialità (CEI 64-8 sez. 712, CEI 82-25, CEI 81-10, non lette).',
-        'Connessione secondo CEI 0-21: dispositivo generale (7.4.4) dell’utente; protezione di interfaccia integrata nell’inverter fino a 11,08 kW (8.2.2). Contatori a cura del distributore; quando serve M2: da riscontrare (regole ARERA).'
+          'Da riscontrare: curva degli interruttori e tenuta dei cavi al cortocircuito (I²t ≤ K²S²); Id del differenziale; terra ed equipotenzialità secondo CEI 64-8 sez. 712 e CEI 82-25 in vigore; protezione dai fulmini (CEI 81-10, non letta).',
+        'Connessione secondo CEI 0-21: dispositivo generale (7.4.4) dell’utente; protezione di interfaccia integrata nell’inverter fino a 11,08 kW (8.2.2). Contatori a cura del distributore; M2 solo se una regola chiede di misurare la produzione (ARERA 595/2014, poi TIME: da riscontrare).'
       ]
     };
   }
@@ -276,7 +277,7 @@
   /* ---------- v106: cavi e protezioni (calcolo in js/fv-cavi.js) ----------
      Domande: lunghezze, posa, temperatura, cavi insieme, limiti di caduta; differenziale dalla scheda dell'inverter, parafulmine,
      potenza disponibile (trifase), valori facoltativi del distributore e della scheda. Ogni risultato ha la sua spiegazione. */
-  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, lps: null, rcd: null, oltre33: false, iccMan: 0 };
+  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, lps: null, rcd: null, oltre33: false, iccMan: 0, cl2: null, idn: 0, m2: null };
   FV.cv = Object.assign({}, FV_CV0);
   const fvKs = (x) => String(x).replace('.', ',');
   function fvCv() {
@@ -286,7 +287,7 @@
     return FVC.calcola({ m: m, ins: ins, fasi: inv.fasi, pac: tg.pac, cv: FV.cv });
   }
   const fvCvOkCavi = () => FV.cv.lDc > 0 && FV.cv.lAc > 0 && (FV.cv.posaAc !== 'man' || FV.cv.izMan > 0);
-  const fvCvOkProt = () => !!FV.cv.rcd && !!FV.cv.lps;
+  const fvCvOkProt = () => !!FV.cv.rcd && !!FV.cv.lps && !!FV.cv.cl2 && !!FV.cv.m2;
   const fvTgS = (c, t) => '<span class="tg ' + c + '">' + t + '</span>';
   // una riga del risultato: titolo, valore, semaforo e, sotto, «Come l'ho calcolato»
   function fvCvRow(k, tit, val, tag, come) {
@@ -340,11 +341,15 @@
     // fusibili di stringa
     R.fus.forEach((f) => {
       rows.push(fvCvRow('fu' + f.k, 'Fusibili di stringa, ingresso ' + (f.k + 1), f.serve ? 'servono: gPV da ' + fvK(f.inMin, 1) + ' a ' + fvK(f.inMax, 1) + ' A' : 'non servono', f.serve ? fvTgS('media', 'Da riscontrare') : fvTgS('info', 'Fatto'),
-        '<p>Sull’ingresso ci sono ' + f.s + (f.s === 1 ? ' stringa' : ' stringhe in parallelo') + '. ' + (f.s < 3 ? 'Con meno di 3 stringhe in parallelo non ci sono correnti di ritorno pericolose: non servono.' :
-          f.s === 3 ? 'Con 3 stringhe servono se la portata del cavo è sotto (3 − 1) × 1,25 × Isc = ' + fvK(f.lim, 1) + ' A. Portata calcolata: ' + fvK(d.izc || 0, 1) + ' A, quindi ' + (f.serve ? 'servono.' : 'non servono.') :
-            'Con più di 3 stringhe in parallelo servono.') + '</p>' +
-        (f.serve ? '<p>Taglia: 1,25 × Isc ≤ In ≤ 2 × Isc, cioè tra ' + fvK(f.inMin, 1) + ' e ' + fvK(f.inMax, 1) + ' A, e non sopra il fusibile massimo scritto sulla scheda del modulo.</p>' : '') +
-        '<p class="cvF">Fonte: quaderno tecnico ABB n. 10, par. 6.1.1, 6.1.2 e 6.3.</p>'));
+        '<p><b>Perché può servire.</b> Se in una stringa si guasta un modulo (per esempio un cortocircuito), la sua tensione cala. Le altre stringhe collegate in parallelo sullo stesso ingresso allora spingono corrente al contrario dentro la stringa guasta: è la corrente di ritorno. Nel caso peggiore vale (stringhe − 1) × 1,25 × Isc. Il fusibile la interrompe prima che scaldi troppo il cavo o il modulo.</p>' +
+        '<p><b>Il tuo ingresso.</b> ' + f.s + (f.s === 1 ? ' stringa' : ' stringhe in parallelo') + ': corrente di ritorno massima ' + (f.s === 1 ? '<b>0 A</b>. Non c’è un’altra stringa che possa spingere corrente al contrario: non servono.' :
+          '(' + f.s + ' − 1) × 1,25 × ' + fvK(m.isc, 2) + ' = <b>' + fvK(f.iRit, 1) + ' A</b>. ' +
+          (f.s === 2 ? 'È la corrente di una sola stringa: il cavo è già scelto per reggerla (portata ' + fvK(d.izc || 0, 1) + ' A) e i moduli in genere reggono da 2,5 a 3 volte Isc, cioè almeno ' + fvK(f.modMin, 1) + ' A. Non servono.' :
+            f.s === 3 ? 'Con 3 stringhe servono se il cavo non la regge: portata ' + fvK(d.izc || 0, 1) + ' A, quindi ' + (f.serve ? 'servono.' : 'non servono.') :
+              'Supera quello che i moduli reggono in genere (2,5–3 volte Isc, da ' + fvK(f.modMin, 1) + ' A): servono, uno per stringa.')) + '</p>' +
+        (f.serve ? '<p><b>Taglia.</b> 1,25 × Isc ≤ In ≤ 2 × Isc, cioè tra ' + fvK(f.inMin, 1) + ' e ' + fvK(f.inMax, 1) + ' A, di tipo gPV (per il fotovoltaico) e non sopra il fusibile massimo scritto sulla scheda del modulo.</p>' : '') +
+        '<p><b>Da riscontrare:</b> corrente inversa e fusibile massimo del modulo, sulla sua scheda (alla voce «Maximum series fuse rating»).</p>' +
+        '<p class="cvF">Fonti: quaderno tecnico ABB n. 10, par. 6.1.1, 6.1.2 e 6.3 (ed. spagnola) e 4.1.2 (ed. italiana: moduli da 2,5 a 3 Isc).</p>'));
     });
     // cavo AC
     const izTab = a.jP >= 0 && cv.posaAc !== 'man' ? FVC.AC.iz[cv.posaAc === 'aria' ? 'aria' : 'tubo'][a.nc][a.jP] : 0;
@@ -361,7 +366,7 @@
       (a.lOk && a.jP >= 0 ? '<p><b>3. Caduta di tensione.</b> ΔV% = ' + (a.nc === 2 ? '2' : '√3') + ' × L × Ib × R / ' + a.U + ' V × 100, con L = ' + fvKs(cv.lAc) + ' m e R a ' + FVC.T_R + ' °C; cosφ = 1 e reattanza trascurata.' +
         (a.s && a.s !== a.sP ? ' Con ' + fvKs(a.sP) + ' mm² sarebbe ' + fvK(a.dvP, 2) + '%: salgo a ' + fvKs(a.s) + ' mm².' : '') + (a.j >= 0 ? ' Con ' + fvKs(a.s) + ' mm² (R = ' + fvK(a.r, 2) + ' Ω/km): <b>' + fvK(a.dv, 2) + '%</b>, limite ' + cv.dvAc + '%.' : '') + '</p>' : '<p><b>3. Caduta di tensione.</b> Scrivi la lunghezza del cavo per calcolarla.</p>') +
       '<p>' + (a.nc === 2 ? '3G vuol dire fase, neutro e giallo-verde' : '5G vuol dire tre fasi, neutro e giallo-verde') + ', tutti della stessa sezione.</p>' +
-      '<p class="cvF">Fonti: Ib ≤ In ≤ Iz e If ≤ 1,45 × Iz: CEI 64-8, art. 433.2 (riportato da una dispensa dell’Università di Messina). Portate: scheda Prysmian FG16OR16, uguali alla IEC 60364-5-52 (metodi E e B2); fattori di temperatura e di gruppo: IEC 60364-5-52. In Italia il riferimento è la CEI-UNEL 35024/1, non letta: da riscontrare.</p>'));
+      '<p class="cvF">Fonti: Ib ≤ In ≤ Iz e If ≤ 1,45 × Iz: CEI 64-8, art. 433.2 (riportato da una dispensa dell’Università di Messina). Portate: in Italia la CEI 64-8 (art. 523.1.2) rimanda alle tabelle CEI-UNEL 35024/1. Uso i valori a 30 °C delle schede dei produttori per il FG16OR16 (Prysmian e Special Cavi, uguali alla IEC 60364-5-52, metodi E e B2), con gli stessi fattori di temperatura e di gruppo. La tabella CEI-UNEL non l’ho letta: da riscontrare. Se la posa cambia lungo il percorso, vale il tratto peggiore (art. 523.7). Articoli 523 dal progetto CEI 64-8 Parte 5 del 2023.</p>'));
     return '<div class="sCard cvRis">' + rows.join('') + '</div>';
   }
   // domande sulle protezioni
@@ -372,6 +377,12 @@
       opt('data-cvrcd', [['A', 'Basta un tipo A', 'l’inverter non immette correnti di guasto continue'], ['B', 'Chiede il tipo B, o non lo dice', 'scelta prudente']], cv.rcd) +
       '<p class="cvQ">L’edificio ha un impianto parafulmine?</p>' +
       opt('data-cvlps', [['si', 'Sì', 'serve anche uno scaricatore di tipo 1 all’arrivo della linea'], ['no', 'No', ''], ['ns', 'Non so', 'lo segno da riscontrare']], cv.lps) +
+      '<p class="cvQ">Che classe di isolamento hanno i moduli?</p>' +
+      opt('data-cvcl2', [['si', 'Classe II', 'doppio isolamento: sulla scheda «Class II»'], ['no', 'Classe I', 'solo isolamento principale'], ['ns', 'Non so', 'lo segno da riscontrare']], cv.cl2) +
+      '<p class="cvQ">Serve misurare l’energia prodotta?</p>' +
+      opt('data-cvm2', [['si', 'Sì', 'c’è un incentivo o una regola che lo chiede'], ['no', 'No', 'basta il contatore di scambio'], ['ns', 'Non so', 'lo segno da riscontrare']], cv.m2) +
+      '<p class="cvQ">Sensibilità del differenziale, se la sai</p><div class="sCard"><div class="fvChips">' + [[0.03, '30 mA'], [0.1, '100 mA'], [0.3, '300 mA']].map((x) => fvChip('data-cvidn', x[0], cv.idn, x[1])).join('') + '</div>' +
+      '<p class="sNota">La indica la scheda dell’inverter. Mi serve per la resistenza di terra massima.</p></div>' +
       (inv.fasi === 3 ? '<p class="cvQ">La potenza disponibile del contratto supera 33 kW?</p><div class="sCard"><div class="fvChips">' + fvChip('data-cv33', '0', cv.oltre33 ? '1' : '0', 'No') + fvChip('data-cv33', '1', cv.oltre33 ? '1' : '0', 'Sì') + '</div></div>' : '') +
       '<details class="psCos" data-k="cvman"><summary>Ho valori del distributore o della scheda</summary><div>' +
       fvCvIn('fvIcc', cv.iccMan, '—', 'Corrente di cortocircuito dichiarata dal distributore', 'kA') +
@@ -398,6 +409,26 @@
     rows.push(fvCvRow('sa', 'Scaricatore AC (SPD)', 'tipo 2 · Uc ≥ 253 V · In ≥ 5 kA' + (R.spdAc.t1 ? ' + tipo 1 all’arrivo della linea' : ''), cv.lps === 'ns' ? fvTgS('media', 'Da riscontrare') : cv.lps ? fvTgS('info', 'Fatto') : fvTgS('verifica', 'Da fare'),
       '<p>Tensione: oltre 1,1 × 230 V = 253 V. ' + (cv.lps === 'si' ? 'Con il parafulmine serve anche uno scaricatore di tipo 1 al punto di fornitura.' : cv.lps === 'no' ? 'Senza parafulmine basta il tipo 2.' : 'Se c’è un parafulmine serve anche un tipo 1 al punto di fornitura.') + '</p>' +
       '<p class="cvF">Fonte: quaderno tecnico ABB n. 10, par. 6.4.2.2.</p>'));
+    // v107: terra e collegamenti
+    const T = R.terra, pe = R.pe;
+    rows.push(fvCvRow('te', 'Impianto di terra e collegamenti', T.cl2 === 'si' ? 'cornici dei moduli non a terra' + (T.reMax ? ' · Re ≤ ' + fmtInt(T.reMax) + ' Ω' : '') : T.cl2 === 'no' ? 'cornici e strutture a terra' + (T.reMax ? ' · Re ≤ ' + fmtInt(T.reMax) + ' Ω' : '') : T.cl2 === 'ns' ? 'leggi la classe sulla scheda del modulo' : 'rispondi alla domanda',
+      T.cl2 ? fvTgS('media', 'Da riscontrare') : fvTgS('verifica', 'Da fare'),
+      '<p><b>Lato DC.</b> Il generatore resta isolato da terra: nessun polo dei moduli va collegato a terra. Con un inverter senza trasformatore non si può fare altrimenti.</p>' +
+      '<p><b>Cornici e strutture.</b> ' + (T.cl2 === 'si' ? 'Con moduli in classe II (doppio isolamento) le cornici non sono masse: per la sicurezza non si collegano a terra. Si collegano però se il manuale dell’inverter lo chiede per il controllo dell’isolamento verso terra.' :
+        T.cl2 === 'no' ? 'Con moduli in classe I le cornici e le strutture metalliche sono masse: vanno collegate all’impianto di terra con il conduttore di protezione.' :
+          'Con moduli in classe II (doppio isolamento) non si mettono a terra; con moduli in classe I sì, perché sono masse. La classe è scritta sulla scheda del modulo.') + '</p>' +
+      '<p><b>Lato AC.</b> Le masse sono protette dal differenziale se la resistenza di terra rispetta Re ≤ 50 V / Idn' + (T.idn ? ': 50 / ' + fvKs(T.idn) + ' A = <b>' + fmtInt(T.reMax) + ' Ω</b>.' : '. Scegli la sensibilità del differenziale per avere il valore.') + ' Di solito l’edificio ha già il suo impianto di terra: l’inverter e il quadro si collegano a quello.</p>' +
+      '<p><b>Conduttori.</b> Nel cavo AC il giallo-verde ha la stessa sezione delle fasi' + (pe.s ? ' (' + fvKs(pe.s) + ' mm²)' : '') + '. Un conduttore di protezione separato non scende sotto 2,5 mm² se è protetto meccanicamente, 4 mm² se non lo è. Il collegamento equipotenziale principale è almeno 6 mm².</p>' +
+      (cv.lps === 'si' ? '<p><b>Parafulmine.</b> Le strutture dei moduli si collegano alla barra equipotenziale vicino all’inverter, con un conduttore che corre il più vicino possibile al cavo DC. Distanze e resto si decidono con la CEI 81-10, non letta.</p>' : '') +
+      '<p class="cvF">Fonti: Guida CEI 82-25 (ed. 2011): moduli in classe II senza cornici a terra, generatore come sistema IT. Quaderno tecnico ABB n. 10 (ed. italiana): cap. 5, nota 3 e par. 5.2.2 (Re ≤ 50 / Idn); par. 4.4.1 (parafulmine). Sezioni minime: CEI 64-8, art. 543.1.3 e 547.1.1 (progetto Parte 5 del 2023). Da riscontrare con la CEI 64-8 sez. 712 e la CEI 82-25 in vigore.</p>'));
+    // v107: contatore dell'energia prodotta
+    rows.push(fvCvRow('m2', 'Contatore dell’energia prodotta (M2)', R.m2 === 'si' ? 'serve: lo installa il distributore' : R.m2 === 'no' ? 'non serve un contatore in più' : R.m2 === 'ns' ? 'da chiedere al distributore' : 'rispondi alla domanda',
+      R.m2 === 'si' || R.m2 === 'no' ? fvTgS('info', 'Fatto') : R.m2 === 'ns' ? fvTgS('media', 'Da riscontrare') : fvTgS('verifica', 'Da fare'),
+      '<p><b>Quando.</b> Il contatore M2 misura l’energia che esce dall’inverter. Si mette solo quando una norma o una regola chiede di misurarla, per esempio quella di un incentivo: non lo decide il calcolo elettrico.' + (R.m2 === 'no' ? ' Senza questa richiesta basta il contatore di scambio M1.' : '') + '</p>' +
+      '<p><b>Chi lo mette.</b> In bassa tensione lo installa e lo mantiene il distributore (tranne gli impianti oltre 20 kW entrati in esercizio prima del 27 agosto 2012).</p>' +
+      '<p><b>Dove.</b> Il più vicino possibile all’inverter, dentro la proprietà o al suo confine, in un punto dove il distributore lavora in sicurezza e senza mezzi speciali. Prevedi lo spazio accanto all’inverter o nel quadro.</p>' +
+      '<p>Se tutta l’energia prodotta va in rete (nessun consumo in casa), il contatore di scambio misura anche la produzione.</p>' +
+      '<p class="cvF">Fonte: ARERA, delibera 595/2014, Allegato A, art. 2.1, 3.1, 4.1 e 6.2. Le regole sono state poi riunite nel Testo integrato misura (TIME): da riscontrare la versione in vigore.</p>'));
     return '<div class="sCard cvRis">' + rows.join('') + '</div>';
   }
   // esito per «I passi»
@@ -462,7 +493,7 @@
     if (st === 'sup') return [FV.supOk && FV.sup > 0, 'Scrivi quanti metri quadri di tetto hai per i moduli.'];
     if (st === 'str') return [fvTot() > 0, 'Serve almeno una stringa: tocca «Proponi» o metti tu i moduli.'];
     if (st === 'cavi') return [fvCvOkCavi(), FV.cv.posaAc === 'man' && !(FV.cv.izMan > 0) && FV.cv.lDc > 0 && FV.cv.lAc > 0 ? 'Scrivi la portata del cavo AC.' : 'Scrivi le due lunghezze dei cavi, in metri.'];
-    if (st === 'prot') return [fvCvOkProt(), 'Rispondi sul differenziale e sul parafulmine.'];
+    if (st === 'prot') return [fvCvOkProt(), 'Rispondi alle quattro domande: differenziale, parafulmine, classe dei moduli e contatore.'];
     return [true, ''];
   }
   // controlli raggruppati per ingresso: quelli superati stanno in un riquadro che si apre
@@ -552,7 +583,7 @@
         psCos('cvsez', 'Perché due verifiche?', 'Il cavo deve reggere la corrente senza scaldarsi troppo (portata) e non deve far perdere troppa tensione lungo la strada (caduta). Si prende la sezione che soddisfa tutte e due.');
     } else if (st === 'prot') {
       const R = fvCv();
-      h += psQ('Che protezioni servono?', 'Tre domande sulle schede e sull’edificio; il resto lo calcolo io.') + fvCvDomProt(true) +
+      h += psQ('Che protezioni servono?', 'Quattro domande sulle schede e sull’edificio, più una facoltativa; il resto lo calcolo io.') + fvCvDomProt(true) +
         '<p class="psSub">Risultato</p><div id="fvCvRp">' + (R ? fvCvRisProt(R) : '') + '</div>';
     } else if (st === 'schema') {
       const L = D.ALL.filter((x) => FV.bat || x.id !== 'bat'), sel = L.some((x) => x.id === FV.sel) ? FV.sel : 'mod';
@@ -705,6 +736,9 @@
     if (d.cvva) { FV.cv.dvAc = +d.cvva; fviRender(); return; }
     if (d.cvrcd) { FV.cv.rcd = d.cvrcd; fviRender(); return; }
     if (d.cvlps) { FV.cv.lps = d.cvlps; fviRender(); return; }
+    if (d.cvcl2) { FV.cv.cl2 = d.cvcl2; fviRender(); return; }
+    if (d.cvm2) { FV.cv.m2 = d.cvm2; fviRender(); return; }
+    if (d.cvidn) { FV.cv.idn = FV.cv.idn === +d.cvidn ? 0 : +d.cvidn; fviRender(); return; }
     if (d.cv33) { FV.cv.oltre33 = d.cv33 === '1'; fviRender(); return; }
     if (d.fn === 'cvgr') { const nS = fvCv() ? fvCv().dc.nStr : 1, g = FV.cv.grDc > 0 ? FV.cv.grDc : nS; FV.cv.grDc = Math.max(1, Math.min(9, g + +d.d)); fviRender(); return; }
     if (d.fn === 'cvga') { FV.cv.grAc = Math.max(1, Math.min(9, FV.cv.grAc + +d.d)); fviRender(); return; }

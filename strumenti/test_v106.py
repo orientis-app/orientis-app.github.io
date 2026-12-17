@@ -14,7 +14,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok('v106' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v106', 'v107')), 'etichetta della versione (dalla v107 servono anche classe dei moduli e contatore)')
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('fvi')"); g.wait_for_timeout(300)
     # caso base: Huawei L1 6 kW monofase, JA 440, due ingressi da 8
@@ -37,7 +37,9 @@ with sync_playwright() as p:
     g.locator('#fvLac').fill('16'); g.locator('.psN').tap(); g.wait_for_timeout(250)
     ok(g.evaluate("FV.gs") == 'prot', 'Avanti porta al passo Protezioni')
     ok(g.locator('.psN').is_disabled(), 'Protezioni: Avanti spento senza risposte')
-    g.locator('[data-cvrcd="B"]').tap(); g.wait_for_timeout(100); g.locator('[data-cvlps="no"]').tap(); g.wait_for_timeout(150)
+    g.locator('[data-cvrcd="B"]').tap(); g.wait_for_timeout(100); g.locator('[data-cvlps="no"]').tap(); g.wait_for_timeout(100)
+    if g.locator('[data-cvcl2]').count(): g.locator('[data-cvcl2="si"]').tap(); g.locator('[data-cvm2="no"]').tap()
+    g.wait_for_timeout(150)
     ok(not g.locator('.psN').is_disabled(), 'Protezioni: Avanti acceso dopo le risposte')
     tp = g.locator('#fvCvRp').inner_text()
     ok('32 A · potere di interruzione ≥ 6 kA' in tp, 'magnetotermico 32 A, Icn ≥ 6 kA (CEI 0-21 monofase)', tp[:500])
@@ -73,7 +75,7 @@ with sync_playwright() as p:
     ok(g.evaluate("fvCv().dc.kG") == 1, 'una stringa da sola: fattore di gruppo 1')
     # modo esperto e salvataggio della scelta
     g.emulate_media(color_scheme='dark'); g.evaluate("psSetEsp(true); fviRender()"); g.wait_for_timeout(250)
-    ok(g.locator('#fs-k').count() == 1 and g.locator('#fvCvRc .cvR').count() >= 3 and g.locator('#fvCvRp .cvR').count() == 5, 'modo esperto: sezione 6 con cavi e protezioni')
+    ok(g.locator('#fs-k').count() == 1 and g.locator('#fvCvRc .cvR').count() >= 3 and g.locator('#fvCvRp .cvR').count() in (5, 7), 'modo esperto: sezione 6 con cavi e protezioni')
     ok(g.locator('[data-fs="k"]').count() == 1, 'modo esperto: pastiglia «Cavi» nei passi in alto')
     g.locator('#fvLdc').fill('5'); g.wait_for_timeout(150)
     ok(g.evaluate("FV.cv.lDc") == 5, 'modo esperto: la lunghezza si aggiorna scrivendo')

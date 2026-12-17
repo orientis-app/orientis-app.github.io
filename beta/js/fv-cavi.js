@@ -20,7 +20,23 @@
      1,91 · 1,21 Ω/km). In Italia il riferimento delle portate è la CEI-UNEL 35024/1 (a pagamento, non letta): da riscontrare.
    Scelte dell'app (da riscontrare, nessuna norma letta le fissa): sezione DC minima 4 mm² (quella dei cavi dei moduli);
    resistenza dei cavi calcolata a 90 °C (temperatura massima di esercizio dei due cavi) con coefficiente del rame 0,00393/°C;
-   cosφ = 1 e reattanza trascurata nella caduta AC; fattore di raggruppamento applicato a tutte le pose. */
+   cosφ = 1 e reattanza trascurata nella caduta AC; fattore di raggruppamento applicato a tutte le pose.
+   v107 (fonti lette il 17/12/2026):
+   - CEI 64-8 Parte 5, progetto in inchiesta pubblica C.1327:2023-10 (sito CEI): 523.1.2 le portate sono conformi se non superano
+     quelle delle tabelle CEI-UNEL 35024/1, 35024/2 e 35026; 523.7 con posa che cambia vale il tratto più severo; 543.1.3 conduttore
+     di protezione non in un cavo: minimo 2,5 mm² con protezione meccanica, 4 mm² senza; 547.1.1 equipotenziale principale 6 mm².
+     Tabella 54F (sezione del PE rispetto alla fase) non letta. Valori del CEI 64-8 vigente: da riscontrare.
+   - Portate FG16OR16 a 30 °C in aria e in tubo in aria: uguali nelle schede Prysmian e nella tabella di Special Cavi (con gli stessi
+     fattori di temperatura per EPR e di raggruppamento). La tabella CEI-UNEL 35024/1 non è stata letta: da riscontrare.
+   - Guida CEI 82-25 (ed. 2011, copia dell'Università di Bologna): moduli in classe II, cornici metalliche non a terra (CEI 64-8);
+     generatore gestito come sistema IT, nessun polo a terra.
+   - ABB, Quaderno n. 10, ed. italiana: 4.1.2 i moduli reggono in genere una corrente inversa di 2,5–3 Isc; cap. 5 nota 3: per far
+     funzionare il controllo d'isolamento dell'inverter si collegano a terra cornici e strutture anche se di classe II; 5.2.2 masse
+     lato AC in sistema TT: Re ≤ 50 / Idn.
+   - ARERA, delibera 595/2014, Allegato A: 2.1 la misura dell'energia prodotta si fa quando una norma o una regola la richiede;
+     3.1 se coincide con l'energia immessa si usa il contatore di scambio; 4.1 in bassa tensione installa e mantiene il contatore il
+     gestore di rete (tranne impianti oltre 20 kW entrati in esercizio prima del 27/8/2012); 6.2 il più vicino possibile all'inverter,
+     accessibile in sicurezza. Regole poi riunite nel TIME: versione in vigore da riscontrare. */
 'use strict';
 
 const FVC = (function () {
@@ -87,6 +103,12 @@ const FVC = (function () {
     R.icc = cv.iccMan > 0 ? cv.iccMan : p.fasi === 1 ? 6 : cv.oltre33 ? 15 : 10;
     R.rcd = cv.rcd === 'A' ? 'A' : cv.rcd === 'B' ? 'B' : null;
     R.spdAc = { u: 1.1 * 230, t1: cv.lps === 'si' };
+    // v107: terra, conduttore di protezione, misura dell'energia prodotta
+    R.terra = { cl2: cv.cl2 || null, idn: cv.idn > 0 ? cv.idn : null, reMax: cv.idn > 0 ? 50 / cv.idn : null };
+    R.pe = { s: R.ac.s || R.ac.sP || null, sep: [2.5, 4], eqp: 6 };
+    R.m2 = cv.m2 || null;
+    // fusibili: corrente di ritorno nel caso peggiore (tutte le altre stringhe dell'ingresso verso quella guasta)
+    R.fus.forEach((f) => { f.iRit = (f.s - 1) * 1.25 * m.isc; f.modMin = 2.5 * m.isc; });
     return R;
   }
   return { calcola: calcola, DC: DC, AC: AC, KG: KG, TAGLIE: TAGLIE, ALFA: ALFA, T_R: T_R, rCaldo: rCaldo };

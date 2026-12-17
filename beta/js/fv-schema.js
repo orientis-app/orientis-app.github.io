@@ -164,12 +164,12 @@ const FVS = (function () {
     t(270, yc - 12, 'Q2 differenziale', { s: 2.1, a: 'c' });
     if (d.rcd) { t(273, yc + 14.5, d.rcd + ' · Id secondo il', { s: 1.9, a: 'c' }); } else t(273, yc + 14.5, 'tipo e Id secondo il', { s: 1.9, a: 'c' }); t(273, yc + 17.3, 'costruttore dell’inverter', { s: 1.9, a: 'c' });
     g.l(274, yc, 310.5, yc, { ly: AC });
-    spd(g, 288, yc, AC, PE); t(291, yc + 5, d.t1 ? 'SPD tipo 2 AC (+ tipo 1 all’origine)' : 'SPD tipo 2 AC', { s: 1.9 });
+    spd(g, 288, yc, AC, PE); t(291, yc + 5, 'SPD tipo 2 AC', { s: 1.9 }); if (d.t1) { t(291, yc + 7.8, '+ tipo 1', { s: 1.9 }); t(291, yc + 10.6, 'all’origine', { s: 1.9 }); }
     t(270, yc + 23.5, d.cAc || 'Linea AC: tipo e sezione dei cavi da riscontrare', { s: 1.9, a: 'c' });
 
     // misura e connessione
     contatore(g, 316, yc, AC); t(316, yc - 7.5, 'M2', { s: 2.3, a: 'c', b: 1 });
-    t(316, yc + 9, 'contatore', { s: 1.9, a: 'c' }); t(316, yc + 11.8, 'di produzione', { s: 1.9, a: 'c' });
+    t(316, yc + 9, 'contatore', { s: 1.9, a: 'c' }); t(316, yc + 11.8, 'di produzione', { s: 1.9, a: 'c' }); if (d.m2 !== 'si') t(316, yc + 14.6, d.m2 === 'no' ? '(non richiesto)' : '(se richiesto)', { s: 1.8, a: 'c' });
     g.l(321.5, yc, 346, yc, { ly: AC });
     g.c(334, yc, 0.6, { ly: AC, f: 1 }); g.l(334, yc, 334, yc + 22, { ly: AC });
     g.r(323, yc + 22, 22, 10, { ly: AC }); t(334, yc + 26.3, 'Utenze', { s: 2.2, a: 'c', b: 1 }); t(334, yc + 29.6, 'quadro generale', { s: 1.8, a: 'c' });
@@ -247,7 +247,7 @@ const FVS = (function () {
 
   /* ---------- PDF (A3 orizzontale, Helvetica, WinAnsi) ---------- */
   const CP = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '−': 0x2d };
-  function cp1252(s) { let o = ''; for (const ch of String(s).replace(/≥/g, '>=').replace(/≤/g, '<=')) { const c = ch.charCodeAt(0); o += String.fromCharCode(CP[ch] !== undefined ? CP[ch] : c < 256 ? c : 63); } return o; }
+  function cp1252(s) { let o = ''; for (const ch of String(s).replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/ ?Ω/g, ' ohm')) { const c = ch.charCodeAt(0); o += String.fromCharCode(CP[ch] !== undefined ? CP[ch] : c < 256 ? c : 63); } return o; }
   function pdf(el, titolo) {
     const k = 72 / 25.4, f = (x) => (Math.round(x * 1000) / 1000).toString(), Y = (y) => H - y;
     let c = '1 J 1 j ' + f(k) + ' 0 0 ' + f(k) + ' 0 0 cm\n';

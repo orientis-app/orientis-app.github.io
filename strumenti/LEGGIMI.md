@@ -50,3 +50,4 @@
 - `test_v100.py`: prova «I passi» (stati, salto, semafori) nelle sezioni guidate.
 - `test_v105.py <cartella>`: schema unifilare del Fotovoltaico (v105): anteprima, PDF e DXF in tre casi (base, con batteria, quattro stringhe), testi fuori dal foglio o sovrapposti, tasto Scarica. Il DXF si controlla anche con ezdxf (audit).
 - `test_v106.py <cartella>`: cavi e protezioni del Fotovoltaico (v106): passi Cavi e Protezioni, Avanti acceso scrivendo, sezioni DC e AC con i numeri, fusibili, Icn della CEI 0-21, scaricatori, schema e PDF aggiornati, caso trifase, modo esperto, salvataggio.
+- `test_v107.py <cartella>`: Fotovoltaico v107 (terra e collegamenti, contatore M2, perché dei fusibili, fonti CEI 64-8 523 e CEI-UNEL), schema con riga «Terra e misura», PDF con «ohm». Dalla v107 il passo Protezioni chiede anche classe dei moduli e contatore: test_v106 è stato adattato.
