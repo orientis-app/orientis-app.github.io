@@ -1,0 +1,103 @@
+"""Prova la v113: il tetto del Fotovoltaico dal DXF (tappa 1). Uso: python3 strumenti/test_v113.py <cartella> (dal repository).
+Crea da sé tre DXF di prova con strumenti/make_tetti_prova.py (padiglione in cm con nord e camino, falda sola in m, capanna in mm)."""
+import functools, http.server, os, subprocess, sys, threading
+from playwright.sync_api import sync_playwright
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '/tmp/v113'); os.makedirs(OUT, exist_ok=True)
+subprocess.run([sys.executable, 'strumenti/make_tetti_prova.py', OUT], check=True)
+open(OUT + '/finto.dwg', 'wb').write(b'AC1032' + b'\0' * 64)
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=os.getcwd())); threading.Thread(target=srv.serve_forever, daemon=True).start()
+ko = []
+def ok(c, m, x=''):
+    print(('OK   ' if c else 'NO   ') + m, '' if c else x)
+    if not c: ko.append(m)
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2); g = c.new_page()
+    errs = []; g.on('pageerror', lambda e: errs.append(str(e) + ' @ ' + (e.stack or '')[:300]))
+    g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
+    g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
+    ok('v113' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
+    g.evaluate("navGo('fvi'); FV.gs='incl'; FV.ang=30; fviRender()"); g.wait_for_timeout(300)
+    t = g.locator('#fviBody').inner_text()
+    ok('Hai il tetto disegnato in DXF?' in t, 'passo dell’inclinazione: riquadro per caricare il DXF')
+    # DWG: messaggio chiaro
+    g.set_input_files('#fvTFile', OUT + '/finto.dwg'); g.wait_for_timeout(500)
+    ok('salvalo come DXF' in g.locator('#fviBody').inner_text(), 'un DWG viene spiegato')
+    # padiglione
+    g.set_input_files('#fvTFile', OUT + '/padiglione.dxf'); g.wait_for_timeout(800)
+    t = g.locator('#fviBody').inner_text()
+    ok(g.locator('.ttRow').count() == 4, 'quattro falde lette dai livelli FV-FALDA-n', t[:500])
+    ok('centimetri' in t and g.evaluate("FV.tetto.m") == 0.01 and g.evaluate("FV.tetto.mDa") == 'file', 'unità dal file: centimetri')
+    ok('Il nord viene dalla freccia' in t, 'nord dalla freccia del livello FV-NORD')
+    ok(g.evaluate("[FV.ang, FV.asp, FV.sup]") == [30, 30, 36.5], 'falda 1: 30°, azimut +30° (sud-ovest), 36,5 m² (camino tolto)', g.evaluate("[FV.ang, FV.asp, FV.sup]"))
+    ok('Ostacoli dentro la falda (1)' in t and '37,0' in t and '32,0' in t, 'area in pianta 32, vera 36,9, ostacolo', t)
+    g.locator('#fviBody .ttSvg').scroll_into_view_if_needed(); g.screenshot(path=OUT + '/tetto-padiglione.png')
+    g.locator('[data-tt="in"][data-d="1"]').click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.ang") == 31, 'inclinazione +1° passa all’impianto')
+    g.locator('[data-ttm="altezza"]').click(); g.wait_for_timeout(200)
+    t = g.locator('#fviBody').inner_text()
+    ok(abs(g.evaluate("FV.tetto.falde[0].dh") - 2.4) < 1e-9 and 'Distanza in pianta dalla gronda al punto più alto: 4,00 m' in t and g.evaluate("FV.ang") == 31, 'dal dislivello: 2,40 m su 4,00 m = 31°', t[-900:])
+    g.locator('.ttRow').nth(2).click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.asp") == -150 and 'guarda a nord' in g.locator('#fviBody').inner_text(), 'falda 3: −150°, avviso falda a nord')
+    g.locator('.ttSvg polygon[data-ti="1"]').dispatch_event('click'); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.tetto.scelta") == 1 and g.evaluate("FV.asp") == -60, 'tocco sul disegno: falda 2, −60° (est-sud-est)')
+    g.locator('.ttRow').nth(0).click(); g.wait_for_timeout(200)
+    # passi dopo: orientamento e superficie dicono che vengono dal disegno
+    g.evaluate("FV.gs='orient'; fviRender()"); g.wait_for_timeout(200)
+    ok('Dal disegno: la falda guarda verso sud-ovest' in g.locator('#fviBody').inner_text(), 'passo orientamento: dal disegno')
+    g.evaluate("FV.gs='sup'; fviRender()"); g.wait_for_timeout(200)
+    sup = g.evaluate("fvK(FV.sup, 1)"); ok(('Dal disegno: ' + sup + ' m²') in g.locator('#fviBody').inner_text() and sup == '36,9', 'passo superficie: dal disegno (31°: 31,64 / cos 31° = 36,9 m²)', sup)
+    g.evaluate("FV.sup = 30; FV.gs='incl'; fviRender()"); g.wait_for_timeout(200)
+    t = g.locator('#fviBody').inner_text()
+    ok('Hai cambiato a mano' in t and g.locator('[data-tt="usa"]').count() == 1, 'cambio a mano: l’app lo dice e offre «Usa di nuovo»')
+    g.locator('[data-tt="usa"]').click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.sup") > 36 and g.evaluate("ttLegato()"), '«Usa di nuovo questa falda»')
+    # unità cambiate a mano
+    g.locator('[data-ttu="1"]').click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.sup") == 2000, 'in metri le falde diventano enormi (superficie al massimo 2000)', g.evaluate("FV.sup"))
+    g.locator('[data-ttu="0.01"]').click(); g.wait_for_timeout(200)
+    # salvataggio e riapertura
+    g.evaluate("FV.gs='ris'; fviRender()"); g.wait_for_timeout(200)
+    g.evaluate("document.getElementById('fvSave') && document.getElementById('fvSave').click()"); g.wait_for_timeout(400)
+    rec = g.evaluate("(JSON.parse(localStorage.getItem('orientis.impianti')||'[]').slice(-1)[0]||{})")
+    ok(rec.get('cfg', {}).get('tetto', {}) and len(rec['cfg']['tetto']['falde']) == 4, 'il tetto si salva con l’impianto', str(rec)[:300])
+    if rec.get('cfg'):
+        g.evaluate("(r)=>{ fvLoad(r); navGo('fvi'); FV.gs='incl'; fviRender(); }", rec); g.wait_for_timeout(300)
+        t = g.locator('#fviBody').inner_text()
+        ok(g.locator('.ttRow').count() == 4 and 'ricarica il file' in t, 'riaperto: falde salvate; per cambiare livelli si ricarica il file')
+        g.evaluate("fvLoad({id:'z', cfg:{ang:20, asp:0, sup:30}}); navGo('fvi'); FV.gs='incl'; fviRender()"); g.wait_for_timeout(200)
+        ok(g.evaluate("FV.tetto") is None, 'un impianto senza disegno non eredita il tetto di prima')
+    # falda sola, in metri, senza nord
+    g.evaluate("navGo('fvi'); FV.gs='incl'; fviRender()"); g.wait_for_timeout(200)
+    g.set_input_files('#fvTFile', OUT + '/falda-sola.dxf'); g.wait_for_timeout(600)
+    t = g.locator('#fviBody').inner_text()
+    ok('Con una falda sola' in t and 'Dov’è il nord nel disegno?' in t and 'Da riscontrare' in t, 'falda sola: gronda proposta, nord da scegliere', t[:800])
+    a0 = g.evaluate("FV.asp"); g.locator('[data-tt="gr"]').click(); g.wait_for_timeout(200); a1 = g.evaluate("FV.asp")
+    ok(a0 == 0 and a1 != a0, 'cambio lato della gronda: cambia l’orientamento', (a0, a1))
+    g.locator('[data-ttn="0"]').click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.tetto.nDa") == 'mano' and 'Nord scelto a mano' in g.locator('#fviBody').inner_text(), 'nord a destra, scelto a mano')
+    # capanna in mm su un livello con un altro nome
+    g.set_input_files('#fvTFile', OUT + '/capanna-mm.dxf'); g.wait_for_timeout(600)
+    t = g.locator('#fviBody').inner_text()
+    ok('Non trovo livelli di falde' in t and g.evaluate("FV.tetto.m") == 0.001, 'capanna: livello sconosciuto (lo dice), unità millimetri dalle misure', t[:700])
+    g.locator('[data-ttl="COPERTURA"][data-ttk="F"]').click(); g.wait_for_timeout(300)
+    ok(g.locator('.ttRow').count() == 2 and g.evaluate("[FV.ang, FV.asp, FV.sup]") == [20, 0, 33.5], 'scelto il livello COPERTURA: due falde, la prima verso sud, 31,5 / cos 20° = 33,5 m²', g.evaluate("[FV.ang, FV.asp, FV.sup]"))
+    g.locator('#fviBody .ttCard').scroll_into_view_if_needed(); g.screenshot(path=OUT + '/tetto-capanna.png')
+    # modo esperto: sezione 1
+    g.evaluate("psSetEsp(true); fviRender()"); g.wait_for_timeout(300)
+    ok(g.locator('#fs-t + .ttCard').count() == 1, 'modo esperto: riquadro del disegno nella sezione 1')
+    g.evaluate("panoTheme.set('dark')"); g.wait_for_timeout(200); g.evaluate("psSetEsp(false); FV.gs='incl'; fviRender()"); g.wait_for_timeout(200)
+    g.locator('#fviBody .ttSvg').scroll_into_view_if_needed(); g.screenshot(path=OUT + '/tetto-scuro.png')
+    g.locator('[data-tt="via"]').click(); g.wait_for_timeout(200)
+    ok(g.evaluate("FV.tetto") is None, '«Togli il disegno»')
+    # regole del DXF aggiornate
+    g.evaluate("navGo('dxf')"); g.wait_for_timeout(300)
+    g.evaluate("document.querySelectorAll('#dxf details').forEach(d=>d.open=true)")
+    t = g.locator('#dxf').inner_text()
+    ok('si carica nel Fotovoltaico' in t and 'non c’è ancora' not in t, 'regole del DXF: il tetto ora si carica')
+    ok(not errs, 'nessun errore di JavaScript', errs)
+    b.close()
+print('\nTUTTO OK' if not ko else '\nDA GUARDARE: ' + '; '.join(ko))
+sys.exit(1 if ko else 0)

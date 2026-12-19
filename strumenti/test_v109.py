@@ -15,7 +15,7 @@ with sync_playwright() as p:
     base = 'http://127.0.0.1:%d/beta/' % srv.server_port
     g.goto(base + 'index.html'); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v109', 'v110', 'v111', 'v112')), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v109', 'v110', 'v111', 'v112', 'v113')), 'etichetta della versione')
     # --- regole del DXF
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('dxf')"); g.wait_for_timeout(300)
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     ok('Come preparare il disegno' in t and 'consigli, non obblighi' in t, 'riquadro delle regole nella pagina DXF')
     g.evaluate("document.querySelectorAll('#dxfVuoto details').forEach(d => d.open = true)"); g.wait_for_timeout(100)
     t = g.locator('#dxfVuoto').inner_text()
-    ok('FV-FALDA-1' in t and 'Blocchi dentro altri blocchi' in t and 'non c’è ancora' in t, 'regole: falde su livelli, blocchi non annidati, tetto non ancora caricabile', t[:300])
+    ok('FV-FALDA-1' in t and 'Blocchi dentro altri blocchi' in t and ('non c’è ancora' in t or 'si carica nel Fotovoltaico' in t), 'regole: falde su livelli, blocchi non annidati, tetto (dalla v113 caricabile nel Fotovoltaico)', t[:300])
     href = g.locator('#dxfVuoto a[download]').get_attribute('href')
     r = g.request.get(base + href)
     ok(r.status == 200 and b'SECTION' in r.body() and b'FV-FALDA-1' in r.body(), 'il modello DXF si scarica ed è un DXF con i livelli delle falde', r.status)

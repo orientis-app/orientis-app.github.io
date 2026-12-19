@@ -147,7 +147,7 @@
     let h = psModo() + fvStepHtml() +
       '<div class="sCard fvSum"><div class="sKv"><span>Impianto</span><b>' + fvK(kwp, 2) + ' kWp · ' + tot + ' moduli</b></div><div class="sKv"><span>Inverter</span><b>' + escHtml(tg.m) + '</b></div><div class="sKv"><span>Tetto</span><b>' + FV.ang + '° verso ' + escHtml(dirN) + '</b></div></div>';
     // 1. tetto
-    h += '<h3 id="fs-t">1 · Il tetto</h3><div class="sCard"><p class="sNota">Inclinazione e orientamento della falda. Se li hai misurati in Energia, li ritrovi qui.</p>' +
+    h += '<h3 id="fs-t">1 · Il tetto</h3>' + (typeof fvTtHtml === 'function' ? fvTtHtml() : '') + '<div class="sCard"><p class="sNota">Inclinazione e orientamento della falda. Se li hai misurati in Energia, li ritrovi qui.</p>' +
       fvNum('ang', FV.ang, '°', 'Inclinazione') +
       '<div class="fvChips">' + FV_DIR.map((x) => '<button type="button" data-fa="' + x[0] + '"' + (x[0] === FV.asp ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
       fvNum('sup', FV.sup, 'm²', 'Superficie utile per i moduli') +
@@ -540,13 +540,16 @@
     h += psElenco({ key: 'fvi', L: FV_STEPS, lab: FV_PLB, ok: fvOk, cur: st, esito: (x) => { if (x === 'cavi' || x === 'prot') return fvCvEsito(fvCv()); if (x !== 'ctrl' && x !== 'ris') return null; const ch = fvChecks(); return ch.some((c) => c.lv === 'err') ? 'ko' : ch.some((c) => c.lv === 'warn') ? 'riv' : null; } });
     if (st === 'incl') {
       h += psQ('Quanto è inclinato il tetto?', 'L’angolo della falda rispetto all’orizzontale. Un tetto piano è 0°. Parto da 30°: metti quello del tuo tetto.') +
+        (typeof fvTtHtml === 'function' ? fvTtHtml() : '') + (FV.tetto && window.ttLegato && ttLegato() ? '<p class="sNota">Inclinazione presa dal disegno: se la cambi qui sotto, la falda del disegno non comanda più.</p>' : '') +
         '<div class="sCard">' + fvNum('ang', FV.ang, '°', 'Inclinazione') + '</div>' +
         psCos('ang', 'Come lo misuro?', 'Dal disegno della sezione, oppure dalla pendenza: una falda al 30% è inclinata di circa 17°, al 50% di circa 27°, al 58% di circa 30°. Nel Luogo, in Energia, puoi misurarla anche con il telefono.');
     } else if (st === 'orient') {
       h += psQ('Verso dove guarda la falda?', 'Il lato del tetto dove metti i moduli. Più guarda a sud, più produce.') +
+        (FV.tetto && window.ttLegato && ttLegato() ? '<p class="ttUso">✓ Dal disegno: la falda guarda verso ' + fvDirTx(FV.asp) + ' (' + fvSg(FV.asp) + '). Se scegli qui sotto, cambi a mano.</p>' : '') +
         '<div class="gdOpts">' + FV_ORI.map((x) => psOpt('data-fa="' + x[0] + '"', x[1], x[2], x[0] === FV.asp)).join('') + '</div>';
     } else if (st === 'sup') {
       h += psQ('Quanto tetto hai per i moduli?', 'La parte di falda libera, senza camini, lucernari e i bordi da lasciare liberi. In metri quadri.') +
+        (FV.tetto && window.ttLegato && ttLegato() ? '<p class="ttUso">✓ Dal disegno: ' + fvK(FV.sup, 1) + ' m², ostacoli disegnati già tolti. I bordi liberi non sono tolti: se servono, riduci qui.</p>' : '') +
         '<div class="sCard"><div class="pgSup"><button type="button" data-fn="sup" data-d="-1" aria-label="Meno 5 metri quadri">−</button><span><input type="text" inputmode="decimal" id="fvSupIn" value="' + (FV.supOk ? fvK(FV.sup, 1) : '') + '" placeholder="0" aria-label="Superficie utile in metri quadri"> m²</span><button type="button" data-fn="sup" data-d="1" aria-label="Più 5 metri quadri">+</button></div>' +
         '<p class="sNota">Con i moduli di adesso, ogni modulo occupa circa ' + fvK(m.dim[0] * m.dim[1] / 1e6, 1) + ' m².</p></div>';
     } else if (st === 'freddo') {
@@ -685,7 +688,7 @@
     FV.pvBusy = false; fviRender();
   }
   function fvLoad(y) {
-    FV.edit = y.id; FV.bat = !!y.accumulo; FV.gs = 'ris'; FV.supOk = true;
+    FV.edit = y.id; FV.bat = !!y.accumulo; FV.gs = 'ris'; FV.supOk = true; FV.tetto = null; FV.ttErr = ''; if (window.ttReset) ttReset();
     if (y.cfg) Object.assign(FV, JSON.parse(JSON.stringify(y.cfg)));
     FV.cv = Object.assign({}, FV_CV0, y.cfg && y.cfg.cv ? y.cfg.cv : {});
   }
@@ -781,7 +784,7 @@
     else if (b.id === 'fvToObb') { pgOpen('obb'); return; }
     else if (b.id === 'fvSave') {
       const m = fvMod(), tg = fvTg(), tot = fvTot(), kwp = Math.round(tot * m.p / 10) / 100;
-      const cfg = { sel: FV.sel, mod: FV.mod, inv: FV.inv, tg: FV.tg, fasi: FV.fasi, cfg: FV.cfg, ang: FV.ang, asp: FV.asp, sup: FV.sup, tMin: FV.tMin, bat: FV.bat, pv: FV.pv, cv: FV.cv };
+      const cfg = { sel: FV.sel, mod: FV.mod, inv: FV.inv, tg: FV.tg, fasi: FV.fasi, cfg: FV.cfg, ang: FV.ang, asp: FV.asp, sup: FV.sup, tMin: FV.tMin, bat: FV.bat, pv: FV.pv, cv: FV.cv, tetto: FV.tetto || null };
       const rec = { id: 'i' + Date.now().toString(36), n: 'Impianto ' + fvK(kwp, 2) + ' kWp · ' + tg.m + (FV.bat ? ' con batteria' : ''), kwp: kwp, moduli: tot + ' × ' + m.p + ' Wp', accumulo: FV.bat, cfg: JSON.parse(JSON.stringify(cfg)), d: new Date().toISOString().slice(0, 10) };
       const nErr = fvChecks().filter((x) => x.lv === 'err').length;
       const id = pjSaveItem('orientis.impianti', rec, FV.edit);

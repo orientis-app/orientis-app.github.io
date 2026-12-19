@@ -2795,6 +2795,34 @@ body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { conten
 /* v111: zona climatica nella Stratigrafia */
 .sZn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
 .sZn span { flex-basis: 100%; font-size: 13px; opacity: .8; }
-.sZn button { flex: 1; min-width: 38px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,.18); background: rgba(255,255,255,.7); font-weight: 600; }
+.sZn button { flex: 1; min-width: 38px; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--fill); color: var(--tx); font-weight: 600; }
 .sZn button.on { background: #1f6b7a; color: #fff; border-color: #1f6b7a; }
 .sZnL { border: 0; background: none; color: #1f6b7a; text-decoration: underline; padding: 0; font: inherit; }
+
+/* v113: tetto del Fotovoltaico dal DXF */
+.ttCard { display: grid; gap: 8px; }
+.ttHd { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.ttHd span { font-size: 12px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+.ttCarica { display: block; text-align: center; padding: 12px; border-radius: 12px; background: #1f6b7a; color: #fff; font-weight: 600; cursor: pointer; }
+.ttVia { border: 0; background: none; color: #a33; text-decoration: underline; padding: 4px 0; font: inherit; justify-self: start; }
+.ttErr { color: #a33; font-weight: 600; margin: 0; }
+.ttWarn { background: rgba(224,165,38,.16); border-radius: 10px; padding: 8px 10px; margin: 0; font-size: 14px; }
+.ttUso { background: rgba(31,107,122,.10); border-radius: 10px; padding: 8px 10px; margin: 4px 0; font-size: 14px; }
+.ttSvg { width: 100%; max-height: 340px; background: rgba(255,255,255,.65); border-radius: 12px; touch-action: manipulation; }
+.ttSvg polygon[data-tt] { cursor: pointer; }
+.ttList { display: grid; gap: 6px; }
+.ttRow { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); font: inherit; color: inherit; }
+.ttRow.on { border-color: #1f6b7a; box-shadow: 0 0 0 2px rgba(31,107,122,.35) inset; }
+.ttRow i { font-style: normal; font-weight: 700; min-width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #1d2b33; }
+.ttRow span { display: grid; } .ttRow small { opacity: .75; }
+.ttSel { display: grid; gap: 6px; border-top: 1px solid rgba(0,0,0,.1); padding-top: 8px; }
+.ttGir, .ttUsa { padding: 10px; border-radius: 12px; border: 1px solid #1f6b7a; background: var(--fill); color: inherit; font: inherit; font-weight: 600; }
+.ttTot b { font-size: 1.1em; }
+.ttLiv summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.ttLv { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.ttLv span { display: flex; justify-content: space-between; gap: 8px; } .ttLv small { opacity: .7; }
+/* il disegno del tetto resta chiaro anche nel modo scuro, come un foglio */
+:root[data-theme="dark"] .ttSvg { background: #e9ece8; }
+:root[data-theme="dark"] .ttWarn { background: rgba(255,179,71,.18); }
+:root[data-theme="dark"] .ttUso { background: rgba(143,211,255,.14); }
+:root[data-theme="dark"] .ttErr, :root[data-theme="dark"] .ttVia { color: #ff8a7a; }
