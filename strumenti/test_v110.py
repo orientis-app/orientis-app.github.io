@@ -15,7 +15,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti'); localStorage.removeItem('orientis.computoBozza')"); g.reload(); g.wait_for_timeout(600)
-    ok('v110' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v110', 'v111')), 'etichetta della versione')
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('fvi')"); g.wait_for_timeout(300)
     # monofase: Huawei L1 6 kW, 2 ingressi da 8 moduli

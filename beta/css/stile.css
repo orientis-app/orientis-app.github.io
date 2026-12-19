@@ -2791,3 +2791,10 @@ body[data-tab]:not([data-tab="guarda"]):not([data-tab="mappa"])::before { conten
 .csNpG { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
 .csNpE { display: flex; align-items: center; gap: 6px; color: var(--tx); font-size: 15px; }
 .csNpE input { text-align: right; }
+
+/* v111: zona climatica nella Stratigrafia */
+.sZn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.sZn span { flex-basis: 100%; font-size: 13px; opacity: .8; }
+.sZn button { flex: 1; min-width: 38px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,.18); background: rgba(255,255,255,.7); font-weight: 600; }
+.sZn button.on { background: #1f6b7a; color: #fff; border-color: #1f6b7a; }
+.sZnL { border: 0; background: none; color: #1f6b7a; text-decoration: underline; padding: 0; font: inherit; }

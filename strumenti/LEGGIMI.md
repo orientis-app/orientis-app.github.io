@@ -54,3 +54,4 @@
 - `test_v108.py <cartella>`: Fotovoltaico v108, dati delle schede d’esempio: fusibile massimo e classe dei moduli, interruttore e differenziale indicati dai costruttori degli inverter (con «Non va» se il calcolo li supera), K²S² del cavo AC; tutte le combinazioni moduli × inverter senza errori. test_v106 e test_v107 adattati alle nuove frasi.
 - make_modello_dxf.py: crea beta/dati/modello-impianti.dxf (modello DXF facoltativo con livelli e simboli). test_v109.py: regole DXF, Committente/Progettista nello schema FV, isolanti spessi con più voci.
 - `test_v110.py <cartella>`: Costi del Fotovoltaico (v110): righe dal prezzario e nuovi prezzi nel riepilogo e nel modo esperto (sezione 8), invio al computo, quantità del cavo DC, NP nel computo con prezzo scritto, «+ Nuovo prezzo», bozza e riapertura; caso trifase.
+- test_v111.py: v111, correzioni della revisione del 19/12/2026 (fusibili di stringa come ABB; limiti di U di tutte le zone nella Stratigrafia).

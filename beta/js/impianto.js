@@ -351,7 +351,7 @@
         '<p><b>Il tuo ingresso.</b> ' + f.s + (f.s === 1 ? ' stringa' : ' stringhe in parallelo') + ': corrente di ritorno massima ' + (f.s === 1 ? '<b>0 A</b>. Non c’è un’altra stringa che possa spingere corrente al contrario: non servono.' :
           '(' + f.s + ' − 1) × 1,25 × ' + fvK(m.isc, 2) + ' = <b>' + fvK(f.iRit, 1) + ' A</b>.</p>' +
           '<p><b>Il cavo.</b> ' + (f.s === 2 ? 'È la corrente di una sola stringa: il cavo è già scelto per reggerla (portata ' + fvK(d.izc || 0, 1) + ' A).' :
-            f.s === 3 ? 'Con 3 stringhe il cavo deve reggerla: portata ' + fvK(d.izc || 0, 1) + ' A, ' + (f.perCavo ? 'non basta.' : 'basta.') : 'Con più di 3 stringhe in parallelo i fusibili servono sempre.') + '</p>' +
+            'Con ' + f.s + ' stringhe il cavo deve reggerla: portata ' + fvK(d.izc || 0, 1) + ' A, ' + (f.perCavo ? 'non basta.' : 'basta.')) + '</p>' +
           '<p><b>Il modulo.</b> ' + modTx + '</p>' +
           '<p><b>Risultato.</b> ' + (f.serve ? 'Servono, uno per stringa' + (f.perMod && !f.perCavo ? ', per proteggere i moduli' : '') + '.' : 'Non servono.')) + '</p>' +
         (f.serve ? '<p><b>Taglia.</b> 1,25 × Isc ≤ In ≤ 2 × Isc' + (fm ? ', e non sopra il fusibile massimo del modulo (' + fm + ' A)' : '') + ': tra ' + fvK(f.inMin, 1) + ' e ' + fvK(f.inMax, 1) + ' A, di tipo gPV (per il fotovoltaico).' + (f.ko ? ' <b>Nessuna taglia sta in questo intervallo: cambia modulo o numero di stringhe in parallelo.</b>' : '') + '</p>' : '') +

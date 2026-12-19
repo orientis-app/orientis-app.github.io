@@ -41,7 +41,9 @@
    indicati dai costruttori degli inverter. Scelta dell'app, da riscontrare (IEC 62548 non letta): la corrente di ritorno
    ((stringhe − 1) × 1,25 × Isc) non deve superare il fusibile massimo del modulo, altrimenti servono i fusibili, e il fusibile
    di stringa non va sopra quel valore. Tenuta al cortocircuito: I²t ≤ K²S² (CEI 64-8 art. 434.3) con K = 143 per cavi in rame
-   isolati in EPR/HEPR (valore riportato in una relazione di calcolo pubblicata sul sito del Ministero dell'Ambiente). */
+   isolati in EPR/HEPR (valore riportato in una relazione di calcolo pubblicata sul sito del Ministero dell'Ambiente).
+   v111 (revisione del 19/12/2026): con 3 o più stringhe sullo stesso ingresso i fusibili per il cavo servono solo se la portata
+   del cavo è sotto (stringhe − 1) × 1,25 × Isc, come scrive la fonte ABB (6.1.2); prima con 4 o più stringhe servivano sempre. */
 'use strict';
 
 const FVC = (function () {
@@ -85,7 +87,7 @@ const FVC = (function () {
     // fusibili di stringa, ingresso per ingresso
     R.fus = p.ins.map((x) => {
       const izS = R.dc.izc || 0, lim = (x.s - 1) * 1.25 * m.isc, fm = m.fus > 0 ? m.fus : null;
-      const perCavo = x.s > 3 || (x.s === 3 && izS < lim), perMod = !!fm && x.s > 1 && lim > fm;
+      const perCavo = x.s >= 3 && izS < lim, perMod = !!fm && x.s > 1 && lim > fm;
       const inMin = 1.25 * m.isc, inMax = fm ? Math.min(2 * m.isc, fm) : 2 * m.isc;
       return { k: x.k, s: x.s, serve: perCavo || perMod, perCavo: perCavo, perMod: perMod, lim: lim, fusMod: fm, inMin: inMin, inMax: inMax, ko: (perCavo || perMod) && inMax < inMin };
     });

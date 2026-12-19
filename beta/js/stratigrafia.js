@@ -10,8 +10,9 @@
       Copertura: { lato: ['Esterno · pendenza circa 12°', 'Interno'], selDef: 1, rsi: 0.10, rse: 0.04, l: [['leg', 2.5], ['lmin', 16], ['bvap', 0.1], ['lat', 24], ['ii', 1.5]] },
       Controterra: { lato: ['Interno', 'Terreno'], selDef: 2, rsi: 0.17, rse: 0.0, l: [['cer', 1.2], ['mas', 5], ['xps', 8], ['cls', 15]] }
     },
-    // limiti di U in W/m²K, zona E (DM 28/10/2025, Appendici A e B, tabelle 1–3: verificati il 15/11/2026 sul canvas)
-    lim: { A: { Parete: 0.26, Solaio: 0.26, Copertura: 0.22, Controterra: 0.26 }, B: { Parete: 0.28, Solaio: 0.29, Copertura: 0.24, Controterra: 0.29 } },
+    // v111: limiti di U di tutte le zone, dalle tabelle del DM 28/10/2025 già usate nella pagina Energia del Luogo (ORI_DATI.DM_U:
+    // [pareti, coperture, pavimenti, finestre]); solaio e contro terra usano il limite dei pavimenti. zona: null = dal Luogo, oppure scelta a mano.
+    limI: { Parete: 0, Copertura: 1, Solaio: 2, Controterra: 2 }, zona: null,
     tipi: [['A', 'Appendice A', 'Nuova costruzione · 1° livello'], ['B', 'Appendice B', '2° livello · riqualificazione']],
     src: { X: 'c e μ da riscontrare', U: 'materiale tuo' }
   };
@@ -36,12 +37,21 @@
     const rTot = b.rsi + b.rse + layers.reduce((s, x) => s + x.t / 100 / x.lam, 0);
     return { el: el, b: b, layers: layers, ids: ids, th: th, sel: ST.sel[el], rTot: rTot, U: 1 / rTot };
   }
+  // v111: zona climatica del punto del Luogo (DPR 412/93, Tabella A), oppure scelta a mano; senza dati si propone la E
+  function stZona() {
+    if (ST.zona) return { z: ST.zona, txt: 'Zona scelta a mano.' };
+    const p = typeof PU !== 'undefined' && PU.view === 'pt' ? PT.cur : null, com = p ? p.com : (typeof COM !== 'undefined' ? COM.cur : null);
+    const D = typeof SITO !== 'undefined' ? SITO.d : null, row = D && D.c && com ? D.c[com.i] : null, fx = D && D.fx && com ? D.fx[com.i] : null;
+    if (row && row[1] && 'ABCDEF'.indexOf(row[1]) >= 0) return { z: row[1], txt: 'Zona ' + row[1] + ' del Comune di ' + escHtml(com.n) + ', dal Luogo.' };
+    if (fx) return { z: 'E', txt: 'Il Comune ha più zone (nato da una fusione): scegli quella giusta. Per ora uso la E.' };
+    return { z: 'E', txt: 'Zona del luogo non nota (serve il punto nel Luogo): scegli la zona. Per ora uso la E.' };
+  }
   function stRender() {
     ST.all = stAll();
     const s = stState();
     stClimaLoad();
     const B = stRenderB(s), U = B.uCheck;
-    const lim = ST.lim[ST.tipo][ST.el];
+    const Z = stZona(), lim = window.ORI_DATI.DM_U[ST.tipo === 'A' ? 'ref' : 'riq'][Z.z][ST.limI[ST.el]];
     const ok = U <= lim + 0.0005;
     const insI = s.layers.findIndex((x) => x.pat === 'ins');
     let hint;
@@ -59,8 +69,9 @@
     $('sDraw').innerHTML = stDrawHtml(s);
     $('sRes').className = ok ? 'ok' : 'no';
     $('sRes').innerHTML = (ST.el === 'Controterra' && B.ct ? '<div class="sL">U equivalente contro terra</div>' : '') + '<div class="sU"><b>' + stF(U, 2) + '</b><span>W/m²K</span><em>' + (ok ? 'Rispettato' : 'Da migliorare') + '</em></div>' +
-      '<div class="sL">Limite · zona E<b>' + stF(lim, 2) + '</b> · R totale ' + stF(s.rTot, 2) + ' m²K/W</div><p>' + hint + '</p>' +
-      '<p class="sNota">I limiti qui sono quelli della zona E (gli unici verificati). Per le altre zone non sono ancora inseriti.</p>';
+      '<div class="sL">Limite · zona ' + Z.z + '<b>' + stF(lim, 2) + '</b> · R totale ' + stF(s.rTot, 2) + ' m²K/W</div><p>' + hint + '</p>' +
+      '<div class="sZn"><span>Zona climatica</span>' + ['A', 'B', 'C', 'D', 'E', 'F'].map((z) => '<button type="button" data-szn="' + z + '"' + (z === Z.z ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + z + '</button>').join('') + '</div>' +
+      '<p class="sNota">' + Z.txt + (ST.zona ? ' <button type="button" class="sZnL" data-szn="luogo">Usa la zona del Luogo</button>' : '') + ' Limiti del DM 28/10/2025, Appendice ' + ST.tipo + ', tabelle 1–3' + (ST.el === 'Solaio' || ST.el === 'Controterra' ? ' (per ' + ST.el.toLowerCase().replace('controterra', 'il contro terra').replace('solaio', 'il solaio') + ' vale il limite dei pavimenti)' : '') + '.</p>';
     const totCm = s.layers.reduce((a, x) => a + x.t, 0);
     $('sLayHead').textContent = 'Strati · da ' + s.b.lato[0].toLowerCase() + ' a ' + s.b.lato[1].toLowerCase() + ' · ' + (Number.isInteger(totCm) ? totCm : stF(totCm, 1)) + ' cm';
     $('sLay').innerHTML = s.layers.map((x, i) => {
@@ -177,7 +188,7 @@
   function stSave() {
     const s = stState();
     const u = stF(s.U, 2);
-    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10), co: ST.co ? { A: ST.co.A, posa: ST.co.posa } : null };
+    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, zona: ST.zona, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10), co: ST.co ? { A: ST.co.A, posa: ST.co.posa } : null };
     const id = pjSaveItem('orientis.stratigrafie', rec, ST.edit);
     if (id) ST.edit = id;
   }
@@ -190,6 +201,7 @@
   $('sBack').addEventListener('click', () => { haptic(); navGo(navPrev('strat')); });
   $('sEl').addEventListener('click', (e) => { const b = e.target.closest('[data-el]'); if (!b) return; ST.el = b.dataset.el; ST.cap = false; stRender(); });
   $('sTipo').addEventListener('click', (e) => { const b = e.target.closest('[data-tp]'); if (!b) return; ST.tipo = b.dataset.tp; stRender(); });
+  $('sRes').addEventListener('click', (e) => { const b = e.target.closest('[data-szn]'); if (!b) return; haptic(); ST.zona = b.dataset.szn === 'luogo' ? null : b.dataset.szn; stRender(); });
   $('sLay').addEventListener('click', (e) => {
     const row = e.target.closest('.sRow'); if (!row) return;
     const i = +row.dataset.i, s = stState();
