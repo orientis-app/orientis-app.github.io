@@ -30,8 +30,8 @@
     return A;
   }
   function stState() {
-    const el = ST.el, b = ST.base[el];
-    if (!ST.mat[el]) { ST.mat[el] = b.l.map((x) => x[0]); ST.th[el] = b.l.map((x) => x[1]); ST.sel[el] = b.selDef; }
+    const el = ST.el, b0 = ST.base[el], b = el === 'Solaio' && ST.sotto === 'ext' ? Object.assign({}, b0, { rse: 0.04 }) : b0;
+    if (!ST.mat[el]) { ST.mat[el] = b0.l.map((x) => x[0]); ST.th[el] = b0.l.map((x) => x[1]); ST.sel[el] = b0.selDef; }
     const A = ST.all, ids = ST.mat[el], th = ST.th[el];
     const layers = ids.map((id, i) => { const m = A[id] || A.ie; return Object.assign({}, m, { t: m.R0 > 0 ? m.t0 : th[i] }); });
     const rTot = b.rsi + b.rse + layers.reduce((s, x) => s + x.t / 100 / x.lam, 0);
@@ -70,7 +70,7 @@
     $('sRes').className = ok ? 'ok' : 'no';
     $('sRes').innerHTML = (ST.el === 'Controterra' && B.ct ? '<div class="sL">U equivalente contro terra</div>' : '') + '<div class="sU"><b>' + stF(U, 2) + '</b><span>W/m²K</span><em>' + (ok ? 'Rispettato' : 'Da migliorare') + '</em></div>' +
       '<div class="sL">Limite · zona ' + Z.z + '<b>' + stF(lim, 2) + '</b> · R totale ' + stF(s.rTot, 2) + ' m²K/W</div><p>' + hint + '</p>' +
-      '<div class="sZn"><span>Zona climatica</span>' + ['A', 'B', 'C', 'D', 'E', 'F'].map((z) => '<button type="button" data-szn="' + z + '"' + (z === Z.z ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + z + '</button>').join('') + '</div>' +
+      (ST.el === 'Solaio' ? '<div class="sZn"><span>Sotto il solaio c’è…</span><button type="button" data-ssot="nr" class="' + (ST.sotto === 'ext' ? '' : 'on') + '">Un locale chiuso</button><button type="button" data-ssot="ext" class="' + (ST.sotto === 'ext' ? 'on' : '') + '">L’aria aperta</button></div><p class="sNota">' + (ST.sotto === 'ext' ? 'Aria aperta (porticato, sbalzo): resistenza esterna 0,04 m²K/W.' : 'Locale chiuso non riscaldato (garage, cantina): resistenza esterna 0,17 m²K/W, come per l’interno. Il limite di legge qui è quello dei pavimenti.') + '</p>' : '') + '<div class="sZn"><span>Zona climatica</span>' + ['A', 'B', 'C', 'D', 'E', 'F'].map((z) => '<button type="button" data-szn="' + z + '"' + (z === Z.z ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + z + '</button>').join('') + '</div>' +
       '<p class="sNota">' + Z.txt + (ST.zona ? ' <button type="button" class="sZnL" data-szn="luogo">Usa la zona del Luogo</button>' : '') + ' Limiti del DM 28/10/2025, Appendice ' + ST.tipo + ', tabelle 1–3' + (ST.el === 'Solaio' || ST.el === 'Controterra' ? ' (per ' + ST.el.toLowerCase().replace('controterra', 'il contro terra').replace('solaio', 'il solaio') + ' vale il limite dei pavimenti)' : '') + '.</p>';
     const totCm = s.layers.reduce((a, x) => a + x.t, 0);
     $('sLayHead').textContent = 'Strati · da ' + s.b.lato[0].toLowerCase() + ' a ' + s.b.lato[1].toLowerCase() + ' · ' + (Number.isInteger(totCm) ? totCm : stF(totCm, 1)) + ' cm';
@@ -188,7 +188,7 @@
   function stSave() {
     const s = stState();
     const u = stF(s.U, 2);
-    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, zona: ST.zona, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10), co: ST.co ? { A: ST.co.A, posa: ST.co.posa } : null };
+    const rec = { id: 's' + Date.now().toString(36), n: s.el + ' · ' + u + ' W/m²K', el: s.el, tipo: ST.tipo, zona: ST.zona, sotto: ST.sotto, ids: s.ids.slice(), th: s.layers.map((x) => x.t), strati: s.layers.map((x) => x.n), u: u, d: new Date().toISOString().slice(0, 10), co: ST.co ? { A: ST.co.A, posa: ST.co.posa } : null };
     const id = pjSaveItem('orientis.stratigrafie', rec, ST.edit);
     if (id) ST.edit = id;
   }
@@ -201,7 +201,7 @@
   $('sBack').addEventListener('click', () => { haptic(); navGo(navPrev('strat')); });
   $('sEl').addEventListener('click', (e) => { const b = e.target.closest('[data-el]'); if (!b) return; ST.el = b.dataset.el; ST.cap = false; stRender(); });
   $('sTipo').addEventListener('click', (e) => { const b = e.target.closest('[data-tp]'); if (!b) return; ST.tipo = b.dataset.tp; stRender(); });
-  $('sRes').addEventListener('click', (e) => { const b = e.target.closest('[data-szn]'); if (!b) return; haptic(); ST.zona = b.dataset.szn === 'luogo' ? null : b.dataset.szn; stRender(); });
+  $('sRes').addEventListener('click', (e) => { const q = e.target.closest('[data-ssot]'); if (q) { haptic(); ST.sotto = q.dataset.ssot === 'ext' ? 'ext' : null; stRender(); return; } const b = e.target.closest('[data-szn]'); if (!b) return; haptic(); ST.zona = b.dataset.szn === 'luogo' ? null : b.dataset.szn; stRender(); });
   $('sLay').addEventListener('click', (e) => {
     const row = e.target.closest('.sRow'); if (!row) return;
     const i = +row.dataset.i, s = stState();

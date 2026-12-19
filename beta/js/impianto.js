@@ -312,7 +312,7 @@
       '<p class="cvQ">Quanto scalda vicino ai cavi, d’estate?</p><div class="sCard"><div class="fvChips">' + [60, 70, 80].map((t) => fvChip('data-cvtd', t, cv.tDc, t + ' °C')).join('') + '</div>' +
       '<p class="sNota">Le portate del cavo solare valgono fino a 60 °C d’ambiente; oltre si riducono. Parto da 70 °C, una scelta prudente dell’app per i cavi sotto i moduli: da riscontrare sul tuo tetto.</p></div>' +
       '<div class="sCard">' + fvNum('cvgr', gr, gr === 1 ? 'stringa' : 'stringhe', 'Stringhe che passano insieme') +
-      '<p class="sNota">Più cavi vicini si scaldano a vicenda: la portata si riduce. Se non sai, lascia tutte le stringhe insieme (' + nStr + '): è il caso peggiore.</p></div>' +
+      '<p class="sNota">Più cavi vicini si scaldano a vicenda: la portata si riduce. Se non sai, lascia tutte le stringhe insieme (' + nStr + '): è il caso peggiore. La portata della posa scelta sopra vale già per il + e il − della stessa stringa: qui si contano solo le altre stringhe.</p></div>' +
       '<p class="psSub">Lato alternata (AC): dall’inverter al quadro</p><div class="sCard">' +
       fvCvIn('fvLac', cv.lAc, '0', 'Lunghezza dall’inverter al quadro', 'm') + '</div>' +
       '<p class="cvQ">Come passa il cavo?</p>' + opt('data-cvpa', POSA_AC, cv.posaAc) +
