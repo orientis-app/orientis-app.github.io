@@ -15,7 +15,7 @@ with sync_playwright() as p:
     base = 'http://127.0.0.1:%d/beta/' % srv.server_port
     g.goto(base + 'index.html'); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v109', 'v110', 'v111', 'v112', 'v113')), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v109', 'v110', 'v111', 'v112', 'v113', 'v114')), 'etichetta della versione')
     # --- regole del DXF
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('dxf')"); g.wait_for_timeout(300)

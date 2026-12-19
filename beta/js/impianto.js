@@ -92,6 +92,23 @@
   const fvTg = () => { const i = fvInv(); return i.taglie[Math.min(FV.tg, i.taglie.length - 1)]; };
   const fvK = (x, d) => String(Math.round(x * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).replace('.', ',');
   const FV_DIR = [[0, 'Sud'], [-45, 'Sud-Est'], [45, 'Sud-Ovest'], [-90, 'Est'], [90, 'Ovest']];
+  // v114: il tetto dal disegno. fvTT() = tetto con falde; fvCap1() = moduli che stanno sulla falda usata (una falda, legata al disegno)
+  const fvTT = () => (FV.tetto && FV.tetto.falde && FV.tetto.falde.length && window.ttInfo ? FV.tetto : null);
+  const fvPiu = () => !!(fvTT() && window.ttPiu && ttPiu());
+  function fvCap1() { const T = fvTT(); return T && !fvPiu() && window.ttLegato && ttLegato() ? ttInfo(T.scelta).cap : null; }
+  // moduli per falda con più falde: [{i, info, n (moduli messi), k (ingressi)}]
+  function fvPerFalda() {
+    const T = fvTT(), inv = fvInv(), out = T.falde.map((f, i) => ({ i: i, info: ttInfo(i), n: 0, k: [] }));
+    for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; if (!c || !c.s || !c.n) continue; const o = out[ttFaldaDi(k)]; o.n += c.n * c.s; o.k.push(k); }
+    return out;
+  }
+  function fvPvDesc(kwp, dirN) {
+    if (!fvPiu()) return fvK(kwp, 2) + ' kWp, ' + FV.ang + '° verso ' + escHtml(dirN);
+    const pf = fvPerFalda().filter((x) => x.n);
+    return fvK(kwp, 2) + ' kWp su ' + pf.length + (pf.length === 1 ? ' falda' : ' falde') + ' (' + pf.map((x) => 'falda ' + (x.i + 1) + ': ' + x.n + ' moduli, ' + x.info.ang + '° verso ' + fvDirTx(x.info.asp)).join('; ') + '), una richiesta a PVGIS per falda';
+  }
+  // firma di quello che PVGIS ha calcolato con più falde
+  const fvPvKey = () => fvPiu() ? fvPerFalda().filter((x) => x.n).map((x) => x.i + ':' + x.n + ':' + x.info.ang + ':' + x.info.asp).join('|') : '';
   function fvTot() { const inv = fvInv(); let t = 0; for (let k = 0; k < inv.n; k++) t += FV.cfg[k].n * FV.cfg[k].s; return t; }
   // controlli di compatibilità: esito per ogni ingresso MPPT e per l'impianto intero
   function fvChecks() {
@@ -106,11 +123,13 @@
     const tot = fvTot(), kwp = tot * m.p / 1000, r = tot ? fvDcAc(m, tot, tg) : 0;
     out.push({ lv: !tot ? 'err' : r < FX.regole.dcacMin || r > FX.regole.dcacMax ? 'warn' : 'ok', t: 'Rapporto tra moduli e inverter tra 70% e 120%', d: Math.round(r * 100) + '% (' + fvK(kwp, 2) + ' kWp su ' + fvK(tg.pac / 1000, 1) + ' kW)' });
     out.push({ lv: kwp * 1000 <= tg.pdc ? 'ok' : 'err', t: 'Potenza dei moduli entro il massimo consigliato dal produttore', d: fvK(kwp, 2) + ' kWp · massimo ' + fvK(tg.pdc / 1000, 1) + ' kWp' });
-    const area = tot * m.dim[0] * m.dim[1] / 1e6;
-    out.push({ lv: area <= FV.sup ? 'ok' : 'err', t: 'I moduli stanno sul tetto', d: fvK(area, 1) + ' m² di moduli su ' + fvK(FV.sup, 0) + ' m² disponibili' });
+    const area = tot * m.dim[0] * m.dim[1] / 1e6, cap1 = fvCap1();
+    if (fvPiu()) fvPerFalda().forEach((x) => { if (x.n) out.push({ lv: x.n <= x.info.cap ? 'ok' : 'err', t: 'I moduli stanno sulla falda ' + (x.i + 1), d: x.n + ' moduli (ingresso ' + x.k.map((k) => k + 1).join(' e ') + ') · ne stanno ' + x.info.cap + ' (posa dal disegno)' }); });
+    else if (cap1 !== null) out.push({ lv: tot <= cap1 ? 'ok' : 'err', t: 'I moduli stanno sul tetto', d: tot + ' moduli · sulla falda ne stanno ' + cap1 + ' (posa dal disegno)' });
+    else out.push({ lv: area <= FV.sup ? 'ok' : 'err', t: 'I moduli stanno sul tetto', d: fvK(area, 1) + ' m² di moduli su ' + fvK(FV.sup, 0) + ' m² disponibili' });
     if (inv.fasi === 1) out.push({ lv: tg.pac <= 6000 ? 'ok' : 'err', t: 'Inverter monofase entro 6 kW', d: fvK(tg.pac / 1000, 1) + ' kW' });
     if (FV.bat) out.push({ lv: inv.bat ? 'ok' : 'err', t: 'Inverter adatto alla batteria', d: inv.bat ? 'sì: ' + inv.bat : 'no: questo modello non ha l’ingresso batteria, serve un inverter ibrido o uno per la sola batteria' });
-    if (used.length > 1) out.push({ lv: 'info', t: 'Due ingressi: puoi usarli per due falde diverse', d: 'ogni ingresso ha il suo MPPT; sullo stesso ingresso le stringhe devono avere stessi moduli, stesso numero e stessa esposizione' });
+    if (used.length > 1 && !fvPiu()) out.push({ lv: 'info', t: 'Due ingressi: puoi usarli per due falde diverse', d: 'ogni ingresso ha il suo MPPT; sullo stesso ingresso le stringhe devono avere stessi moduli, stesso numero e stessa esposizione' });
     return out;
   }
   // configurazione proposta: la più vicina al 110% di potenza, che stia sul tetto
@@ -118,7 +137,8 @@
     const m = fvMod(), inv = fvInv(), tg = fvTg(), R = { tMin: FV.tMin };
     const rg = fvRangeSerie(m, inv, tg, R);
     if (rg.nMin > rg.nMax) return false;
-    const maxTot = Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
+    if (fvPiu()) return fvProponiPiu(m, inv, tg, R, rg);
+    const cap1 = fvCap1(), maxTot = cap1 !== null ? cap1 : Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
     let best = null;
     for (let used = 1; used <= inv.n; used++) for (let n = rg.nMin; n <= rg.nMax; n++) for (let s = 1; s <= inv.spm; s++) {
       const cfg = []; for (let k = 0; k < inv.n; k++) cfg.push(k < used ? { n: n, s: s } : { n: n, s: 0 });
@@ -167,7 +187,7 @@
     for (let k = 0; k < inv.n; k++) {
       const c = FV.cfg[k];
       h += '<div class="fvIn"><div class="cdT">Ingresso ' + (k + 1) + (c.s ? '' : ' · non usato') + '</div>' +
-        fvNum('n' + k, c.n, 'moduli', 'In serie') + fvNum('s' + k, c.s, c.s === 1 ? 'stringa' : 'stringhe', 'Stringhe in parallelo (max ' + inv.spm + ')') + '</div>';
+        fvNum('n' + k, c.n, 'moduli', 'In serie') + fvNum('s' + k, c.s, c.s === 1 ? 'stringa' : 'stringhe', 'Stringhe in parallelo (max ' + inv.spm + ')') + fvFaldaChips(k) + '</div>';
     }
     h += '<div class="btRow"><button type="button" class="btP" id="fvAuto">Proponi una configurazione</button></div>' + fvEx(inv.fonte) + '</div>';
     // 4. controlli
@@ -175,7 +195,7 @@
     h += '<h3 id="fs-c">4 · Controlli di compatibilità</h3><div class="sCard">' + ckH +
       '<p class="sNota">Regole: tensione a vuoto alla temperatura minima sotto i limiti di inverter e modulo; tensione di lavoro a ' + FX.regole.tMax + ' °C e a ' + String(FV.tMin).replace('-', '−') + ' °C dentro la finestra MPPT; correnti entro i limiti di ogni ingresso; potenza dei moduli tra il 70% e il 120% di quella dell’inverter. La tensione a caldo è stimata con il coefficiente di Pmax. <a href="' + FX.regole.fonte + '" target="_blank" rel="noopener">Esempio di relazione ›</a></p></div>';
     // 5. produzione
-    h += '<h3 id="fs-p">5 · Produzione con PVGIS</h3><div class="sCard"><p class="sNota">' + fvK(kwp, 2) + ' kWp, ' + FV.ang + '° verso ' + escHtml(dirN) + ', perdite di sistema 14%, nel punto del progetto.</p>' +
+    h += '<h3 id="fs-p">5 · Produzione con PVGIS</h3><div class="sCard"><p class="sNota">' + fvPvDesc(kwp, dirN) + ', perdite di sistema 14%, nel punto del progetto.</p>' +
       '<div class="btRow"><button type="button" class="btP" id="fvPvgis"' + (FV.pvBusy || !tot ? ' disabled' : '') + '>' + (FV.pvBusy ? 'Chiedo a PVGIS…' : 'Calcola la produzione') + '</button></div>' +
       (FV.pvErr ? '<p class="pvErr">' + escHtml(FV.pvErr) + '</p>' : '') +
       (FV.pv ? '<div class="pvBig"><div><b>' + fmtInt(FV.pv.ey) + '</b><span>kWh all’anno</span></div><div><b>' + fmtInt(FV.pv.ey / FV.pv.kwp) + '</b><span>kWh per kWp</span></div></div>' +
@@ -214,7 +234,8 @@
     const vocMax = Math.max(0, ...ins.map((x) => x.voc)), iscMax = Math.max(0, ...ins.map((x) => x.s * m.isc));
     const iac = inv.fasi === 1 ? tg.pac / 230 : tg.pac / (Math.sqrt(3) * 400), mt = [10, 16, 20, 25, 32, 40, 50, 63].find((a) => a >= iac) || 63;
     const h = pjHere(), luogo = [h.name && h.name !== 'Qui' && (!h.com || h.name !== h.com.n) ? h.name : '', h.com ? h.com.n + (h.com.p ? ' (' + h.com.p + ')' : '') : '', h.cat].filter(Boolean).join(' · ');
-    const dirN = (FV_DIR.find((x) => x[0] === FV.asp) || [0, FV.asp + '°'])[1], P = FV.pv, okPv = P && Math.abs(P.kwp - kwp) <= 0.01 && (P.ang === undefined || (P.ang === FV.ang && P.asp === FV.asp));
+    const dirN = (FV_DIR.find((x) => x[0] === FV.asp) || [0, FV.asp + '°'])[1], P = FV.pv, okPv = P && Math.abs(P.kwp - kwp) <= 0.01 && (P.ang === undefined || (P.ang === FV.ang && P.asp === FV.asp)) && (P.key || '') === fvPvKey();
+    const tettoTx = fvPiu() ? fvPerFalda().filter((x) => x.n).map((x) => 'falda ' + (x.i + 1) + ': ' + x.info.ang + '° verso ' + fvDirTx(x.info.asp) + ', ' + x.n + ' moduli (ingresso ' + x.k.map((k) => k + 1).join(' e ') + ')').join('; ') : FV.ang + '° verso ' + dirN + ' · ' + fvK(FV.sup, 0) + ' m² utili' + (fvCap1() !== null ? ' · ci stanno ' + fvCap1() + ' moduli (dal disegno)' : '');
     const fasi = inv.fasi === 1 ? 'monofase 230 V' : 'trifase 400 V', oggi = new Date();
     const R = fvCv(), cv = FV.cv, dcOk = R && R.dc.lOk && R.dc.i >= 0, acOk = R && R.ac.lOk && R.ac.j >= 0;
     return {
@@ -231,7 +252,7 @@
         ['Stringhe', ins.map((x) => 'ingresso ' + (x.k + 1) + ': ' + x.s + ' × ' + x.n + ' moduli in serie').join('; ')],
         ['Tensione a vuoto max', fvK(vocMax, 0) + ' V a ' + FV.tMin + ' °C'],
         ['Corrente di cortoc.', ins.map((x) => 'ingresso ' + (x.k + 1) + ': ' + fvK(x.s * m.isc, 2) + ' A').join('; ')],
-        ['Tetto', FV.ang + '° verso ' + dirN + ' · ' + fvK(FV.sup, 0) + ' m² utili'],
+        ['Tetto', tettoTx],
         ['Inverter', inv.marca + ' ' + tg.m + ' · ' + fvK(tg.pac / 1000, 1) + ' kW · ' + fasi],
         ['Uscita AC', fvK(R ? R.ac.ib : iac, 1) + ' A; magnetotermico ' + (R && R.ac.In ? R.ac.In : mt) + ' A (taglia subito sopra)'],
         ['Sezionatore DC', 'almeno ' + fvK(iscMax * 1.25, 1) + ' A (1,25 × Isc) e ' + Math.ceil(vocMax / 50) * 50 + ' V'],
@@ -534,7 +555,7 @@
     if (FV_STEPS.indexOf(FV.gs) < 0) FV.gs = 'incl';
     const st = FV.gs, i = FV_STEPS.indexOf(st), dirN = (FV_DIR.find((x) => x[0] === FV.asp) || [0, FV.asp + '°'])[1];
     // al passo delle stringhe l'app propone da sola, ogni volta che sono cambiati tetto, moduli o inverter
-    if (st === 'str') { const key = [FV.mod, FV.inv, FV.tg, FV.sup, FV.tMin].join('|'); if (FV.gKey !== key) { FV.gKey = key; fvProponi(); } }
+    if (st === 'str') { const key = [FV.mod, FV.inv, FV.tg, FV.sup, FV.tMin, window.ttSig ? ttSig() : ''].join('|'); if (FV.gKey !== key) { FV.gKey = key; fvProponi(); } }
     $('fvPj').classList.toggle('gdOff', st !== 'ris');
     let h = psModo() + psTop(i + 1, FV_STEPS.length, FV_SNOM[st]);
     h += psElenco({ key: 'fvi', L: FV_STEPS, lab: FV_PLB, ok: fvOk, cur: st, esito: (x) => { if (x === 'cavi' || x === 'prot') return fvCvEsito(fvCv()); if (x !== 'ctrl' && x !== 'ris') return null; const ch = fvChecks(); return ch.some((c) => c.lv === 'err') ? 'ko' : ch.some((c) => c.lv === 'warn') ? 'riv' : null; } });
@@ -545,11 +566,13 @@
         psCos('ang', 'Come lo misuro?', 'Dal disegno della sezione, oppure dalla pendenza: una falda al 30% è inclinata di circa 17°, al 50% di circa 27°, al 58% di circa 30°. Nel Luogo, in Energia, puoi misurarla anche con il telefono.');
     } else if (st === 'orient') {
       h += psQ('Verso dove guarda la falda?', 'Il lato del tetto dove metti i moduli. Più guarda a sud, più produce.') +
-        (FV.tetto && window.ttLegato && ttLegato() ? '<p class="ttUso">✓ Dal disegno: la falda guarda verso ' + fvDirTx(FV.asp) + ' (' + fvSg(FV.asp) + '). Se scegli qui sotto, cambi a mano.</p>' : '') +
+        (fvPiu() ? '<p class="ttUso">✓ Più falde dal disegno: ognuna ha il suo orientamento. Qui sotto c’è quello della falda ' + (FV.tetto.scelta + 1) + '.</p>' : '') +
+        (FV.tetto && window.ttLegato && ttLegato() && !fvPiu() ? '<p class="ttUso">✓ Dal disegno: la falda guarda verso ' + fvDirTx(FV.asp) + ' (' + fvSg(FV.asp) + '). Se scegli qui sotto, cambi a mano.</p>' : '') +
         '<div class="gdOpts">' + FV_ORI.map((x) => psOpt('data-fa="' + x[0] + '"', x[1], x[2], x[0] === FV.asp)).join('') + '</div>';
     } else if (st === 'sup') {
       h += psQ('Quanto tetto hai per i moduli?', 'La parte di falda libera, senza camini, lucernari e i bordi da lasciare liberi. In metri quadri.') +
-        (FV.tetto && window.ttLegato && ttLegato() ? '<p class="ttUso">✓ Dal disegno: ' + fvK(FV.sup, 1) + ' m², ostacoli disegnati già tolti. I bordi liberi non sono tolti: se servono, riduci qui.</p>' : '') +
+        (fvPiu() ? '<p class="ttUso">✓ Più falde dal disegno: i moduli che stanno su ogni falda li conto dalla posa (passo dell’inclinazione). Qui sotto la somma delle superfici.</p>' : fvCap1() !== null ? '<p class="ttUso">✓ Dal disegno: sulla falda ci stanno ' + fvCap1() + ' moduli (posa al passo dell’inclinazione). È questo numero che conta nei controlli.</p>' : '') +
+        (FV.tetto && window.ttLegato && ttLegato() && !fvPiu() ? '<p class="ttUso">✓ Dal disegno: ' + fvK(FV.sup, 1) + ' m², ostacoli disegnati già tolti. I bordi liberi non sono tolti: se servono, riduci qui.</p>' : '') +
         '<div class="sCard"><div class="pgSup"><button type="button" data-fn="sup" data-d="-1" aria-label="Meno 5 metri quadri">−</button><span><input type="text" inputmode="decimal" id="fvSupIn" value="' + (FV.supOk ? fvK(FV.sup, 1) : '') + '" placeholder="0" aria-label="Superficie utile in metri quadri"> m²</span><button type="button" data-fn="sup" data-d="1" aria-label="Più 5 metri quadri">+</button></div>' +
         '<p class="sNota">Con i moduli di adesso, ogni modulo occupa circa ' + fvK(m.dim[0] * m.dim[1] / 1e6, 1) + ' m².</p></div>';
     } else if (st === 'freddo') {
@@ -578,10 +601,11 @@
       const rg = fvRangeSerie(m, inv, tg, { tMin: FV.tMin }), r = tot ? fvDcAc(m, tot, tg) : 0;
       h += psQ('Come colleghi i moduli?', 'I moduli si mettono in fila (in serie) a formare una stringa. Ti ho già proposto come farlo: se va bene, vai avanti.') +
         '<div class="sCard psRis"><div class="pgBig"><span>Impianto</span><b>' + fvK(kwp, 2) + ' <small>kWp</small></b><span>' + tot + ' moduli · ' + (r ? Math.round(r * 100) + '% della taglia dell’inverter' : 'nessuna stringa') + '</span></div>' +
-        (function () { let s = ''; for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; if (c.s) s += '<div class="sKv"><span>Ingresso ' + (k + 1) + '</span><b>' + c.s + (c.s === 1 ? ' stringa' : ' stringhe') + ' da ' + c.n + ' moduli</b></div>'; } return s; })() +
+        (function () { let s = ''; for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; if (c.s) s += '<div class="sKv"><span>Ingresso ' + (k + 1) + (fvPiu() ? ' · falda ' + (ttFaldaDi(k) + 1) : '') + '</span><b>' + c.s + (c.s === 1 ? ' stringa' : ' stringhe') + ' da ' + c.n + ' moduli</b></div>'; } return s; })() +
+        (fvPiu() ? '<p class="sNota">Ogni ingresso su una falda: la falda la cambi in «Cambia a mano».</p>' : '') +
         '<button type="button" class="sBtn" id="fvAuto">Proponi di nuovo</button></div>' +
         '<details class="psCos" data-k="man"><summary>Cambia a mano</summary><div><div class="fvRg">Con questo modulo e ' + FV.tMin + ' °C: da <b>' + rg.nMin + '</b> a <b>' + rg.nMax + '</b> moduli in serie per stringa.</div>';
-      for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; h += '<div class="fvIn"><div class="cdT">Ingresso ' + (k + 1) + (c.s ? '' : ' · non usato') + '</div>' + fvNum('n' + k, c.n, 'moduli', 'In serie') + fvNum('s' + k, c.s, c.s === 1 ? 'stringa' : 'stringhe', 'Stringhe in parallelo (max ' + inv.spm + ')') + '</div>'; }
+      for (let k = 0; k < inv.n; k++) { const c = FV.cfg[k]; h += '<div class="fvIn"><div class="cdT">Ingresso ' + (k + 1) + (c.s ? '' : ' · non usato') + '</div>' + fvNum('n' + k, c.n, 'moduli', 'In serie') + fvNum('s' + k, c.s, c.s === 1 ? 'stringa' : 'stringhe', 'Stringhe in parallelo (max ' + inv.spm + ')') + fvFaldaChips(k) + '</div>'; }
       h += '</div></details>' +
         psCos('mppt', 'Cosa sono stringa e ingresso?', 'Una stringa è una fila di moduli collegati uno dopo l’altro. L’inverter ha uno o più ingressi (MPPT): ognuno regola le sue stringhe. Due ingressi servono anche per due falde con orientamenti diversi.');
     } else if (st === 'ctrl') {
@@ -591,7 +615,7 @@
         psCos('reg', 'Cosa controllo?', 'Che al freddo la tensione non superi i limiti; che a caldo e a freddo resti nella finestra in cui l’inverter lavora bene; che le correnti stiano nei limiti di ogni ingresso; che la potenza dei moduli sia tra il 70% e il 120% di quella dell’inverter; che i moduli stiano sul tetto. <a href="' + FX.regole.fonte + '" target="_blank" rel="noopener">Esempio di relazione ›</a>');
     } else if (st === 'prod') {
       h += psQ('Quanta energia produce?', 'Chiedo a PVGIS, il servizio della Commissione europea, per il punto del progetto. Serve la rete. Puoi anche saltare questo passo.') +
-        '<div class="sCard"><p class="sNota">' + fvK(kwp, 2) + ' kWp, ' + FV.ang + '° verso ' + escHtml(dirN) + ', perdite di sistema 14%.</p>' +
+        '<div class="sCard"><p class="sNota">' + fvPvDesc(kwp, dirN) + ', perdite di sistema 14%.</p>' +
         '<div class="btRow"><button type="button" class="btP" id="fvPvgis"' + (FV.pvBusy || !tot ? ' disabled' : '') + '>' + (FV.pvBusy ? 'Chiedo a PVGIS…' : 'Calcola la produzione') + '</button></div>' +
         (FV.pvErr ? '<p class="pvErr">' + escHtml(FV.pvErr) + '</p>' : '') +
         (FV.pv ? '<div class="pvBig"><div><b>' + fmtInt(FV.pv.ey) + '</b><span>kWh all’anno</span></div><div><b>' + fmtInt(FV.pv.ey / FV.pv.kwp) + '</b><span>kWh per kWp</span></div></div>' +
@@ -620,7 +644,7 @@
         '<div class="sKv"><span>Inverter</span><b>' + escHtml(tg.m) + '</b></div><div class="sKv"><span>Tetto</span><b>' + FV.ang + '° verso ' + escHtml(dirN) + '</b></div>' +
         '<div class="sKv"><span>Batteria</span><b>' + (FV.bat ? 'sì' : 'no') + '</b></div>' +
         (FV.pv ? '<div class="sKv"><span>Produzione (PVGIS)</span><b>' + fmtInt(FV.pv.ey) + ' kWh/anno</b></div>' : '') +
-        (FV.pv && FV.pv.ideal && FV.pv.ang === FV.ang && FV.pv.asp === FV.asp && Math.abs(FV.pv.kwp - kwp) <= 0.01 ? '<div class="sKv"><span>Voto della produzione</span><b>' + String(Math.round(Math.min(1, FV.pv.ey / FV.pv.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10</b></div>' : '') +
+        (FV.pv && FV.pv.ideal && FV.pv.ang === FV.ang && FV.pv.asp === FV.asp && Math.abs(FV.pv.kwp - kwp) <= 0.01 && (FV.pv.key || '') === fvPvKey() ? '<div class="sKv"><span>Voto della produzione</span><b>' + String(Math.round(Math.min(1, FV.pv.ey / FV.pv.ideal.ey) * 100) / 10).replace('.', ',') + ' su 10</b></div>' : '') +
         (function () { const n = fvChecks().filter((x) => x.lv === 'err').length; return n ? '<p class="sNota"><b>' + (n === 1 ? 'Un controllo non è superato' : n + ' controlli non sono superati') + ':</b> guarda il passo dei controlli.</p>' : ''; })() + '</div>' +
         '<p class="psSub">Quanto costa</p>' + fvCoHtml() +
         '<p class="psSub">Posa e titolo edilizio</p><div class="sCard"><p class="sNota">Come vanno messi i moduli perché l’impianto valga per l’obbligo rinnovabili, e che pratica serve.</p>' + D.posa.map((r) => '<div class="sKv"><span>' + escHtml(r[0]) + '</span><b>' + escHtml(r[1]) + '</b></div>').join('') +
@@ -637,6 +661,39 @@
     if (st === 'ris') pjEditBar('fvPj', 'orientis.impianti', FV.edit);
   }
   // v103: valutazione della produzione, come l'edificio di riferimento: stesso impianto (stessi kWp) con angoli ottimali del luogo
+  /* v114 – proposta con più falde: gli ingressi vanno sulle falde più rivolte a sud (a pari orientamento, la più grande),
+     una falda per ingresso; ogni ingresso ha le sue stringhe (stesso numero di moduli dentro l'ingresso), e su ogni falda
+     non si mettono più moduli di quanti ci stanno. Si cerca la potenza più vicina al 110% della taglia, tra 70% e 120%. */
+  function fvProponiPiu(m, inv, tg, R, rg) {
+    const T = fvTT(), ord = T.falde.map((f, i) => ttInfo(i)).filter((x) => x.cap >= rg.nMin && Math.abs(x.az) <= 112.5).sort((a, b) => Math.abs(a.az) - Math.abs(b.az) || b.cap - a.cap);
+    if (!ord.length) return false;
+    let best = null;
+    for (let used = 1; used <= Math.min(inv.n, ord.length); used++) {
+      const opz = [];
+      for (let k = 0; k < used; k++) { const o = []; for (let n = rg.nMin; n <= rg.nMax; n++) for (let s = 1; s <= inv.spm; s++) if (n * s <= ord[k].cap && fvVerifica(m, inv, tg, n, s, R, k).ok) o.push([n, s]); opz.push(o); }
+      if (opz.some((o) => !o.length)) continue;
+      const giro = (k, sc) => {
+        if (k === used) {
+          const tot = sc.reduce((a, x) => a + x[0] * x[1], 0), r = tot * m.p / tg.pac;
+          if (tot * m.p > tg.pdc || r < FX.regole.dcacMin || r > FX.regole.dcacMax) return;
+          const v = Math.abs(r - 1.1) + (used > 1 ? 0 : 0.02);
+          if (!best || v < best.v) best = { v: v, sc: sc.slice(), used: used };
+          return;
+        }
+        opz[k].forEach((x) => { sc.push(x); giro(k + 1, sc); sc.pop(); });
+      };
+      giro(0, []);
+    }
+    if (!best) return false;
+    const cfg = []; for (let k = 0; k < Math.max(2, inv.n); k++) cfg.push(k < best.used ? { n: best.sc[k][0], s: best.sc[k][1], f: ord[k].i } : { n: (FV.cfg[k] && FV.cfg[k].n) || 7, s: 0, f: ord[0].i });
+    FV.cfg = cfg; return true;
+  }
+  // scelta della falda per ogni ingresso (con più falde)
+  function fvFaldaChips(k) {
+    if (!fvPiu() || !FV.cfg[k] || !FV.cfg[k].s) return '';
+    const T = fvTT(), f = ttFaldaDi(k);
+    return '<p class="cvQ">Sulla falda</p><div class="fvChips">' + T.falde.map((x, i) => { const n = ttInfo(i); return '<button type="button" data-ttf="' + k + '" data-ttfi="' + i + '"' + (i === f ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (i + 1) + ' · ' + fvDirTx(n.az) + '</button>'; }).join('') + '</div>';
+  }
   function fvDirTx(a) {
     const n = Math.abs(a), l = a < 0 ? 'Est' : 'Ovest';
     return n <= 22 ? 'sud' : n <= 67 ? (a < 0 ? 'sud-est' : 'sud-ovest') : n <= 112 ? l.toLowerCase() : n <= 157 ? (a < 0 ? 'nord-est' : 'nord-ovest') : 'nord';
@@ -645,7 +702,8 @@
   function fvValuta(kwp, tot) {
     const P = FV.pv; if (!P) return '';
     if (!P.ideal) return '<p class="sNota">Per la valutazione serve il confronto con il caso ideale: tocca «Calcola la produzione» di nuovo.</p>';
-    if (P.ang !== FV.ang || P.asp !== FV.asp || Math.abs(P.kwp - kwp) > 0.01) return '<p class="sNota">Hai cambiato tetto o moduli dopo il calcolo: ricalcola la produzione per aggiornare la valutazione.</p>';
+    if (P.ang !== FV.ang || P.asp !== FV.asp || Math.abs(P.kwp - kwp) > 0.01 || (P.key || '') !== fvPvKey()) return '<p class="sNota">Hai cambiato tetto o moduli dopo il calcolo: ricalcola la produzione per aggiornare la valutazione.</p>';
+    if (P.falde) return fvValutaPiu(P, kwp, tot);
     const ey = P.ey, id = P.ideal, r = Math.min(1, ey / id.ey), pc = Math.round(r * 100);
     const voto = String(Math.round(r * 100) / 10).replace('.', ',');
     const cl = r >= 0.9 ? ['info', r >= 0.95 ? 'Ottimo' : 'Buono'] : r >= 0.8 ? ['media', 'Discreto'] : ['alta', 'Da migliorare'];
@@ -660,7 +718,7 @@
         : 'Con l’inclinazione ottimale di ' + Math.round(P.tilt.ang) + '° (restando verso ' + fvDirTx(FV.asp) + ') guadagneresti circa ' + fmtInt(g) + ' kWh all’anno (+' + Math.round(g / ey * 100) + '%). Su una falda l’inclinazione è quella del tetto: si cambia solo con strutture di supporto.');
     }
     if (perO >= 0.01 * ey && Math.abs(FV.asp - id.asp) >= 20) su.push('La falda guarda a ' + fvDirTx(FV.asp) + ' (' + fvSg(FV.asp) + '): il lato migliore qui è ' + fvDirTx(id.asp) + '. Se hai un’altra falda più rivolta a sud, valuta di metterci i moduli.');
-    const m = fvMod(), tg = fvTg(), mx = Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
+    const m = fvMod(), tg = fvTg(), c1 = fvCap1(), mx = c1 !== null ? c1 : Math.floor(FV.sup / (m.dim[0] * m.dim[1] / 1e6));
     if (tot && mx > tot) {
       const kx = mx * m.p / 1000, gx = Math.round(ey * kx / kwp - ey), okInv = kx * 1000 <= tg.pdc && fvDcAc(m, mx, tg) <= FX.regole.dcacMax;
       su.push('Sul tetto ci stanno ancora fino a ' + mx + ' moduli (' + fvK(kx, 2) + ' kWp), cioè ' + (mx - tot) + ' in più: la produzione crescerebbe di circa ' + fmtInt(gx) + ' kWh all’anno (+' + Math.round(gx / ey * 100) + '%, in proporzione ai kWp). ' + (okInv ? 'Poi controlla stringhe e inverter.' : 'Con l’inverter scelto sarebbe troppo: servirebbe un inverter più grande.'));
@@ -669,6 +727,21 @@
     h += '<p class="pvSh">Come migliorare</p><ul class="pvSug">' + su.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
       '<p class="sNota">Il voto è la produzione rispetto al caso ideale (stessi kWp, angoli ottimali di PVGIS per il luogo): 9,4 vuol dire il 94%. Le parole (Ottimo dal 95%, Buono dal 90%, Discreto dall’80%) sono una scelta dell’app, da riscontrare: nessuna norma le fissa. Non considera consumi di casa, ombre vicine, neve e distanze tra le file.</p>';
     return h;
+  }
+  // v114: valutazione con più falde: voto rispetto al caso ideale (tutto l'impianto su una falda con gli angoli migliori) e resa di ogni falda
+  function fvValutaPiu(P, kwp, tot) {
+    const id = P.ideal, r = Math.min(1, P.ey / id.ey), voto = String(Math.round(r * 100) / 10).replace('.', ',');
+    const cl = r >= 0.9 ? ['info', r >= 0.95 ? 'Ottimo' : 'Buono'] : r >= 0.8 ? ['media', 'Discreto'] : ['alta', 'Da migliorare'];
+    let h = '<h5 class="pvH">Valutazione della produzione</h5><div class="pvVal"><div class="pvVoto"><b>' + voto + '</b><span>su 10</span></div><div><span class="tg ' + cl[0] + '">' + cl[1] + '</span><p class="sNota">Produci il <b>' + Math.round(r * 100) + '%</b> del caso ideale: lo stesso impianto (' + fvK(kwp, 2) + ' kWp) tutto con ' + Math.round(id.ang) + '° verso ' + fvDirTx(id.asp) + ' (' + fvSg(id.asp) + '), che renderebbe ' + fmtInt(id.ey) + ' kWh all’anno.</p></div></div>';
+    const rese = P.falde.map((x) => ({ x: x, y: x.ey / x.kwp })), top = Math.max(...rese.map((q) => q.y));
+    h += '<p class="pvSh">Falda per falda</p>' + rese.map((q) => '<div class="sKv"><span>Falda ' + (q.x.i + 1) + ' · ' + q.x.ang + '° verso ' + fvDirTx(q.x.asp) + ' · ' + q.x.n + ' moduli</span><b>' + fmtInt(q.x.ey) + ' kWh · ' + fmtInt(q.y) + ' kWh/kWp</b></div>').join('');
+    const su = [];
+    rese.forEach((q) => { if (q.y < 0.9 * top) su.push('La falda ' + (q.x.i + 1) + ' rende il ' + Math.round((1 - q.y / top) * 100) + '% in meno per kWp della migliore: valuta se spostare moduli sulle falde migliori, se c’è posto.'); });
+    const libero = fvPerFalda().reduce((a, x) => a + Math.max(0, x.info.cap - x.n), 0);
+    if (libero) su.push('Sulle falde ci sono ancora ' + libero + ' posti liberi per moduli (posa dal disegno): controlla stringhe e inverter prima di aggiungerne.');
+    if (!su.length) su.push('Le falde usate rendono in modo simile.');
+    return h + '<p class="pvSh">Come migliorare</p><ul class="pvSug">' + su.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+      '<p class="sNota">Ogni falda è calcolata da PVGIS con i suoi kWp, inclinazione e orientamento; poi si somma. Il voto e le sue parole (Ottimo dal 95%, Buono dal 90%, Discreto dall’80%) sono una scelta dell’app, da riscontrare. Non considera consumi di casa, ombre vicine e neve; con più falde su un solo ingresso le perdite di disaccoppiamento non sono calcolate (qui ogni ingresso sta su una falda).</p>';
   }
   async function fvPvgis() {
     const h = pjHere(); if (h.lat == null) { FV.pvErr = 'Serve un luogo: apri il progetto da un punto sulla mappa.'; fviRender(); return; }
@@ -682,8 +755,17 @@
       return { ey: T.E_y, ang: F && F.slope ? +F.slope.value : null, asp: F && F.azimuth ? +F.azimuth.value : null };
     };
     try {
+      if (fvPiu()) {
+        // v114: una richiesta per ogni falda usata, con i suoi kWp, inclinazione e orientamento; poi si somma
+        const pf = fvPerFalda().filter((x) => x.n), mp = fvMod().p;
+        const rs = await Promise.all(pf.map((x) => chiedi({ peakpower: String(Math.round(x.n * mp / 10) / 100), angle: String(x.info.ang), aspect: String(x.info.asp) })));
+        const b = await chiedi({ optimalangles: '1' }).catch(() => null);
+        const falde = pf.map((x, j) => ({ i: x.i, n: x.n, kwp: x.n * mp / 1000, ang: x.info.ang, asp: x.info.asp, ey: rs[j].ey }));
+        FV.pv = { ey: falde.reduce((a, x) => a + x.ey, 0), kwp: kwp, ang: FV.ang, asp: FV.asp, ideal: b && b.ang !== null && b.asp !== null ? b : null, tilt: null, falde: falde, key: fvPvKey() };
+      } else {
       const [a, b, c] = await Promise.all([chiedi({ angle: String(FV.ang), aspect: String(FV.asp) }), chiedi({ optimalangles: '1' }).catch(() => null), chiedi({ optimalinclination: '1', aspect: String(FV.asp) }).catch(() => null)]);
       FV.pv = { ey: a.ey, kwp: kwp, ang: FV.ang, asp: FV.asp, ideal: b && b.ang !== null && b.asp !== null ? b : null, tilt: c && c.ang !== null ? c : null };
+      }
     } catch (e) { FV.pvErr = 'Calcolo non riuscito: ' + describeError(e) + '. Riprova tra poco.'; }
     FV.pvBusy = false; fviRender();
   }

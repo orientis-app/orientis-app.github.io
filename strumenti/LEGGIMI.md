@@ -57,3 +57,4 @@
 - test_v111.py: v111, correzioni della revisione del 19/12/2026 (fusibili di stringa come ABB; limiti di U di tutte le zone nella Stratigrafia).
 - test_v112.py: v112, ritocchi della revisione (sotto il solaio c'è…, nota sui cavi DC).
 - test_v113.py: v113, tetto del Fotovoltaico dal DXF (tappa 1); crea i DXF di prova con make_tetti_prova.py.
+- test_v114.py: v114, tetto dal DXF tappa 2 (posa dei moduli per falda, più falde, PVGIS per falda simulato).
