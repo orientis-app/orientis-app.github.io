@@ -12,12 +12,17 @@
    - l'area vera della falda = area in pianta / cos(inclinazione); gli ostacoli disegnati dentro la falda si tolgono allo stesso modo.
    I bordi liberi (distanze da colmo, gronda, confini, regole antincendio e vento) NON si tolgono: dipendono dal caso, da riscontrare.
    v114 (tappa 2): posa dei moduli per falda (vedi posa) e impianto su più falde: ogni ingresso dell'inverter su una falda,
-   produzione PVGIS falda per falda e poi sommata (in impianto.js). */
+   produzione PVGIS falda per falda e poi sommata (in impianto.js).
+   v115: lunghezza dei cavi dal disegno. Livelli FV-CAVO-DC e FV-CAVO-AC (percorso disegnato, linee o polilinee aperte) e
+   FV-DISCESA (un cerchio dove i cavi scendono dal tetto). Lunghezza vera: ogni tratto sopra una falda si misura sul piano della falda,
+   √(tratto lungo la gronda² + (tratto in salita in pianta / cos inclinazione)²); fuori dalle falde vale la pianta.
+   Senza percorso disegnato, con il punto di discesa, l'app stima il percorso dal modulo più lontano: prima lungo la pendenza, poi
+   parallelo alla gronda (regola dell'app, è una stima). Dislivello fino all'inverter, tratto interno e scorta li scrive chi progetta. */
 'use strict';
 
 const FVT = (function () {
   const TOL = 0.02;                 // 2 cm: due lati sono «in comune» se stanno sulla stessa retta entro 2 cm e si sovrappongono
-  const RX = { falda: /falda|falde/i, ost: /ostacol|camin|lucern|abbain|comign/i, nord: /nord|north/i };
+  const RX = { falda: /falda|falde/i, ost: /ostacol|camin|lucern|abbain|comign/i, nord: /nord|north/i, cdc: /cav.*dc|dc.*cav/i, cac: /cav.*ac|ac.*cav/i, disc: /discesa|calata/i };
 
   const area = (P) => { let s = 0; for (let i = 0, n = P.length; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
   function baric(P) {
@@ -92,7 +97,11 @@ const FVT = (function () {
     const F = usati.filter((x) => x.chiusi > 0 && RX.falda.test(x.n)).map((x) => x.n);
     const O = usati.filter((x) => x.chiusi > 0 && RX.ost.test(x.n) && F.indexOf(x.n) < 0).map((x) => x.n);
     const N = usati.filter((x) => RX.nord.test(x.n) && F.indexOf(x.n) < 0 && O.indexOf(x.n) < 0).map((x) => x.n);
-    return { tutti: usati, F: F, O: O, N: N };
+    const lib = (x) => F.indexOf(x.n) < 0 && O.indexOf(x.n) < 0 && N.indexOf(x.n) < 0;
+    const CD = usati.filter((x) => lib(x) && RX.cdc.test(x.n)).map((x) => x.n);
+    const CA = usati.filter((x) => lib(x) && CD.indexOf(x.n) < 0 && RX.cac.test(x.n)).map((x) => x.n);
+    const DS = usati.filter((x) => lib(x) && CD.indexOf(x.n) < 0 && CA.indexOf(x.n) < 0 && RX.disc.test(x.n)).map((x) => x.n);
+    return { tutti: usati, F: F, O: O, N: N, CD: CD, CA: CA, DS: DS };
   }
 
   /* analisi: D dal lettore, P = pezzi già stesi, sel = { m (metri per unità), F, O, N (nomi dei livelli), nAng (nord a mano, radianti) } */
@@ -211,7 +220,88 @@ const FVT = (function () {
     return best;
   }
 
-  return { analizza, livelli, falda, azimut, inclDa, area, dentro, nord, posa, RX, TOL };
+  /* v115 – cavi dal disegno */
+  // linea spezzata (in metri) di un pezzo: polilinee aperte o chiuse (gli archi delle polilinee diventano 32 tratti), linee, archi
+  function linea(z, m) {
+    if (z.k === 'a') { const n = Math.max(4, Math.ceil(Math.abs(z.da) / (2 * Math.PI) * 32)); return Array.from({ length: n + 1 }, (_, k) => { const a = z.a1 + z.da * k / n; return [(z.x + z.r * Math.cos(a)) * m, (z.y + z.r * Math.sin(a)) * m]; }); }
+    if (z.k !== 'p' || !z.v || z.v.length < 2) return null;
+    const V = z.v, n = V.length, out = [], seg = z.ch ? n : n - 1;
+    for (let k = 0; k < seg; k++) {
+      const a = V[k], b = V[(k + 1) % n]; out.push([a[0] * m, a[1] * m]);
+      if (a[2]) {   // bulge: arco da a a b
+        const th = 4 * Math.atan(a[2]), dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy); if (!(c > 0)) continue;
+        const d = c / (2 * Math.tan(th / 2)), r = Math.abs(c / (2 * Math.sin(th / 2)));   // centro a sinistra della corda se il bulge è positivo
+        const cx = (a[0] + b[0]) / 2 - dy / c * d, cy = (a[1] + b[1]) / 2 + dx / c * d, a0 = Math.atan2(a[1] - cy, a[0] - cx);
+        for (let j = 1; j < 32; j++) { const w = a0 + th * j / 32; out.push([(cx + r * Math.cos(w)) * m, (cy + r * Math.sin(w)) * m]); }
+      }
+    }
+    const u = z.ch ? V[0] : V[n - 1]; out.push([u[0] * m, u[1] * m]);
+    return out;
+  }
+  // percorsi e punto di discesa dai livelli scelti (sel = { m, CD, CA, DS })
+  function tracce(D, P, sel) {
+    const nome = (z) => D.livelli[z.l] ? D.livelli[z.l].n : '', m = sel.m, dc = [], ac = [], ds = [];
+    P.forEach((z) => {
+      const n = nome(z);
+      if ((sel.CD || []).indexOf(n) >= 0 || (sel.CA || []).indexOf(n) >= 0) { const L = linea(z, m); if (L) ((sel.CD || []).indexOf(n) >= 0 ? dc : ac).push(L); }
+      else if ((sel.DS || []).indexOf(n) >= 0) {
+        if (z.k === 'a') ds.push([z.x * m, z.y * m, 0]);
+        else { const c = contorno(z, m); if (c && !c.cerchio) ds.push(baric(c.pts).concat(1)); else { const L = linea(z, m); if (L) ds.push([L[0][0], L[0][1], 2]); } }
+      }
+    });
+    ds.sort((a, b) => a[2] - b[2]);   // prima i cerchi, poi i contorni chiusi, poi le linee
+    const r = (L) => L.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]);
+    return { dc: dc.map(r), ac: ac.map(r), disc: ds.length ? [+ds[0][0].toFixed(3), +ds[0][1].toFixed(3)] : null, nDisc: ds.length };
+  }
+  // geometria delle falde per le lunghezze: G = [{ pts, dir (in discesa, in pianta), k = cos inclinazione }]
+  // un punto sta su una falda se è dentro, o sul bordo entro 1 cm (un cavo lungo un colmo o una gronda)
+  function suBordo(p, P) {
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+      if (Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= 0.01) return true;
+    }
+    return false;
+  }
+  function faldaDi(p, G) { for (let i = 0; i < G.length; i++) if (dentro(p, G[i].pts)) return i; for (let i = 0; i < G.length; i++) if (suBordo(p, G[i].pts)) return i; return -1; }
+  function vero(a, b, G) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (!(L > 0)) return 0;
+    const n = Math.max(1, Math.ceil(L / 0.2)); let s = 0;
+    for (let j = 0; j < n; j++) {
+      const mp = [a[0] + dx * (j + 0.5) / n, a[1] + dy * (j + 0.5) / n], i = faldaDi(mp, G), ex = dx / n, ey = dy / n;
+      if (i < 0) { s += L / n; continue; }
+      const g = G[i], ds = ex * g.dir[0] + ey * g.dir[1], dt = ex * -g.dir[1] + ey * g.dir[0];
+      s += Math.hypot(dt, ds / Math.max(g.k, 0.05));
+    }
+    return s;
+  }
+  // lunghezza in pianta e vera di un percorso fatto di più linee; «catene» = gruppi di tratti collegati (entro 5 cm)
+  function lunghezza(linee, G) {
+    let piano = 0, v = 0;
+    linee.forEach((L) => { for (let i = 0; i < L.length - 1; i++) { piano += Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); v += vero(L[i], L[i + 1], G); } });
+    const pa = linee.map((_, i) => i), su = (i) => (pa[i] === i ? i : (pa[i] = su(pa[i])));
+    const vicini = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.05;
+    for (let i = 0; i < linee.length; i++) for (let j = i + 1; j < linee.length; j++) {
+      const A = linee[i], B = linee[j];
+      if (A.some((p) => vicini(p, B[0]) || vicini(p, B[B.length - 1])) || B.some((p) => vicini(p, A[0]) || vicini(p, A[A.length - 1]))) pa[su(i)] = su(j);
+    }
+    const catene = new Set(linee.map((_, i) => su(i))).size;
+    return { piano: piano, vero: v, catene: catene, tratti: linee.length };
+  }
+  /* stima senza percorso: dal centro di ogni modulo al punto di discesa, prima lungo la pendenza della falda del modulo e poi
+     parallelo alla gronda (misure vere sul piano della falda). mod = [{ i (falda), c: [x, y] }]. Si tiene il modulo più lontano. */
+  function stima(mod, disc, G) {
+    let best = null;
+    mod.forEach((q) => {
+      const g = G[q.i]; if (!g) return;
+      const dx = disc[0] - q.c[0], dy = disc[1] - q.c[1], ds = dx * g.dir[0] + dy * g.dir[1], dt = dx * -g.dir[1] + dy * g.dir[0];
+      const L = Math.abs(ds) / Math.max(g.k, 0.05) + Math.abs(dt);
+      if (!best || L > best.L) best = { L: L, i: q.i, da: q.c, gomito: [q.c[0] + g.dir[0] * ds, q.c[1] + g.dir[1] * ds] };
+    });
+    return best;
+  }
+
+  return { analizza, livelli, falda, azimut, inclDa, area, dentro, nord, posa, tracce, lunghezza, stima, vero, RX, TOL };
 })();
 if (typeof module !== 'undefined') module.exports = FVT;
 
@@ -222,6 +312,7 @@ if (typeof document !== 'undefined') (function () {
   const ttF = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ',');
   const COL = ['#e0a526', '#3a86b4', '#5a9e4b', '#b4588c', '#7a6ad0', '#c8643c', '#3fa3a0', '#8c8c3c'];
   const UN = [[1, 'metri'], [0.01, 'centimetri'], [0.001, 'millimetri']];
+  const TT_LK = ['F', 'O', 'N', 'CD', 'CA', 'DS'];
 
   function ttDir(a) {
     const n = Math.abs(a), l = a < 0 ? 'est' : 'ovest';
@@ -242,6 +333,7 @@ if (typeof document !== 'undefined') (function () {
         gi: Math.min(v.gi || 0, Math.max(0, f.cand.length - 1)), incl: isFinite(v.incl) ? v.incl : FV.ang, modo: v.modo || 'gradi', dh: v.dh || 0 };
     });
     if (!(T.scelta < T.falde.length)) T.scelta = 0;
+    T.cav = FVT.tracce(RAW.D, RAW.P, { m: T.m, CD: T.CD || [], CA: T.CA || [], DS: T.DS || [] });
   }
   function ttDati(i) {
     const T = FV.tetto, f = T.falde[i];
@@ -275,6 +367,66 @@ if (typeof document !== 'undefined') (function () {
   window.ttFaldaDi = (k) => { const T = FV.tetto, c = FV.cfg[k]; return c && c.f >= 0 && c.f < T.falde.length ? c.f : T.scelta; };
   window.ttLegato = () => { const T = FV.tetto; return !!(T && T.uso && T.uso.ang === FV.ang && T.uso.asp === FV.asp && T.uso.sup === FV.sup); };
 
+  /* v115: lunghezza dei cavi dal disegno */
+  function ttGeo() { return FV.tetto.falde.map((f, i) => { const d = ttDati(i); return { pts: f.pts, dir: d.dir, k: Math.cos(d.incl * Math.PI / 180) }; }); }
+  function ttModC() {
+    const T = FV.tetto, out = [];
+    T.falde.forEach((f, i) => {
+      if (!(i === T.scelta || window.ttPiu())) return;
+      const q = ttPosa(i).quad;
+      if (q.length) q.forEach((r) => out.push({ i: i, c: [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2] }));
+      else f.pts.forEach((p) => out.push({ i: i, c: p }));   // nessun modulo: gli spigoli della falda
+    });
+    return out;
+  }
+  const TCX0 = { dh: 0, int: 0, sc: 0, ap: 0, uDc: null, uAc: null };
+  const ttCx = () => { const T = FV.tetto; if (!T.cvx) T.cvx = {}; Object.keys(TCX0).forEach((k) => { if (!(k in T.cvx)) T.cvx[k] = TCX0[k]; }); return T.cvx; };
+  const su1 = (x) => Math.ceil(x * 10 - 1e-9) / 10;
+  window.ttCavi = function () {
+    const T = FV.tetto; if (!T || !T.cav || !T.falde.length) return null;
+    const G = ttGeo(), x = ttCx(), k = 1 + x.sc / 100;
+    let dc = null, ac = null;
+    if (T.cav.dc.length) dc = Object.assign({ da: 'dis' }, FVT.lunghezza(T.cav.dc, G));
+    else if (T.cav.disc) { const st = FVT.stima(ttModC(), T.cav.disc, G); if (st) dc = { da: 'stima', vero: st.L, st: st }; }
+    if (dc) dc.tot = su1((dc.vero + x.dh + x.int) * k);
+    if (T.cav.ac.length) { ac = FVT.lunghezza(T.cav.ac, G); ac.tot = su1((ac.vero + x.ap) * k); }
+    return { dc: dc, ac: ac };
+  };
+  const ttStep = (k, val, lab, meno, piu) => '<div class="fvNum"><span>' + lab + '</span><div><button type="button" data-tc="' + k + '" data-d="-1" aria-label="' + meno + '">−</button><b>' + val + '</b><button type="button" data-tc="' + k + '" data-d="1" aria-label="' + piu + '">+</button></div></div>';
+  window.ttCaviHtml = function (lato) {
+    const T = FV.tetto; if (!T || !T.falde.length) return '';
+    const C = window.ttCavi(), x = ttCx(), sc = '<p class="cvQ">Scorta per curve e collegamenti</p><div class="fvChips">' + [0, 5, 10, 15, 20].map((v) => ttChip('data-tcs', v, x.sc, v + '%')).join('') + '</div>' +
+      '<p class="sNota">La scegli tu: parte da 0 ed è da riscontrare.</p>';
+    if (lato === 'dc') {
+      if (!C || !C.dc) return '<div class="sCard ttCv"><b>Dal disegno del tetto</b><p class="sNota">Nel DXF non trovo il percorso dei cavi (livello FV-CAVO-DC) né il punto di discesa (un cerchio sul livello FV-DISCESA). Scrivi la lunghezza a mano, oppure aggiungili al disegno e ricaricalo al passo del tetto.</p></div>';
+      const d = C.dc, leg = x.uDc !== null && FV.cv.lDc === x.uDc && x.uDc === d.tot;
+      let h = '<div class="sCard ttCv"><b>Dal disegno del tetto</b>';
+      if (d.da === 'dis') {
+        h += '<div class="sKv"><span>Tratto sul tetto, dal percorso disegnato</span><b>' + ttF(d.vero, 1) + ' m</b></div>' +
+          '<p class="sNota">In pianta ' + ttF(d.piano, 1) + ' m. Sopra le falde conto la lunghezza vera in pendenza: √(tratto lungo la gronda² + (tratto in salita in pianta / cos inclinazione)²).' + '</p>' +
+          (d.catene > 1 ? '<p class="ttWarn">I tratti del percorso non sono tutti collegati (' + d.catene + ' gruppi): li sommo lo stesso. Sul livello FV-CAVO-DC disegna solo il percorso più lungo, dal modulo più lontano alla discesa.</p>' : '');
+      } else {
+        h += '<div class="sKv"><span>Tratto sul tetto, stimato</span><b>' + ttF(d.vero, 1) + ' m</b></div>' +
+          '<p class="sNota">Dal modulo più lontano (falda ' + (d.st.i + 1) + ') al punto di discesa: prima lungo la pendenza, poi parallelo alla gronda, con le misure vere della falda. È una stima: per un valore preciso disegna il percorso sul livello FV-CAVO-DC.</p>' +
+          (T.cav.nDisc > 1 ? '<p class="ttWarn">Sul livello della discesa ci sono ' + T.cav.nDisc + ' elementi: uso il primo cerchio.</p>' : '');
+      }
+      h += ttStep('dh', ttF(x.dh, 1) + ' m', 'Dislivello dal tetto all’inverter', 'Meno 50 centimetri', 'Più 50 centimetri') +
+        ttStep('in', ttF(x.int, 0) + ' m', 'Tratto in orizzontale fino all’inverter', 'Meno 1 metro', 'Più 1 metro') + sc +
+        '<div class="sKv ttTot"><span>Lunghezza DC, solo andata</span><b>' + ttF(d.tot, 1) + ' m</b></div>' +
+        '<p class="sNota">(' + ttF(d.vero, 1) + ' + ' + ttF(x.dh, 1) + ' + ' + ttF(x.int, 0) + ') × ' + ttF(1 + x.sc / 100, 2) + ' = ' + ttF(d.tot, 1) + ' m, arrotondato per eccesso al decimetro.</p>' +
+        (leg ? '<p class="ttUso" data-tcl="dc">✓ La lunghezza qui sotto è quella del disegno.</p>' : '<button type="button" class="ttUsa" data-tc="udc">Usa ' + ttF(d.tot, 1) + ' m</button>') + '</div>';
+      return h;
+    }
+    if (!C || !C.ac) return '';
+    const a = C.ac, leg = x.uAc !== null && FV.cv.lAc === x.uAc && x.uAc === a.tot;
+    return '<div class="sCard ttCv"><b>Dal disegno del tetto</b><div class="sKv"><span>Percorso disegnato (FV-CAVO-AC)</span><b>' + ttF(a.vero, 1) + ' m</b></div>' +
+      (a.catene > 1 ? '<p class="ttWarn">I tratti non sono tutti collegati (' + a.catene + ' gruppi): li sommo lo stesso.</p>' : '') +
+      ttStep('ap', ttF(x.ap, 0) + ' m', 'Tratti non disegnati (salite, discese, altri piani)', 'Meno 1 metro', 'Più 1 metro') +
+      '<div class="sKv ttTot"><span>Lunghezza AC</span><b>' + ttF(a.tot, 1) + ' m</b></div>' +
+      '<p class="sNota">(' + ttF(a.vero, 1) + ' + ' + ttF(x.ap, 0) + ') × ' + ttF(1 + x.sc / 100, 2) + ' = ' + ttF(a.tot, 1) + ' m, con la stessa scorta del lato DC.</p>' +
+      (leg ? '<p class="ttUso" data-tcl="ac">✓ La lunghezza qui sotto è quella del disegno.</p>' : '<button type="button" class="ttUsa" data-tc="uac">Usa ' + ttF(a.tot, 1) + ' m</button>') + '</div>';
+  };
+
   function ttSvg() {
     const T = FV.tetto; let bb = [Infinity, Infinity, -Infinity, -Infinity];
     T.falde.forEach((f) => f.pts.forEach((p) => { bb = [Math.min(bb[0], p[0]), Math.min(bb[1], p[1]), Math.max(bb[2], p[0]), Math.max(bb[3], p[1])]; }));
@@ -301,6 +453,15 @@ if (typeof document !== 'undefined') (function () {
       if (o.cer) g += '<circle pointer-events="none" cx="' + X(o.cer[0]) + '" cy="' + Y(o.cer[1]) + '" r="' + o.cer[2].toFixed(3) + '" fill="#4a4a4a" fill-opacity=".75"/>';
       else if (o.pts) g += '<polygon pointer-events="none" points="' + o.pts.map((p) => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="#4a4a4a" fill-opacity=".75"/>';
     });
+    // v115: percorsi dei cavi, punto di discesa e stima
+    const C = window.ttCavi(), pl = (L, col, w, da) => '<polyline pointer-events="none" points="' + L.map((p) => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + (s * w).toFixed(3) + '" stroke-linecap="round" stroke-linejoin="round"' + (da ? ' stroke-dasharray="' + (s * 0.02).toFixed(3) + ' ' + (s * 0.014).toFixed(3) + '"' : '') + '/>';
+    if (C) {
+      const due = (L, col, da) => pl(L, '#fff', 0.016, false) + pl(L, col, 0.008, da);
+      (T.cav.ac || []).forEach((L) => { g2 += due(L, '#7a3db8'); });
+      (T.cav.dc || []).forEach((L) => { g2 += due(L, '#c0392b'); });
+      if (C.dc && C.dc.da === 'stima') g2 += due([C.dc.st.da, C.dc.st.gomito, T.cav.disc], '#c0392b', true);
+      if (T.cav.disc) g2 += '<circle pointer-events="none" cx="' + X(T.cav.disc[0]) + '" cy="' + Y(T.cav.disc[1]) + '" r="' + (s * 0.018).toFixed(3) + '" fill="#c0392b" stroke="#fff" stroke-width="' + (s * 0.006).toFixed(3) + '"/>';
+    }
     g += g2;
     // nord, in alto a destra
     const r = pad * 0.33, cx = W - pad * 0.72, cy = pad * 0.72, ux = Math.cos(T.nAng), uy = -Math.sin(T.nAng);
@@ -330,10 +491,11 @@ if (typeof document !== 'undefined') (function () {
     // livelli
     if (RAW) {
       const liv = RAW.liv.tutti;
-      h += '<details class="ttLiv"' + (T.F.length ? '' : ' open') + '><summary>Livelli: ' + T.F.length + ' di falde, ' + T.O.length + ' di ostacoli, ' + T.N.length + ' del nord</summary>' +
-        '<p class="sNota">Tocca un livello per dire cosa contiene. Le falde e gli ostacoli devono essere polilinee chiuse.</p>' +
-        liv.map((x) => { const k = T.F.indexOf(x.n) >= 0 ? 'F' : T.O.indexOf(x.n) >= 0 ? 'O' : T.N.indexOf(x.n) >= 0 ? 'N' : ''; return '<div class="ttLv"><span>' + escHtml(x.n) + '<small>' + x.chiusi + ' contorni chiusi</small></span><div class="fvChips">' +
-          [['F', 'Falde'], ['O', 'Ostacoli'], ['N', 'Nord'], ['', 'Niente']].map((c) => '<button type="button" data-ttl="' + escHtml(x.n) + '" data-ttk="' + c[0] + '"' + (c[0] === k ? ' class="on"' : '') + '>' + c[1] + '</button>').join('') + '</div></div>'; }).join('') + '</details>';
+      const nc = (T.CD || []).length + (T.CA || []).length + (T.DS || []).length;
+      h += '<details class="ttLiv"' + (T.F.length ? '' : ' open') + '><summary>Livelli: ' + T.F.length + ' di falde, ' + T.O.length + ' di ostacoli, ' + T.N.length + ' del nord' + (nc ? ', ' + nc + ' dei cavi' : '') + '</summary>' +
+        '<p class="sNota">Tocca un livello per dire cosa contiene. Le falde e gli ostacoli devono essere polilinee chiuse; i percorsi dei cavi sono linee o polilinee aperte; il punto di discesa è un cerchio.</p>' +
+        liv.map((x) => { const k = TT_LK.find((q) => (T[q] || []).indexOf(x.n) >= 0) || ''; return '<div class="ttLv"><span>' + escHtml(x.n) + '<small>' + x.pezzi + ' elementi, ' + x.chiusi + ' contorni chiusi</small></span><div class="fvChips">' +
+          [['F', 'Falde'], ['O', 'Ostacoli'], ['N', 'Nord'], ['CD', 'Cavo DC'], ['CA', 'Cavo AC'], ['DS', 'Discesa'], ['', 'Niente']].map((c) => '<button type="button" data-ttl="' + escHtml(x.n) + '" data-ttk="' + c[0] + '"' + (c[0] === k ? ' class="on"' : '') + '>' + c[1] + '</button>').join('') + '</div></div>'; }).join('') + '</details>';
     } else h += '<p class="sNota">Falde già lette dal disegno. Per cambiare livelli o unità ricarica il file.</p>';
     if (!T.falde.length) {
       return h + '<p class="ttErr">Nessuna falda trovata: scegli il livello delle falde qui sopra (polilinee chiuse).</p>' + carica + '<button type="button" class="ttVia" data-tt="via">Togli il disegno</button></div>';
@@ -343,7 +505,9 @@ if (typeof document !== 'undefined') (function () {
       : '<p class="cvQ">Dov’è il nord nel disegno?</p><div class="fvChips">' + [[90, '↑ In alto'], [0, '→ A destra'], [-90, '↓ In basso'], [180, '← A sinistra']].map((x) => ttChip('data-ttn', x[0], Math.round(T.nAng * 180 / Math.PI), x[1])).join('') + '</div>' +
         '<p class="sNota">' + (T.nDa === 'mano' ? 'Nord scelto a mano.' : 'Nel file non c’è la freccia del nord: per ora lo metto in alto. Da riscontrare sulla planimetria.') + '</p>';
     // disegno e falde
-    h += ttSvg() + '<p class="sNota">La linea spessa è la gronda, la freccia dice da che parte scende la falda. Tocca una falda per sceglierla.</p>';
+    const cv = T.cav && (T.cav.dc.length || T.cav.ac.length || T.cav.disc);
+    h += ttSvg() + '<p class="sNota">La linea spessa è la gronda, la freccia dice da che parte scende la falda. Tocca una falda per sceglierla.' +
+      (cv ? ' In rosso il percorso dei cavi DC' + (T.cav.ac.length ? ', in viola quello AC' : '') + (T.cav.disc ? '; il pallino è il punto di discesa' : '') + (!T.cav.dc.length && T.cav.disc ? '; tratteggiata la stima del percorso più lungo' : '') + '. Le lunghezze sono al passo dei cavi.' : '') + '</p>';
     h += '<div class="ttList">' + T.falde.map((f, i) => {
       const d = ttDati(i);
       return '<button type="button" data-tt="sc" data-ti="' + i + '" class="ttRow' + (i === T.scelta ? ' on' : '') + '"><i style="background:' + COL[i % COL.length] + '">' + (i + 1) + '</i><span><b>' + escHtml(f.nome) + '</b><small>' + ttF(d.aP, 1) + ' m² in pianta · verso ' + ttDir(d.az) + ' (' + ttSg(d.az) + ') · ci stanno ' + ttPosa(i).n + ' moduli' + (window.ttPiu() ? ttUsoTx(i) : '') + '</small></span></button>';
@@ -393,7 +557,7 @@ if (typeof document !== 'undefined') (function () {
       const D = DXFL.leggi(DXFL.decodifica(buf)), S = DXFL.stendi(D), P = S.pezzi;
       const liv = FVT.livelli(D, P);
       RAW = { D: D, P: P, liv: liv };
-      const T = { file: f.name.slice(0, 80), F: liv.F, O: liv.O, N: liv.N, m: 1, mDa: 'nessuna', falde: [], ost: [], scelta: 0 };
+      const T = { file: f.name.slice(0, 80), F: liv.F, O: liv.O, N: liv.N, CD: liv.CD, CA: liv.CA, DS: liv.DS, m: 1, mDa: 'nessuna', falde: [], ost: [], scelta: 0 };
       // unità: dal file o dalle misure delle falde (regola pratica dell'app, la conferma è di chi usa il disegno)
       const zf = P.filter((z) => liv.F.indexOf(D.livelli[z.l].n) >= 0), Z = DXFL.zona(zf.length ? zf : P);
       const lato = Z ? Math.max(Z.bb[2] - Z.bb[0], Z.bb[3] - Z.bb[1]) : 0;
@@ -411,14 +575,20 @@ if (typeof document !== 'undefined') (function () {
     fviRender();
   }
 
+  // v115: se la lunghezza si scrive a mano, la spunta «dal disegno» non vale più (senza ridisegnare: il campo resta attivo)
+  $('fviBody').addEventListener('input', (e) => {
+    const k = e.target.id === 'fvLdc' ? 'dc' : e.target.id === 'fvLac' ? 'ac' : ''; if (!k || !FV.tetto || !FV.tetto.cvx) return;
+    const v = parseFloat(String(e.target.value).replace(',', '.')), u = FV.tetto.cvx[k === 'dc' ? 'uDc' : 'uAc'], el = document.querySelector('[data-tcl="' + k + '"]');
+    if (el) el.textContent = v === u ? '✓ La lunghezza qui sotto è quella del disegno.' : 'Hai scritto la lunghezza a mano: per usare quella del disegno torna a questo passo.';
+  });
   $('fviBody').addEventListener('change', (e) => { if (e.target.id === 'fvTFile') { const f = e.target.files[0]; e.target.value = ''; ttCarica(f); } });
   $('fviBody').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tt],[data-ttu],[data-ttl],[data-ttn],[data-ttm],[data-ttp],[data-ttf]'); if (!b) return;
+    const b = e.target.closest('[data-tt],[data-ttu],[data-ttl],[data-ttn],[data-ttm],[data-ttp],[data-ttf],[data-tc],[data-tcs]'); if (!b) return;
     const T = FV.tetto; if (!T) return;
     const d = b.dataset; haptic(); FV.ttErr = '';
     if (d.ttu) { T.m = +d.ttu; T.mDa = 'mano'; ttRicalcola(); ttApplica(); }
     else if (d.ttl !== undefined) {
-      ['F', 'O', 'N'].forEach((k) => { T[k] = T[k].filter((x) => x !== d.ttl); });
+      TT_LK.forEach((k) => { T[k] = (T[k] || []).filter((x) => x !== d.ttl); });
       if (d.ttk) T[d.ttk].push(d.ttl);
       ttRicalcola(); if (T.falde.length) ttApplica();
     }
@@ -433,6 +603,15 @@ if (typeof document !== 'undefined') (function () {
     else if (d.tt === 'ga') { T.gap = Math.max(0, Math.min(0.2, Math.round(((T.gap || 0) + +d.d * 0.01) * 100) / 100)); }
     else if (d.ttp !== undefined) { T.piu = d.ttp === '1'; ttApplica(); }
     else if (d.ttf !== undefined) { const c = FV.cfg[+d.ttf]; if (c) c.f = +d.ttfi; }
+    else if (d.tc || d.tcs !== undefined) {
+      const x = ttCx(), C = window.ttCavi();
+      if (d.tcs !== undefined) x.sc = +d.tcs;
+      else if (d.tc === 'dh') x.dh = Math.max(0, Math.min(60, Math.round((x.dh + +d.d * 0.5) * 10) / 10));
+      else if (d.tc === 'in') x.int = Math.max(0, Math.min(200, x.int + +d.d));
+      else if (d.tc === 'ap') x.ap = Math.max(0, Math.min(200, x.ap + +d.d));
+      else if (d.tc === 'udc' && C && C.dc) { FV.cv.lDc = Math.min(500, C.dc.tot); x.uDc = FV.cv.lDc; }
+      else if (d.tc === 'uac' && C && C.ac) { FV.cv.lAc = Math.min(500, C.ac.tot); x.uAc = FV.cv.lAc; }
+    }
     else if (d.tt === 'via') { FV.tetto = null; RAW = null; }
     else return;
     e.stopPropagation();

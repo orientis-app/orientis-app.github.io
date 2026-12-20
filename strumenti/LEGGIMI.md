@@ -58,3 +58,4 @@
 - test_v112.py: v112, ritocchi della revisione (sotto il solaio c'è…, nota sui cavi DC).
 - test_v113.py: v113, tetto del Fotovoltaico dal DXF (tappa 1); crea i DXF di prova con make_tetti_prova.py.
 - test_v114.py: v114, tetto dal DXF tappa 2 (posa dei moduli per falda, più falde, PVGIS per falda simulato).
+- test_v115.py: v115, cavi del Fotovoltaico dal DXF del tetto (percorso disegnato e lunghezza vera in pendenza, stima dal punto di discesa, tasto «Usa»). make_tetti_prova.py crea anche cavi-disegnati.dxf e cavi-discesa.dxf.

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e) + ' @ ' + (e.stack or '')[:300]))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','1'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v111', 'v112', 'v113', 'v114')), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v111', 'v112', 'v113', 'v114', 'v115')), 'etichetta della versione')
     # --- fusibili: calcolo puro
     F = """(function(s, iz){ const m={isc:14.31,imp:13.55,vmp:32.47,voc:38.9,fus:null};
       const cv={lDc:20,lAc:15,posaDc:'aria',tDc:60,grDc:1,posaAc:'tubo',tAc:30,grAc:1,dvDc:2,dvAc:2,izMan:0,iacMan:0,rcd:'A',oltre33:false,iccMan:0,idn:0.1};

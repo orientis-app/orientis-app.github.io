@@ -24,7 +24,7 @@ with sync_playwright() as p:
     g.route('**/pvgis?*', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(pvfake(r.request.url))))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok('v114' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v114', 'v115')), 'etichetta della versione')
     # posa: conti a mano sul rettangolo 10 × 5 m (falda sola), modulo 1762 × 1134 mm
     po = g.evaluate("""(()=>{ const f={pts:[[0,0],[10,0],[10,5],[0,5]],cand:[{a:[0,0],b:[10,0],nx:0,ny:-1}]};
       return [FVT.posa(f,0,0,[],1.762,1.134,0,0), FVT.posa(f,0,30,[],1.762,1.134,0,0), FVT.posa(f,0,30,[],1.762,1.134,0.5,0), FVT.posa(f,0,0,[],1.762,1.134,0,0.02),

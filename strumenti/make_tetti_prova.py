@@ -1,4 +1,4 @@
-"""Crea tre DXF di prova per il tetto del Fotovoltaico (v113). Uso: python3 strumenti/make_tetti_prova.py <cartella>."""
+"""Crea i DXF di prova per il tetto del Fotovoltaico (v113; v115: cavi). Uso: python3 strumenti/make_tetti_prova.py <cartella>."""
 import ezdxf, math, sys
 out = sys.argv[1]
 def doc_new(units):
@@ -25,3 +25,20 @@ d = doc_new(0); m = d.modelspace(); d.layers.add('COPERTURA')
 m.add_lwpolyline([(0,0),(9000,0),(9000,3500),(0,3500),(0,0)], dxfattribs={'layer':'COPERTURA'})
 m.add_lwpolyline([(0,3500),(9000,3500),(9000,7000),(0,7000)], close=True, dxfattribs={'layer':'COPERTURA'})
 d.saveas(out + '/capanna-mm.dxf')
+# 4) v115: falda sola 10 x 5 m (in m) con percorso DC disegnato (polilinea a L, lato in salita), cavo AC e discesa
+d = doc_new(6); m = d.modelspace()
+for n in ('FV-FALDA-1','FV-CAVO-DC','FV-CAVO-AC','FV-DISCESA','FV-NORD'): d.layers.add(n)
+m.add_lwpolyline([(0,0),(10,0),(10,5),(0,5)], close=True, dxfattribs={'layer':'FV-FALDA-1'})
+m.add_lwpolyline([(1,4),(1,0.5),(9,0.5)], dxfattribs={'layer':'FV-CAVO-DC'})
+m.add_line((9,0.5),(10,0), dxfattribs={'layer':'FV-CAVO-DC'})
+m.add_line((10,0),(14,0), dxfattribs={'layer':'FV-CAVO-AC'})
+m.add_circle((10,0), 0.2, dxfattribs={'layer':'FV-DISCESA'})
+m.add_line((12,3),(12,4.5), dxfattribs={'layer':'FV-NORD'})
+d.saveas(out + '/cavi-disegnati.dxf')
+# 5) v115: la stessa falda con solo il punto di discesa (stima)
+d = doc_new(6); m = d.modelspace()
+for n in ('FV-FALDA-1','FV-DISCESA','FV-NORD'): d.layers.add(n)
+m.add_lwpolyline([(0,0),(10,0),(10,5),(0,5)], close=True, dxfattribs={'layer':'FV-FALDA-1'})
+m.add_circle((10,0), 0.2, dxfattribs={'layer':'FV-DISCESA'})
+m.add_line((12,3),(12,4.5), dxfattribs={'layer':'FV-NORD'})
+d.saveas(out + '/cavi-discesa.dxf')

@@ -326,7 +326,8 @@
   function fvCvDomCavi(guid) {
     const cv = FV.cv, nStr = FV.cfg.reduce((a, c, k) => a + (k < fvInv().n ? c.s : 0), 0), gr = cv.grDc > 0 ? cv.grDc : nStr;
     const opt = (attr, L, cur) => guid ? '<div class="gdOpts">' + L.map((x) => psOpt(attr + '="' + x[0] + '"', x[1], x[2], x[0] === cur)).join('') + '</div>' : '<div class="fvChips">' + L.map((x) => fvChip(attr, x[0], cur, x[1])).join('') + '</div>';
-    return '<p class="psSub">Lato continua (DC): dai moduli all’inverter</p><div class="sCard">' +
+    const ttc = typeof ttCaviHtml === 'function' && fvTT();
+    return '<p class="psSub">Lato continua (DC): dai moduli all’inverter</p>' + (ttc ? ttCaviHtml('dc') : '') + '<div class="sCard">' +
       fvCvIn('fvLdc', cv.lDc, '0', 'Lunghezza del percorso più lungo, solo andata', 'm') +
       '<p class="sNota">Dal modulo più lontano all’inverter. Il calcolo conta da solo l’andata e il ritorno (+ e −).</p></div>' +
       '<p class="cvQ">Dove passano i cavi dei moduli?</p>' + opt('data-cvpd', POSA_DC, cv.posaDc) +
@@ -334,7 +335,7 @@
       '<p class="sNota">Le portate del cavo solare valgono fino a 60 °C d’ambiente; oltre si riducono. Parto da 70 °C, una scelta prudente dell’app per i cavi sotto i moduli: da riscontrare sul tuo tetto.</p></div>' +
       '<div class="sCard">' + fvNum('cvgr', gr, gr === 1 ? 'stringa' : 'stringhe', 'Stringhe che passano insieme') +
       '<p class="sNota">Più cavi vicini si scaldano a vicenda: la portata si riduce. Se non sai, lascia tutte le stringhe insieme (' + nStr + '): è il caso peggiore. La portata della posa scelta sopra vale già per il + e il − della stessa stringa: qui si contano solo le altre stringhe.</p></div>' +
-      '<p class="psSub">Lato alternata (AC): dall’inverter al quadro</p><div class="sCard">' +
+      '<p class="psSub">Lato alternata (AC): dall’inverter al quadro</p>' + (ttc ? ttCaviHtml('ac') : '') + '<div class="sCard">' +
       fvCvIn('fvLac', cv.lAc, '0', 'Lunghezza dall’inverter al quadro', 'm') + '</div>' +
       '<p class="cvQ">Come passa il cavo?</p>' + opt('data-cvpa', POSA_AC, cv.posaAc) +
       (cv.posaAc === 'man' ? '<div class="sCard">' + fvCvIn('fvIz', cv.izMan, '0', 'Portata del cavo già corretta per posa e temperatura', 'A') + '<p class="sNota">L’app prova le sezioni dalla più piccola e usa questa portata per tutte: scrivi quella della sezione che pensi di usare.</p></div>' :

@@ -17,7 +17,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e) + ' @ ' + (e.stack or '')[:300]))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v113', 'v114')), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v113', 'v114', 'v115')), 'etichetta della versione')
     g.locator('#start [data-go="studio"]').click(); g.wait_for_timeout(300)
     g.evaluate("navGo('fvi'); FV.gs='incl'; FV.ang=30; fviRender()"); g.wait_for_timeout(300)
     t = g.locator('#fviBody').inner_text()
