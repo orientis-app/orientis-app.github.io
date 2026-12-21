@@ -301,7 +301,7 @@
   /* ---------- v106: cavi e protezioni (calcolo in js/fv-cavi.js) ----------
      Domande: lunghezze, posa, temperatura, cavi insieme, limiti di caduta; differenziale dalla scheda dell'inverter, parafulmine,
      potenza disponibile (trifase), valori facoltativi del distributore e della scheda. Ogni risultato ha la sua spiegazione. */
-  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, lps: null, rcd: null, oltre33: false, iccMan: 0, cl2: null, idn: 0, m2: null, committente: '', progettista: '' };
+  const FV_CV0 = { lDc: 0, lAc: 0, posaDc: 'aff', tDc: 70, grDc: 0, posaAc: 'tubo', tAc: 30, grAc: 1, dvDc: 2, dvAc: 2, izMan: 0, iacMan: 0, cDc: 'no', cAc: 'no', tuDc: 0, wDc: 0, hDc: 0, tuAc: 0, wAc: 0, hAc: 0, lps: null, rcd: null, oltre33: false, iccMan: 0, cl2: null, idn: 0, m2: null, committente: '', progettista: '' };
   FV.cv = Object.assign({}, FV_CV0);
   const fvKs = (x) => String(x).replace('.', ',');
   function fvCv() {
@@ -322,6 +322,15 @@
   const fvCvIn = (id, v, ph, lab, un) => '<div class="cvIn"><label for="' + id + '">' + lab + '</label><span><input type="text" inputmode="decimal" id="' + id + '" value="' + (v > 0 ? fvKs(v) : '') + '" placeholder="' + ph + '"> ' + un + '</span></div>';
   const POSA_DC = [['aff', 'In tubo o fascetta, + e − insieme', 'due cavi a contatto'], ['sup', 'Su una superficie, distanziati', 'cavo singolo su superficie'], ['aria', 'In aria libera', 'cavo singolo in aria']];
   const POSA_AC = [['tubo', 'In tubo o canalina', 'cavo multipolare in tubo in aria'], ['aria', 'In aria o su passerella', 'cavo multipolare in aria'], ['man', 'Altro: scrivo io la portata', 'dalla tabella CEI-UNEL o dalla scheda del cavo']];
+  // v116: i cavi passano in un tubo o in una canalina? (scelta e, se vuoi, la misura già scelta da catalogo)
+  const FV_CONT = [['no', 'No: a vista o con le fascette'], ['tubo', 'In un tubo'], ['canale', 'In una canalina']];
+  function fvCvDomCont(L, cv, guid) {
+    const k = cv['c' + L], lab = L === 'Dc' ? 'dei moduli' : 'dall’inverter al quadro';
+    let h = '<p class="cvQ">I cavi ' + lab + ' passano in un tubo o in una canalina?</p><div class="fvChips">' + FV_CONT.map((x) => fvChip('data-cv' + (L === 'Dc' ? 'cd' : 'ca'), x[0], k, x[1])).join('') + '</div>';
+    if (k === 'tubo') h += '<div class="sCard">' + fvCvIn('fvTu' + L, cv['tu' + L], '0', 'Diametro interno del tubo scelto (facoltativo)', 'mm') + '<p class="sNota">Lo trovi sul catalogo del tubo. Se lo scrivi, controllo che basti; se no, ti dico quanto deve essere.</p></div>';
+    if (k === 'canale') h += '<div class="sCard">' + fvCvIn('fvW' + L, cv['w' + L], '0', 'Canalina scelta: larghezza utile (facoltativo)', 'mm') + fvCvIn('fvH' + L, cv['h' + L], '0', 'Canalina scelta: altezza utile (facoltativo)', 'mm') + '<p class="sNota">Misure interne, dal catalogo. Se le scrivi, controllo che basti; se no, ti dico quanto deve essere.</p></div>';
+    return h;
+  }
   // domande sui cavi (passo «Cavi» e modo esperto)
   function fvCvDomCavi(guid) {
     const cv = FV.cv, nStr = FV.cfg.reduce((a, c, k) => a + (k < fvInv().n ? c.s : 0), 0), gr = cv.grDc > 0 ? cv.grDc : nStr;
@@ -331,6 +340,7 @@
       fvCvIn('fvLdc', cv.lDc, '0', 'Lunghezza del percorso più lungo, solo andata', 'm') +
       '<p class="sNota">Dal modulo più lontano all’inverter. Il calcolo conta da solo l’andata e il ritorno (+ e −).</p></div>' +
       '<p class="cvQ">Dove passano i cavi dei moduli?</p>' + opt('data-cvpd', POSA_DC, cv.posaDc) +
+      fvCvDomCont('Dc', cv, guid) +
       '<p class="cvQ">Quanto scalda vicino ai cavi, d’estate?</p><div class="sCard"><div class="fvChips">' + [60, 70, 80].map((t) => fvChip('data-cvtd', t, cv.tDc, t + ' °C')).join('') + '</div>' +
       '<p class="sNota">Le portate del cavo solare valgono fino a 60 °C d’ambiente; oltre si riducono. Parto da 70 °C, una scelta prudente dell’app per i cavi sotto i moduli: da riscontrare sul tuo tetto.</p></div>' +
       '<div class="sCard">' + fvNum('cvgr', gr, gr === 1 ? 'stringa' : 'stringhe', 'Stringhe che passano insieme') +
@@ -341,6 +351,7 @@
       (cv.posaAc === 'man' ? '<div class="sCard">' + fvCvIn('fvIz', cv.izMan, '0', 'Portata del cavo già corretta per posa e temperatura', 'A') + '<p class="sNota">L’app prova le sezioni dalla più piccola e usa questa portata per tutte: scrivi quella della sezione che pensi di usare.</p></div>' :
         '<div class="sCard"><div class="fvChoice"><span>Temperatura dell’aria intorno al cavo</span><div class="fvChips">' + [30, 35, 40].map((t) => fvChip('data-cvta', t, cv.tAc, t + ' °C')).join('') + '</div></div>' +
         fvNum('cvga', cv.grAc, cv.grAc === 1 ? 'circuito' : 'circuiti', 'Circuiti nello stesso tubo') + '</div>') +
+      fvCvDomCont('Ac', cv, guid) +
       '<details class="psCos" data-k="cvlim"><summary>Limiti di caduta di tensione</summary><div><div class="fvChoice"><span>Lato DC</span><div class="fvChips">' + [1, 2].map((x) => fvChip('data-cvvd', x, cv.dvDc, x + '%')).join('') + '</div></div>' +
       '<div class="fvChoice"><span>Lato AC</span><div class="fvChips">' + [1, 2].map((x) => fvChip('data-cvva', x, cv.dvAc, x + '%')).join('') + '</div></div>' +
       '<p>Il quaderno tecnico ABB sul fotovoltaico indica una caduta ammessa dell’1–2%. Parto dal 2%; con l’1% perdi meno energia ma i cavi vengono più grossi.</p></div></details>';
@@ -397,6 +408,28 @@
         (a.s && a.s !== a.sP ? ' Con ' + fvKs(a.sP) + ' mm² sarebbe ' + fvK(a.dvP, 2) + '%: salgo a ' + fvKs(a.s) + ' mm².' : '') + (a.j >= 0 ? ' Con ' + fvKs(a.s) + ' mm² (R = ' + fvK(a.r, 2) + ' Ω/km): <b>' + fvK(a.dv, 2) + '%</b>, limite ' + cv.dvAc + '%.' : '') + '</p>' : '<p><b>3. Caduta di tensione.</b> Scrivi la lunghezza del cavo per calcolarla.</p>') +
       '<p>' + (a.nc === 2 ? '3G vuol dire fase, neutro e giallo-verde' : '5G vuol dire tre fasi, neutro e giallo-verde') + ', tutti della stessa sezione.</p>' +
       '<p class="cvF">Fonti: Ib ≤ In ≤ Iz e If ≤ 1,45 × Iz: CEI 64-8, art. 433.2 (riportato da una dispensa dell’Università di Messina). Portate: in Italia la CEI 64-8 (art. 523.1.2) rimanda alle tabelle CEI-UNEL 35024/1. Uso i valori a 30 °C delle schede dei produttori per il FG16OR16 (Prysmian e Special Cavi, uguali alla IEC 60364-5-52, metodi E e B2), con gli stessi fattori di temperatura e di gruppo. La tabella CEI-UNEL non l’ho letta: da riscontrare. Se la posa cambia lungo il percorso, vale il tratto peggiore (art. 523.7). Articoli 523 dal progetto CEI 64-8 Parte 5 del 2023.</p>'));
+    // v116: tubo o canalina
+    [['Dc', 'dei moduli', R.cond.dc, d.s || d.sP ? 'H1Z2Z2-K 1×' + (d.s || d.sP) + ' mm²' : ''], ['Ac', 'dall’inverter al quadro', R.cond.ac, a.sigla || (a.sP ? 'FG16OR16 ' + (a.nc === 2 ? '3G' : '5G') + fvKs(a.sP) : '')]].forEach((x) => {
+      const L = x[0], k = cv['c' + L], c = x[2]; if (k === 'no') return;
+      const n = L === 'Dc' ? 2 * d.gr : cv.grAc, tit = (k === 'tubo' ? 'Tubo' : 'Canalina') + ' per i cavi ' + x[1];
+      if (!c) { rows.push(fvCvRow('c' + L, tit, n > 19 ? 'troppi cavi: scrivi tu la misura' : 'prima calcola il cavo', fvTgS('verifica', 'Da fare'), '')); return; }
+      const cavi = n + (n === 1 ? ' cavo' : ' cavi') + ' ' + x[3] + ', Ø esterno massimo ' + fvK(c.d, 1) + ' mm';
+      let val, tag, come;
+      if (k === 'tubo') {
+        val = c.tu ? 'Ø interno ' + fvK(c.tu, 0) + ' mm: ' + (c.tuOk ? 'basta' : 'non basta') + ' (serve ' + fvK(c.tuMin, 1) + ' mm)' : 'Ø interno almeno ' + fvK(c.tuMin, 1) + ' mm';
+        tag = c.tu ? (c.tuOk ? fvTgS('media', 'Da riscontrare') : fvTgS('alta', 'Non va')) : fvTgS('verifica', 'Da fare');
+        come = '<p><b>1. I cavi.</b> ' + cavi + '.</p><p><b>2. Il fascio.</b> ' + (n === 1 ? 'Un cavo solo: il cerchio che lo racchiude ha il suo diametro.' : n + ' cavi uguali, messi nel modo più compatto, stanno in un cerchio di ' + fvK(FVC.FASCIO[n], 3) + ' diametri di cavo') + ': ' + fvK(FVC.FASCIO[n], 3) + ' × ' + fvK(c.d, 1) + ' = <b>' + fvK(c.Dc, 1) + ' mm</b>.</p>' +
+          '<p><b>3. Il tubo.</b> Regola di uso comune: diametro interno ≥ ' + fvK(FVC.RIEMP, 1) + ' × il cerchio che racchiude i cavi = ' + fvK(FVC.RIEMP, 1) + ' × ' + fvK(c.Dc, 1) + ' = <b>' + fvK(c.tuMin, 1) + ' mm</b>, arrotondato per eccesso. Sul catalogo scegli un tubo con diametro interno uguale o più grande (non il diametro esterno).' + (c.tu ? ' Hai scritto ' + fvK(c.tu, 1) + ' mm.' : '') + '</p>' +
+          '<p class="cvF">Fonti: diametri esterni massimi dalle schede dei cavi (H1Z2Z2-K: Nexans, RS, Zonn; FG16OR16: La Triveneta Cavi), da riscontrare con il cavo che compri. La bozza CEI 64-8 Parte 5 (C.1327, art. 522.8.1.1) chiede solo che i cavi si possano sfilare dopo la posa, senza dare numeri: il fattore 1,3 è la regola di uso comune (fonte non letta), da riscontrare.</p>';
+      } else {
+        val = c.caUtil ? 'sezione ' + fvK(c.caUtil / 100, 1) + ' cm²: ' + (c.caOk ? 'basta' : 'non basta') + ' (servono ' + fvK(c.caMin / 100, 1) + ' cm²)' : 'sezione utile almeno ' + fvK(c.caMin / 100, 1) + ' cm²';
+        tag = c.caUtil ? (c.caOk ? fvTgS('media', 'Da riscontrare') : fvTgS('alta', 'Non va')) : fvTgS('verifica', 'Da fare');
+        come = '<p><b>1. I cavi.</b> ' + cavi + '.</p><p><b>2. La sezione dei cavi.</b> ' + n + ' × π × ' + fvK(c.d, 1) + '² / 4 = <b>' + fvK(c.area / 100, 2) + ' cm²</b> (' + fmtInt(Math.round(c.area)) + ' mm²).</p>' +
+          '<p><b>3. La canalina.</b> I cavi possono occupare al massimo il ' + Math.round(FVC.CANALE * 100) + '% della sezione utile: ' + fvK(c.area / 100, 2) + ' / ' + FVC.CANALE + ' = <b>' + fvK(c.caMin / 100, 1) + ' cm²</b>, arrotondato per eccesso. Per esempio 100 × 50 mm interni sono 50 cm². Dal catalogo prendi la sezione utile (meno nervature e separatori).' + (c.caUtil ? ' Hai scritto ' + fvK(c.w, 0) + ' × ' + fvK(c.h, 0) + ' mm = ' + fvK(c.caUtil / 100, 1) + ' cm².' : '') + '</p>' +
+          '<p class="cvF">Fonti: diametri esterni massimi dalle schede dei cavi (H1Z2Z2-K: Nexans, RS, Zonn; FG16OR16: La Triveneta Cavi), da riscontrare con il cavo che compri. Il 50% è il coefficiente usato nel catalogo canali ABB («secondo CEI 64-8»); la bozza CEI 64-8 Parte 5 (C.1327) parla di coefficiente di riempimento che tenga conto di giunzioni e derivazioni, senza dare il valore: da riscontrare. Se nella canalina passano altri cavi, sommali.</p>';
+      }
+      rows.push(fvCvRow('c' + L, tit, val, tag, come));
+    });
     return '<div class="sCard cvRis">' + rows.join('') + '</div>';
   }
   // domande sulle protezioni
@@ -833,6 +866,8 @@
       if (!FV.bat && FV.sel === 'bat') FV.sel = 'inv';
       fviRender(); return;
     }
+    if (d.cvcd) { FV.cv.cDc = d.cvcd; fviRender(); return; }
+    if (d.cvca) { FV.cv.cAc = d.cvca; fviRender(); return; }
     if (d.cvpd) { FV.cv.posaDc = d.cvpd; fviRender(); return; }
     if (d.cvpa) { FV.cv.posaAc = d.cvpa; fviRender(); return; }
     if (d.cvtd) { FV.cv.tDc = +d.cvtd; fviRender(); return; }
@@ -878,7 +913,7 @@
     fviRender();
   });
   // superficie utile scritta a mano (modo guidato): Avanti si accende subito, senza ridisegnare
-  const FV_CVIN = { fvLdc: 'lDc', fvLac: 'lAc', fvIz: 'izMan', fvIcc: 'iccMan', fvIac: 'iacMan' };
+  const FV_CVIN = { fvLdc: 'lDc', fvLac: 'lAc', fvIz: 'izMan', fvIcc: 'iccMan', fvIac: 'iacMan', fvTuDc: 'tuDc', fvWDc: 'wDc', fvHDc: 'hDc', fvTuAc: 'tuAc', fvWAc: 'wAc', fvHAc: 'hAc' };
   $('fviBody').addEventListener('input', (e) => {
     const kk = FV_CVIN[e.target.id];
     if (kk) { const v = parseFloat(String(e.target.value).replace(',', '.')); FV.cv[kk] = isFinite(v) && v > 0 ? Math.min(kk === 'lDc' || kk === 'lAc' ? 500 : 999, v) : 0; fvCvAggiorna(); return; }

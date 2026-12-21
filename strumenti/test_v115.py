@@ -17,7 +17,7 @@ with sync_playwright() as p:
     errs = []; g.on('pageerror', lambda e: errs.append(str(e) + ' @ ' + (e.stack or '')[:300]))
     g.goto('http://127.0.0.1:%d/beta/index.html' % srv.server_port); g.wait_for_timeout(600)
     g.evaluate("localStorage.setItem('orientis.esperto','0'); localStorage.removeItem('orientis.passiVisti')"); g.reload(); g.wait_for_timeout(600)
-    ok('v115' in g.locator('.ver').first.inner_text(), 'etichetta della versione')
+    ok(any(v in g.locator('.ver').first.inner_text() for v in ('v115', 'v116')), 'etichetta della versione')
     # funzioni pure: conti a mano
     r = g.evaluate("""(()=>{ const G=[{pts:[[0,0],[10,0],[10,5],[0,5]],dir:[0,-1],k:Math.cos(Math.PI/6)}];
       const D={livelli:[{n:'C'}]}, T=FVT.tracce(D,[{k:'p',l:0,v:[[0,0,1],[2,0,0]],ch:false}],{m:1,CD:['C']});

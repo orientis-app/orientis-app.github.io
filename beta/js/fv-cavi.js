@@ -42,6 +42,14 @@
    ((stringhe − 1) × 1,25 × Isc) non deve superare il fusibile massimo del modulo, altrimenti servono i fusibili, e il fusibile
    di stringa non va sopra quel valore. Tenuta al cortocircuito: I²t ≤ K²S² (CEI 64-8 art. 434.3) con K = 143 per cavi in rame
    isolati in EPR/HEPR (valore riportato in una relazione di calcolo pubblicata sul sito del Ministero dell'Ambiente).
+   v116 (21/12/2026): tubi e canaline. Diametri esterni dalle schede, valore massimo (da riscontrare con il cavo scelto):
+   H1Z2Z2-K 4 · 6 · 10 · 16 mm²: 5,9 · 6,6 · 7,8 · 8,9 mm (massimo tra le schede Nexans, RS e Zonn lette il 21/12/2026);
+   FG16OR16 3G e 5G: La Triveneta Cavi, diametro esterno massimo (schede lette il 21/12/2026; 5G16 dalla scheda dell'FG16OM16 dello
+   stesso costruttore, uguale all'OR16 nelle altre sezioni). Regole di riempimento: la bozza CEI 64-8 Parte 5 (C.1327:2023-10, 522.8.1.1)
+   chiede solo che i cavi si possano sfilare, senza numeri; il catalogo canali ABB usa un coefficiente di riempimento del 50%
+   «secondo CEI 64-8»; il diametro interno del tubo ≥ 1,3 volte il cerchio che racchiude il fascio è la regola di uso comune
+   (fonte non letta). Tutti e due i valori: da riscontrare. Cerchio che racchiude n cavi uguali: valori noti dell'impacchettamento
+   di cerchi (n fino a 19), cavi disposti nel modo più compatto.
    v111 (revisione del 19/12/2026): con 3 o più stringhe sullo stesso ingresso i fusibili per il cavo servono solo se la portata
    del cavo è sotto (stringhe − 1) × 1,25 × Isc, come scrive la fonte ABB (6.1.2); prima con 4 o più stringhe servivano sempre. */
 'use strict';
@@ -66,6 +74,17 @@ const FVC = (function () {
   // raggruppamento in fascio, in tubo o in canale (stessa tabella in EN 50618 e IEC 60364-5-52 B.52.17)
   const KG = [1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
   const TAGLIE = [10, 16, 20, 25, 32, 40, 50, 63];
+  // v116: diametri esterni massimi (mm) e cerchio che racchiude n cavi uguali (in diametri di cavo)
+  const DIAM = { dc: { 4: 5.9, 6: 6.6, 10: 7.8, 16: 8.9 }, ac3: { 1.5: 12.5, 2.5: 13.6, 4: 14.9, 6: 16.2, 10: 18.2, 16: 20.6 }, ac5: { 1.5: 14.4, 2.5: 15.6, 4: 17.3, 6: 18.9, 10: 21.5, 16: 24.4 } };
+  const FASCIO = [0, 1, 2, 2.1547, 2.4142, 2.7013, 3, 3, 3.3048, 3.6131, 3.8130, 3.9238, 4.0296, 4.2360, 4.3284, 4.5213, 4.6154, 4.7920, 4.8637, 4.8637];
+  const RIEMP = 1.3, CANALE = 0.5;
+  const su1 = (x) => Math.ceil(x * 10 - 1e-9) / 10;
+  function involucro(n, d, tu, w, h) {
+    if (!(d > 0) || n < 1 || n >= FASCIO.length) return null;
+    const Dc = FASCIO[n] * d, area = n * Math.PI * d * d / 4;
+    return { n: n, d: d, Dc: Dc, tuMin: su1(RIEMP * Dc), area: area, caMin: Math.ceil(area / CANALE), tu: tu > 0 ? tu : null, w: w > 0 ? w : null, h: h > 0 ? h : null,
+      tuOk: tu > 0 ? tu >= RIEMP * Dc : null, caOk: w > 0 && h > 0 ? w * h * CANALE >= area : null, caUtil: w > 0 && h > 0 ? w * h : null };
+  }
   const kTab = (t, x) => { const r = t.find((y) => y[0] === x); return r ? r[1] : t[t.length - 1][1]; };
   const kGr = (n) => KG[Math.max(1, Math.min(KG.length, n)) - 1];
 
@@ -123,8 +142,14 @@ const FVC = (function () {
     R.m2 = cv.m2 || null;
     // fusibili: corrente di ritorno nel caso peggiore (tutte le altre stringhe dell'ingresso verso quella guasta)
     R.fus.forEach((f) => { f.iRit = (f.s - 1) * 1.25 * m.isc; f.modMin = 2.5 * m.isc; });
+    // v116: tubi e canaline
+    const dDc = R.dc.s || R.dc.sP, dAc = R.ac.s || R.ac.sP;
+    R.cond = {
+      dc: involucro(2 * R.dc.gr, dDc ? DIAM.dc[dDc] : 0, cv.tuDc, cv.wDc, cv.hDc),
+      ac: involucro(cv.grAc, dAc ? DIAM[p.fasi === 1 ? 'ac3' : 'ac5'][dAc] : 0, cv.tuAc, cv.wAc, cv.hAc)
+    };
     return R;
   }
-  return { calcola: calcola, DC: DC, AC: AC, KG: KG, TAGLIE: TAGLIE, ALFA: ALFA, T_R: T_R, rCaldo: rCaldo };
+  return { calcola: calcola, DC: DC, AC: AC, DIAM: DIAM, FASCIO: FASCIO, RIEMP: RIEMP, CANALE: CANALE, KG: KG, TAGLIE: TAGLIE, ALFA: ALFA, T_R: T_R, rCaldo: rCaldo };
 })();
 if (typeof window !== 'undefined') window.FVC = FVC;
